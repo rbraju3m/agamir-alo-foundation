@@ -16,7 +16,7 @@ The specification is in `docs/`: PRD and accepted decisions (`01`), database (`0
 
 The server runs PHP 8.2, so write nothing newer (no typed class constants, no Laravel 13 attributes such as `#[Fillable]`, which Laravel 12 ignores silently) and check with `php8.2 vendor/bin/pest --parallel --processes=4`. `composer.json` pins the platform to 8.2; run Composer as `php8.2 /bin/composer`.
 
-Node comes from nvm: run `. ~/.nvm/nvm.sh` first if `npm` is missing.
+Node comes from nvm: run `. ~/.nvm/nvm.sh` first if `npm` is missing. The production server (Laravel Forge) builds with Node 18.20 and is not to be changed, so keep Vite 6, `laravel-vite-plugin` 1, `@vitejs/plugin-react` 4 and the `postcss-mixins` override: newer ones need Node 20 or later.
 
 | Task | Command |
 |---|---|

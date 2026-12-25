@@ -6,7 +6,7 @@ The plan is in [docs/](docs/01-prd.md). Built so far: sign-in, users, roles, set
 
 ## Setup
 
-Needs PHP 8.2 or newer (with bcmath, gd, intl, mbstring, pdo_mysql, xml and zip), Composer, Node 24 and MySQL 8.
+Needs PHP 8.2 or newer (with bcmath, gd, intl, mbstring, pdo_mysql, xml and zip), Composer, Node 18.20 or newer (20.19 or newer for `npm run lint`) and MySQL 8.
 
 1. Create two MySQL databases, `agamir_alo` and `agamir_alo_test`, and a user who may use databases named `agamir_alo%`.
 2. Copy `.env.example` to `.env` and fill in `DB_PASSWORD`.

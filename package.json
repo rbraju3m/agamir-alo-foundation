@@ -29,20 +29,23 @@
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
-        "@vitejs/plugin-react": "^6.4.0",
-        "concurrently": "^10.0.3",
+        "@vitejs/plugin-react": "^4.7.0",
+        "concurrently": "^9.2.5",
         "eslint": "^10.17.0",
         "eslint-plugin-react-hooks": "^7.1.1",
         "globals": "^17.15.1",
-        "laravel-vite-plugin": "^3.1",
+        "laravel-vite-plugin": "^1.3.0",
         "postcss-preset-mantine": "^1.18.0",
         "postcss-simple-vars": "^7.0.1",
         "prettier": "^3.10.3",
         "typescript": "~6.0",
         "typescript-eslint": "^8.77.0",
-        "vite": "^8.0.0"
+        "vite": "^6.4.6"
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
+    },
+    "overrides": {
+        "postcss-mixins": "^11.0.3"
     }
 }
