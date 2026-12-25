@@ -1,0 +1,8 @@
+/* Stays in sight while a long form is scrolled. */
+.buttons {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-block: var(--mantine-spacing-xs);
+    background: var(--mantine-color-body);
+}

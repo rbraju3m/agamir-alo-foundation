@@ -1,0 +1,14 @@
+/*
+ * The font of all Bangla text: Noto Serif Bengali, the free font closest to Shurjo, the font of Prothom Alo.
+ * Shurjo itself needs a licence from its owner. With one, put its file in resources/fonts and change only `src`.
+ * It covers Bangla alone, so English text keeps the next font of the theme.
+ */
+@font-face {
+    font-family: 'Bangla';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url('../fonts/noto-serif-bengali.woff2') format('woff2');
+    size-adjust: 106%;
+    unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+200C-200D, U+25CC;
+}

@@ -1,0 +1,177 @@
+import {
+    IconAdjustments,
+    IconAward,
+    IconBuildingBank,
+    IconBuildingCommunity,
+    IconCalendarDollar,
+    IconCalendarEvent,
+    IconCash,
+    IconCategory,
+    IconCoins,
+    IconFileImport,
+    IconHeart,
+    IconHeartHandshake,
+    IconHistory,
+    IconUserPlus,
+    IconTrendingUp,
+    IconTrendingDown,
+    IconCalendarPlus,
+    IconHeartPlus,
+    IconLayoutDashboard,
+    IconReceipt2,
+    IconReport,
+    IconReportAnalytics,
+    IconReportMoney,
+    IconReportSearch,
+    IconShieldLock,
+    IconSitemap,
+    IconUserCog,
+    IconUsers,
+    IconUsersGroup,
+    type Icon,
+} from '@tabler/icons-react';
+
+import type { Ability } from '@/types';
+
+import { t } from './i18n';
+
+export type NavItem = { label: string; href: string; icon: Icon; ability?: Ability; short?: string };
+
+/** The sidebar. An item shows only to those with its ability. What is not needed every day folds away. */
+export const navigation: { title: string | null; folds?: boolean; items: NavItem[] }[] = [
+    { title: null, items: [{ label: t('Dashboard'), href: '/dashboard', icon: IconLayoutDashboard }] },
+    {
+        title: t('Organization'),
+        items: [
+            { label: t('Members'), href: '/members', icon: IconUsers, ability: 'members.view' },
+            { label: t('Committees'), href: '/committees', icon: IconSitemap, ability: 'committees.view' },
+            { label: t('Advisory council'), href: '/advisors', icon: IconAward, ability: 'advisors.view' },
+            { label: t('Teams'), href: '/teams', icon: IconUsersGroup, ability: 'teams.view' },
+            { label: t('Meetings'), href: '/meetings', icon: IconCalendarEvent, ability: 'meetings.view' },
+            { label: t('Activities'), href: '/activities', icon: IconHeart, ability: 'activities.view' },
+        ],
+    },
+    {
+        title: t('Accounts and finance'),
+        items: [
+            {
+                label: t('Income and expenses'),
+                short: t('Money'),
+                href: '/transactions',
+                icon: IconReceipt2,
+                ability: 'transactions.view',
+            },
+            { label: t('Monthly fees'), href: '/fees', icon: IconCalendarDollar, ability: 'fees.view' },
+            { label: t('Take fees'), href: '/fees/collection', icon: IconCash, ability: 'fees.collect' },
+            { label: t('Accounts'), href: '/accounts', icon: IconBuildingBank, ability: 'accounts.view' },
+            {
+                label: t('People we help'),
+                href: '/beneficiaries',
+                icon: IconHeartHandshake,
+                ability: 'beneficiaries.view',
+            },
+        ],
+    },
+    {
+        title: t('Reports'),
+        folds: true,
+        items: [
+            {
+                label: t('Member reports'),
+                href: '/reports/members',
+                icon: IconReportAnalytics,
+                ability: 'reports.members',
+            },
+            {
+                label: t('Activity reports'),
+                href: '/reports/activities',
+                icon: IconReport,
+                ability: 'reports.activities',
+            },
+            { label: t('Fee reports'), href: '/reports/fees', icon: IconReportSearch, ability: 'reports.fees' },
+            {
+                label: t('Finance reports'),
+                href: '/reports/finance',
+                icon: IconReportMoney,
+                ability: 'reports.finance',
+            },
+        ],
+    },
+    {
+        title: t('Administration'),
+        folds: true,
+        items: [
+            { label: t('Users'), href: '/users', icon: IconUserCog, ability: 'users.view' },
+            { label: t('Roles and permissions'), href: '/roles', icon: IconShieldLock, ability: 'roles.manage' },
+            { label: t('Import members'), href: '/imports/members', icon: IconFileImport, ability: 'imports.members' },
+            { label: t('Audit log'), href: '/audit-log', icon: IconHistory, ability: 'audit.view' },
+        ],
+    },
+    {
+        title: t('Settings'),
+        folds: true,
+        items: [
+            {
+                label: t('Types, positions and teams'),
+                href: '/setup/organization',
+                icon: IconAdjustments,
+                ability: 'setup.organization',
+            },
+            {
+                label: t('Categories and funds'),
+                href: '/setup/finance',
+                icon: IconCategory,
+                ability: 'setup.finance',
+            },
+            { label: t('Fee rates'), href: '/setup/fees', icon: IconCoins, ability: 'setup.finance' },
+            {
+                label: t('Foundation details'),
+                href: '/settings',
+                icon: IconBuildingCommunity,
+                ability: 'settings.manage',
+            },
+        ],
+    },
+];
+
+/** The page of the menu that an address belongs to: the longest one that fits, as one page can lie under another. */
+export const placeOf = (path: string): NavItem | undefined =>
+    navigation
+        .flatMap((group) => group.items)
+        .filter(({ href }) => path === href || path.startsWith(`${href}/`))
+        .sort((a, b) => b.href.length - a.href.length)[0];
+
+/** What people do most. Each opens the form at once (see useAsked). */
+export const actions: { label: string; href: string; icon: Icon; abilities: Ability[] }[] = [
+    { label: t('Take fees'), href: '/fees/collection', icon: IconCash, abilities: ['fees.collect'] },
+    {
+        label: t('Add income'),
+        href: '/transactions?add=income',
+        icon: IconTrendingUp,
+        abilities: ['transactions.view', 'income.create'],
+    },
+    {
+        label: t('Add expense'),
+        href: '/transactions?add=expense',
+        icon: IconTrendingDown,
+        abilities: ['transactions.view', 'expenses.create'],
+    },
+    {
+        label: t('Add member'),
+        href: '/members?add=1',
+        icon: IconUserPlus,
+        abilities: ['members.view', 'members.create'],
+    },
+    {
+        label: t('Add activity'),
+        href: '/activities?add=1',
+        icon: IconHeartPlus,
+        abilities: ['activities.view', 'activities.manage'],
+    },
+    {
+        label: t('Add meeting'),
+        href: '/meetings?add=1',
+        icon: IconCalendarPlus,
+        abilities: ['meetings.view', 'meetings.manage'],
+    },
+];

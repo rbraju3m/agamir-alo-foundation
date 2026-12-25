@@ -1,0 +1,12 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 6
+    # The server runs PHP 8.2, so newer syntax is refused.
+    phpVersion: 80200
+    parseModelCastsMethod: true
+    paths:
+        - app
+        - database
+        - routes

@@ -1,0 +1,35 @@
+.box {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: min(24rem, 32vw);
+    height: 2.5rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--mantine-color-default-border);
+    border-radius: 999px;
+    background: var(--page);
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-sm);
+
+    @mixin hover {
+        border-color: var(--mantine-primary-color-filled);
+    }
+}
+
+.key {
+    margin-left: auto;
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: var(--mantine-radius-md);
+
+    &[aria-selected='true'] {
+        background: var(--mantine-primary-color-light);
+    }
+}

@@ -1,0 +1,96 @@
+.plot {
+    position: relative;
+    height: 220px;
+    margin-left: 3.4rem;
+}
+
+.line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px solid color-mix(in srgb, var(--mantine-color-default-border) 60%, transparent);
+}
+
+.scale {
+    position: absolute;
+    right: calc(100% + 0.5rem);
+    transform: translateY(-50%);
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--mantine-color-dimmed);
+}
+
+.parts {
+    position: absolute;
+    inset: 0;
+    display: flex;
+}
+
+/* The whole height answers to the pointer, also above a low column. */
+.part {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+    border-radius: 4px;
+
+    &:hover,
+    &:focus-visible {
+        background: var(--mantine-color-default-hover);
+    }
+}
+
+.column {
+    width: 34%;
+    max-width: 20px;
+    min-height: 0;
+    border-radius: 4px 4px 0 0;
+}
+
+.names {
+    display: flex;
+    margin: 6px 0 0 3.4rem;
+}
+
+.name {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
+    font-size: 12px;
+    color: var(--mantine-color-dimmed);
+    white-space: nowrap;
+}
+
+/* Twelve names do not fit on a phone, so every second one is left out. */
+@media (max-width: 48em) {
+    .names[data-many] .name:nth-child(odd) {
+        visibility: hidden;
+    }
+}
+
+.key {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+}
+
+.track {
+    height: 10px;
+}
+
+.bar {
+    height: 100%;
+    min-width: 2px;
+    border-radius: 0 4px 4px 0;
+}
+
+@media print {
+    .column,
+    .bar,
+    .key {
+        print-color-adjust: exact;
+    }
+}

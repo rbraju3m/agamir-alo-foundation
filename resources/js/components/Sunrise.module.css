@@ -1,0 +1,66 @@
+/* The first light, after the name of the foundation. It stands behind the welcome and above a profile. */
+.sky {
+    --sky-dark: color-mix(in srgb, var(--mantine-primary-color-9) 78%, black);
+
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: var(--mantine-color-white);
+    background: linear-gradient(115deg, var(--sky-dark) 0%, var(--mantine-primary-color-9) 70%);
+    border-radius: var(--mantine-radius-lg);
+
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        border-radius: 50%;
+        right: 6%;
+        bottom: 0;
+        width: 15rem;
+        height: 15rem;
+        transform: translateY(58%);
+    }
+
+    &::before {
+        background: #fbbf24;
+        box-shadow:
+            0 0 0 2.2rem rgb(251 191 36 / 24%),
+            0 0 0 5rem rgb(251 191 36 / 14%),
+            0 0 0 8.5rem rgb(251 191 36 / 7%);
+    }
+
+    /* A hill in front of the sun. */
+    &::after {
+        right: -6%;
+        width: 34rem;
+        height: 12rem;
+        transform: translateY(72%);
+        background: color-mix(in srgb, var(--mantine-primary-color-9) 55%, black);
+    }
+
+    @media print {
+        color: black;
+        background: none;
+
+        &::before,
+        &::after {
+            display: none;
+        }
+    }
+}
+
+@media (max-width: 48em) {
+    .sky::before {
+        right: -3rem;
+        width: 9rem;
+        height: 9rem;
+        box-shadow:
+            0 0 0 1.4rem rgb(251 191 36 / 22%),
+            0 0 0 3.2rem rgb(251 191 36 / 12%);
+    }
+
+    .sky::after {
+        display: none;
+    }
+}

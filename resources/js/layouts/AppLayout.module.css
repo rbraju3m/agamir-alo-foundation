@@ -1,0 +1,125 @@
+.navbar {
+    /* Deep in every main colour, so that white text stays readable. */
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--mantine-primary-color-9) 82%, black) 0%,
+        color-mix(in srgb, var(--mantine-primary-color-9) 58%, black) 100%
+    );
+    border: 0;
+    color: var(--mantine-color-white);
+}
+
+.title {
+    color: rgb(255 255 255 / 72%);
+}
+
+/* A part of the menu that opens. The one that holds this page stays open. */
+.fold {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 0.4rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--mantine-radius-md);
+    color: rgb(255 255 255 / 80%);
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 600;
+
+    &:hover:not(:disabled) {
+        background: rgb(255 255 255 / 10%);
+    }
+
+    &:disabled {
+        cursor: default;
+    }
+
+    & svg {
+        transition: transform 120ms ease;
+    }
+
+    &[aria-expanded='true'] svg {
+        transform: rotate(180deg);
+    }
+
+    &:focus-visible {
+        outline-color: var(--mantine-color-gold-4);
+    }
+}
+
+.link {
+    border-radius: var(--mantine-radius-md);
+    padding: 0.6rem 0.75rem;
+    color: rgb(255 255 255 / 90%);
+    transition: background-color 120ms ease;
+
+    @mixin hover {
+        background: rgb(255 255 255 / 10%);
+    }
+
+    &[data-active] {
+        background: rgb(255 255 255 / 17%);
+        color: var(--mantine-color-white);
+        font-weight: 650;
+        box-shadow: inset 3px 0 0 var(--mantine-color-gold-4);
+    }
+
+    &:focus-visible {
+        outline-color: var(--mantine-color-gold-4);
+    }
+}
+
+/* Only pictures, to leave more room for the page. A phone always shows the whole menu. */
+@media (min-width: $mantine-breakpoint-md) {
+    .navbar[data-narrow] {
+        & .label,
+        & :global(.brand-name) {
+            display: none;
+        }
+
+        & .title {
+            height: 0;
+            margin: 0.6rem 0.75rem;
+            padding: 0;
+            overflow: hidden;
+            font-size: 0;
+            border-top: 1px solid rgb(255 255 255 / 22%);
+        }
+
+        & .link {
+            justify-content: center;
+        }
+
+        & .icon {
+            margin: 0;
+        }
+    }
+}
+
+.page {
+    animation: appear 160ms ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+.skip {
+    position: absolute;
+    left: -999px;
+
+    &:focus {
+        left: 1rem;
+        top: 1rem;
+        z-index: 1000;
+        padding: 0.5rem 1rem;
+        background: var(--mantine-color-body);
+    }
+}

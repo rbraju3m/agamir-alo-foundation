@@ -1,0 +1,338 @@
+<?php
+
+use App\Enums\MemberStatus;
+use App\Models\AuditLog;
+use App\Models\FeeAllocation;
+use App\Models\FeeExemption;
+use App\Models\FeeRate;
+use App\Models\Member;
+use App\Models\MembershipDue;
+use App\Models\MemberType;
+use App\Models\ReversalRequest;
+use App\Models\Transaction;
+use App\Models\User;
+use App\Services\Fees;
+use App\Services\Ledger;
+use App\Services\MemberRegister;
+use App\Services\Settings;
+use App\Services\Transactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Page;
+
+beforeEach(function () {
+    $this->travelTo('2026-03-15 12:00:00');
+    $this->actingAs($this->me = superAdmin());
+});
+
+// Whatever a test did, the books must still agree.
+afterEach(fn () => expect(app(Ledger::class)->problems())->toBe([]));
+
+/** ৳300 a month for ordinary members from January 2026. */
+function feesFrom(string $start = '2026-01-01', string $amount = '300'): FeeRate
+{
+    app(Settings::class)->put(Settings::FEES, ['start_month' => $start]);
+
+    return FeeRate::create(['member_type_id' => MemberType::query()->orderBy('id')->firstOrFail()->id, 'effective_from' => $start, 'amount' => $amount]);
+}
+
+function payer(array $details = [], MemberStatus $status = MemberStatus::Active): Member
+{
+    return app(MemberRegister::class)->add(['name_bn' => fake()->unique()->name(), 'joined_on' => '2024-05-10', 'member_type_id' => MemberType::query()->orderBy('id')->firstOrFail()->id, ...$details], $status);
+}
+
+function feeForm(array $amounts, array $changes = []): array
+{
+    return [
+        'transaction_date' => today()->toDateString(), 'financial_account_id' => account()->id, 'payment_method_id' => (int) DB::table('payment_methods')->min('id'), 'request_key' => (string) Str::uuid(),
+        'payments' => collect($amounts)->map(fn (string $amount, int $id): array => ['member_id' => $id, 'amount' => $amount])->values()->all(), ...$changes,
+    ];
+}
+
+/** Month => what is still unpaid, for every month that is charged. */
+function unpaidOf(Member $member): array
+{
+    return Fees::dues()->where('member_id', $member->id)->orderBy('month')->pluck('unpaid', 'month')->all();
+}
+
+function reverseEntry(Transaction $entry): void
+{
+    app(Transactions::class)->requestReversal($entry, 'ভুল', User::factory()->create());
+    app(Transactions::class)->approveReversal(ReversalRequest::query()->latest('id')->firstOrFail(), User::factory()->create());
+}
+
+test('months are charged once, from the first month or the month after joining', function () {
+    feesFrom();
+    $old = payer();
+    $new = payer(['joined_on' => '2026-01-20']);
+    $this->artisan('fees:create-dues')->assertSuccessful();
+    $this->artisan('fees:create-dues')->assertSuccessful();
+
+    expect(unpaidOf($old))->toBe(['2026-01-01' => '300.00', '2026-02-01' => '300.00', '2026-03-01' => '300.00'])
+        ->and(unpaidOf($new))->toBe(['2026-02-01' => '300.00', '2026-03-01' => '300.00'])
+        ->and(AuditLog::query()->where('event', 'dues_created')->sole()->new_values)->toBe(['amount' => '1500.00', 'months' => 5]);
+
+    // Months that were missed are made up for.
+    $this->travelTo('2026-06-02');
+    expect(app(Fees::class)->createDues())->toBe(6);
+});
+
+test('nothing is charged before the first month and a rate are set', function () {
+    payer();
+    expect(app(Fees::class)->createDues())->toBe(0);
+    app(Settings::class)->put(Settings::FEES, ['start_month' => '2026-01-01']);
+    expect(app(Fees::class)->createDues())->toBe(0);
+});
+
+test('status and type on the first day of a month decide', function () {
+    feesFrom();
+    $silent = MemberType::query()->orderByDesc('id')->firstOrFail();
+    $pending = payer(status: MemberStatus::Pending);
+    $quiet = payer(['member_type_id' => $silent->id]);
+    $left = payer();
+    $register = app(MemberRegister::class);
+    $register->changeStatus($left, MemberStatus::Inactive, '2026-02-10', null, null, $this->me);
+    $changed = payer();
+    $register->update($changed, ['member_type_id' => $silent->id]); // On 15 March, so March still counts.
+    $this->travelTo('2026-04-20');
+    $register->changeStatus($left, MemberStatus::Active, '2026-04-20', null, null, $this->me);
+    $this->travelTo('2026-05-01');
+    app(Fees::class)->createDues();
+
+    expect(unpaidOf($pending))->toBe([])->and(unpaidOf($quiet))->toBe([])
+        ->and(array_keys(unpaidOf($left)))->toBe(['2026-01-01', '2026-02-01', '2026-05-01'])
+        ->and(array_keys(unpaidOf($changed)))->toBe(['2026-01-01', '2026-02-01', '2026-03-01']);
+});
+
+test('one payment for three months is one entry, one receipt and three parts', function () {
+    feesFrom();
+    $member = payer();
+    $this->post('/fees/collection', feeForm([$member->id => '৯০০']))->assertSessionHasNoErrors();
+    $entry = Transaction::query()->sole();
+
+    expect($entry)->amount->toBe('900.00')->document_no->toBe(1)->member_id->toBe($member->id)
+        ->and($entry->category->system_key)->toBe('membership_fee')
+        ->and(FeeAllocation::query()->pluck('amount')->all())->toBe(['300.00', '300.00', '300.00'])
+        ->and(array_unique(unpaidOf($member)))->toBe(['2026-01-01' => '0.00'])
+        ->and(balanceOf($entry->account))->toBe('900.00');
+});
+
+test('money fills the oldest month first and may pay a part', function () {
+    feesFrom();
+    $member = payer();
+    $this->post('/fees/collection', feeForm([$member->id => '500']))->assertSessionHasNoErrors();
+    expect(unpaidOf($member))->toBe(['2026-01-01' => '0.00', '2026-02-01' => '100.00', '2026-03-01' => '300.00']);
+    $this->post('/fees/collection', feeForm([$member->id => '150.50']))->assertSessionHasNoErrors();
+    expect(unpaidOf($member))->toBe(['2026-01-01' => '0.00', '2026-02-01' => '0.00', '2026-03-01' => '249.50']);
+    $this->get("/fees/members/{$member->id}")->assertInertia(fn (Page $page) => $page->where('owed', '249.50')->where('paid', '650.50')->where('dues.0.state', 'partial')->where('dues.1.state', 'paid')->has('payments', 2));
+});
+
+test('a new rate changes no old month, and an advance keeps the rate of the day it was paid', function () {
+    $first = feesFrom();
+    $member = payer();
+    $type = $first->member_type_id;
+    $this->post('/fees/collection', feeForm([$member->id => '1200']))->assertSessionHasNoErrors(); // January to April.
+    $this->post('/setup/fee-rates', ['member_type_id' => $type, 'effective_from' => '2026-03-01', 'is_applicable' => true, 'amount' => '400'])->assertSessionHasErrors('effective_from');
+    $this->post('/setup/fee-rates', ['member_type_id' => $type, 'effective_from' => '2026-04-15', 'is_applicable' => true, 'amount' => '400'])->assertSessionHasNoErrors();
+    $this->travelTo('2026-05-03');
+    app(Fees::class)->createDues();
+
+    expect(MembershipDue::query()->orderBy('month')->pluck('amount', 'month')->all())
+        ->toBe(['2026-01-01' => '300.00', '2026-02-01' => '300.00', '2026-03-01' => '300.00', '2026-04-01' => '300.00', '2026-05-01' => '400.00'])
+        ->and(Fees::owed()->sum('unpaid'))->toBe('400.00');
+});
+
+test('people may pay up to the limit ahead, and not more', function () {
+    feesFrom();
+    app(Settings::class)->put(Settings::FEES, ['max_advance' => 2]);
+    $member = payer();
+    $this->post('/fees/collection', feeForm([$member->id => '1501']))->assertSessionHasErrors('payments.0.amount');
+    expect(Transaction::query()->count())->toBe(0);
+    $this->post('/fees/collection', feeForm([$member->id => '1500']))->assertSessionHasNoErrors();
+    expect(array_keys(unpaidOf($member)))->toBe(['2026-01-01', '2026-02-01', '2026-03-01', '2026-04-01', '2026-05-01'])
+        ->and(Fees::owed()->count())->toBe(0);
+});
+
+test('who has no fee cannot pay one, but someone who left can pay what is old', function () {
+    feesFrom();
+    $silent = payer(['member_type_id' => MemberType::query()->orderByDesc('id')->firstOrFail()->id]);
+    $this->post('/fees/collection', feeForm([$silent->id => '100']))->assertSessionHasErrors('payments.0.amount');
+    $left = payer();
+    app(MemberRegister::class)->changeStatus($left, MemberStatus::Resigned, '2026-02-10', 'নিজের ইচ্ছায়', null, $this->me);
+    $this->post('/fees/collection', feeForm([$left->id => '601']))->assertSessionHasErrors('payments.0.amount');
+    $this->post('/fees/collection', feeForm([$left->id => '600']))->assertSessionHasNoErrors();
+    expect(unpaidOf($left))->toBe(['2026-01-01' => '0.00', '2026-02-01' => '0.00']);
+});
+
+test('many payments are saved together or not at all, and only once', function () {
+    feesFrom();
+    [$a, $b] = [payer(), payer()];
+    $this->post('/fees/collection', feeForm([$a->id => '300', $b->id => '999999']))->assertSessionHasErrors('payments.1.amount');
+    expect(Transaction::query()->count())->toBe(0)->and(MembershipDue::query()->count())->toBe(0);
+
+    $form = feeForm([$a->id => '300', $b->id => '600']);
+    $this->post('/fees/collection', $form)->assertRedirect('/fees/collection?saved='.$form['request_key']);
+    $this->post('/fees/collection', $form)->assertSessionHasNoErrors();
+    $this->post('/fees/collection', [...$form, 'payments' => [$form['payments'][0]]])->assertSessionHasErrors('transaction_date');
+    $this->post('/fees/collection', [...$form, 'request_key' => (string) Str::uuid(), 'payments' => [$form['payments'][0], $form['payments'][0]]])->assertSessionHasErrors('payments.0.member_id');
+    expect(Transaction::query()->orderBy('id')->pluck('document_no')->all())->toBe([1, 2]);
+    $this->get('/fees/collection?saved='.$form['request_key'])->assertInertia(fn (Page $page) => $page->has('saved', 2)->has('saved.1.months', 2)->has('members', 2));
+});
+
+test('reversing a payment makes its months due again', function () {
+    feesFrom();
+    $member = payer();
+    $this->post('/fees/collection', feeForm([$member->id => '1000']))->assertSessionHasNoErrors(); // Three months and a part of April.
+    $entry = Transaction::query()->sole();
+    reverseEntry($entry);
+
+    expect(unpaidOf($member))->toBe(['2026-01-01' => '300.00', '2026-02-01' => '300.00', '2026-03-01' => '300.00'])
+        ->and(FeeAllocation::query()->whereNull('released_at')->count())->toBe(0)->and(FeeAllocation::query()->count())->toBe(4)
+        ->and(balanceOf($entry->account))->toBe('0.00');
+
+    // April is charged with the rate that counts when it comes, not the one of the reversed payment.
+    app(Fees::class)->addRate(MemberType::query()->findOrFail($member->member_type_id), '2026-04-01', true, '400');
+    $this->travelTo('2026-04-02');
+    app(Fees::class)->createDues();
+    expect(unpaidOf($member)['2026-04-01'])->toBe('400.00');
+    $this->post('/fees/collection', feeForm([$member->id => '1300']))->assertSessionHasNoErrors();
+    expect(Fees::owed()->count())->toBe(0);
+});
+
+test('an exemption stops charging, waives what is unpaid and leaves paid money alone', function () {
+    feesFrom();
+    $member = payer();
+    $this->post('/fees/collection', feeForm([$member->id => '400']))->assertSessionHasNoErrors();
+    $url = "/fees/members/{$member->id}/exemptions";
+    $this->post($url, ['from_month' => '2026-02-01', 'to_month' => '2026-01-01', 'reason' => 'অসুস্থ'])->assertSessionHasErrors('to_month');
+    $this->post($url, ['from_month' => '2026-02-20', 'to_month' => null, 'reason' => 'অসুস্থ'])->assertSessionHasNoErrors();
+    $this->post($url, ['from_month' => '2026-05-01', 'to_month' => null, 'reason' => 'আবার'])->assertSessionHasErrors('from_month');
+    $this->travelTo('2026-05-10');
+    app(Fees::class)->createDues();
+
+    expect(array_keys(unpaidOf($member)))->toBe(['2026-01-01', '2026-02-01', '2026-03-01'])->and(Fees::owed()->count())->toBe(0)
+        ->and(balanceOf(Transaction::query()->sole()->account))->toBe('400.00')->and(AuditLog::query()->where('event', 'due_waived')->count())->toBe(2);
+
+    $this->post('/fees/exemptions/'.FeeExemption::query()->sole()->id.'/end', ['to_month' => '2026-04-01'])->assertSessionHasNoErrors();
+    app(Fees::class)->createDues();
+    expect(Fees::owed()->pluck('month')->all())->toBe(['2026-05-01']);
+});
+
+test('a month can be waived with a reason, and restored', function () {
+    feesFrom();
+    $member = payer();
+    app(Fees::class)->createDues();
+    $due = MembershipDue::query()->orderBy('month')->firstOrFail();
+    $this->post("/fees/dues/{$due->id}/waive", ['reason' => ''])->assertSessionHasErrors('reason');
+    $this->post("/fees/dues/{$due->id}/waive", ['reason' => 'কমিটির সিদ্ধান্ত'])->assertSessionHasNoErrors();
+    $this->post("/fees/dues/{$due->id}/waive", ['reason' => 'আবার'])->assertSessionHasErrors('reason');
+    expect(Fees::owed()->sum('unpaid'))->toBe('600.00')->and(Transaction::query()->count())->toBe(0);
+    $this->post('/fees/collection', feeForm([$member->id => '300']))->assertSessionHasNoErrors();
+    expect(unpaidOf($member))->toBe(['2026-01-01' => '0.00', '2026-02-01' => '0.00', '2026-03-01' => '300.00']);
+    $this->post("/fees/dues/{$due->id}/restore")->assertSessionHasNoErrors();
+    $this->post("/fees/dues/{$due->id}/restore")->assertSessionHasErrors('due');
+    expect(unpaidOf($member)['2026-01-01'])->toBe('300.00');
+});
+
+test('a wrong rate or first month can be corrected until someone has paid', function () {
+    $rate = feesFrom('2025-01-01', '3000');
+    $member = payer();
+    app(Fees::class)->createDues();
+    expect(MembershipDue::query()->count())->toBe(15);
+    $this->put('/setup/fees', ['start_month' => '2026-01-01', 'max_advance' => 12])->assertSessionHasNoErrors();
+    expect(MembershipDue::query()->count())->toBe(3);
+    $this->delete("/setup/fee-rates/{$rate->id}")->assertSessionHasNoErrors();
+    expect(MembershipDue::query()->count())->toBe(0);
+
+    $rate = feesFrom();
+    $this->post('/fees/collection', feeForm([$member->id => '300']))->assertSessionHasNoErrors();
+    $this->delete("/setup/fee-rates/{$rate->id}")->assertSessionHasErrors('rate');
+    $this->put('/setup/fees', ['start_month' => '2026-02-01', 'max_advance' => 12])->assertSessionHasErrors('start_month');
+    $this->put('/setup/fees', ['start_month' => '2025-12-01', 'max_advance' => 6])->assertSessionHasNoErrors();
+});
+
+test('a type can have no fee from some month on', function () {
+    $rate = feesFrom();
+    $member = payer();
+    $this->post('/setup/fee-rates', ['member_type_id' => $rate->member_type_id, 'effective_from' => '2026-03-01', 'is_applicable' => false, 'amount' => ''])->assertSessionHasNoErrors();
+    $this->post('/setup/fee-rates', ['member_type_id' => $rate->member_type_id, 'effective_from' => '2026-05-01', 'is_applicable' => true, 'amount' => '0'])->assertSessionHasErrors('amount');
+    app(Fees::class)->createDues();
+    expect(array_keys(unpaidOf($member)))->toBe(['2026-01-01', '2026-02-01']);
+});
+
+test('the fee list shows who owes, and what is not charged yet', function () {
+    feesFrom();
+    [$a, $b] = [payer(), payer()];
+    $this->get('/fees')->assertInertia(fn (Page $page) => $page->has('members.data', 0)->where('missing', ['months' => 6, 'members' => 2, 'amount' => '1800.00'])->where('is_set_up', true));
+    $this->get('/fees/collection')->assertInertia(fn (Page $page) => $page->has('members', 2)->where('members.0.owed', '900.00')->where('members.0.months', 3)->where('members.0.first', '2026-01-01')->where('members.0.last', '2026-03-01')->where('members.0.fee', '300.00'));
+    $this->post('/fees/dues')->assertSessionHasNoErrors();
+    $this->post('/fees/collection', feeForm([$a->id => '900']));
+    $this->get('/fees')->assertInertia(fn (Page $page) => $page->has('members.data', 1)->where('members.data.0.id', $b->id)->where('members.data.0.owed', '900.00')->where('members.data.0.months', 3)
+        ->where('totals', ['owed' => '900.00', 'members' => 1, 'collected' => '900.00'])->where('missing', null));
+    $this->get('/fees?show=clear')->assertInertia(fn (Page $page) => $page->has('members.data', 1)->where('members.data.0.id', $a->id));
+    $this->get('/fees?show=all')->assertInertia(fn (Page $page) => $page->has('members.data', 2));
+});
+
+test('a receipt opens for those who may see fees, but only for fees', function () {
+    feesFrom();
+    $this->post('/fees/collection', feeForm([payer()->id => '450']))->assertSessionHasNoErrors();
+    $fee = Transaction::query()->sole();
+    $other = postedEntry('income', account());
+    $this->actingAs(userWith('fees.view'))->get("/transactions/{$fee->id}/receipt")->assertInertia(fn (Page $page) => $page->has('entry.months', 2)->where('entry.months.1.is_part', true));
+    $this->get("/transactions/{$other->id}/receipt")->assertForbidden();
+    $this->get("/transactions/{$fee->id}")->assertForbidden();
+});
+
+test('fees on a profile and on the dashboard need their own permission', function () {
+    feesFrom();
+    $member = payer();
+    app(Fees::class)->createDues();
+    $this->actingAs(userWith('members.view', 'fees.view'))->get("/members/{$member->id}")->assertInertia(fn (Page $page) => $page->where('fees', ['owed' => '900.00', 'months' => 3]));
+    $this->get('/dashboard')->assertInertia(fn (Page $page) => $page->where('fees.owed', '900.00')->where('fees.members', 1));
+    $this->actingAs(userWith('members.view', 'transactions.view'))->get("/members/{$member->id}")->assertInertia(fn (Page $page) => $page->where('fees', null));
+    $this->get('/dashboard')->assertInertia(fn (Page $page) => $page->where('fees', null));
+});
+
+test('waiving the rest of a month keeps the paid part due when that payment is reversed', function () {
+    feesFrom('2026-03-01');
+    $member = payer();
+    $this->post('/fees/collection', feeForm([$member->id => '200']))->assertSessionHasNoErrors();
+    $due = MembershipDue::query()->sole();
+    $this->post("/fees/dues/{$due->id}/waive", ['reason' => 'বাকিটা মাফ'])->assertSessionHasNoErrors();
+    expect(unpaidOf($member))->toBe(['2026-03-01' => '0.00'])->and($due->refresh()->waived_amount)->toBe('100.00');
+    reverseEntry(Transaction::query()->sole());
+    expect(unpaidOf($member))->toBe(['2026-03-01' => '200.00']);
+    $this->post("/fees/dues/{$due->id}/waive", ['reason' => 'সবটা মাফ'])->assertSessionHasNoErrors();
+    expect(unpaidOf($member))->toBe(['2026-03-01' => '0.00'])->and($due->refresh()->waived_amount)->toBe('300.00');
+    $this->post("/fees/dues/{$due->id}/restore")->assertSessionHasNoErrors();
+    expect(unpaidOf($member))->toBe(['2026-03-01' => '300.00']);
+});
+
+test('a status written down late leaves charged months to be waived, and charges missing ones', function () {
+    feesFrom();
+    $member = payer();
+    $register = app(MemberRegister::class);
+    app(Fees::class)->createDues();
+    $register->changeStatus($member, MemberStatus::Inactive, '2026-02-20', null, null, $this->me);
+    expect(array_keys(unpaidOf($member)))->toBe(['2026-01-01', '2026-02-01', '2026-03-01']);
+    $this->travelTo('2026-05-10');
+    $register->changeStatus($member, MemberStatus::Active, '2026-04-30', null, null, $this->me);
+    app(Fees::class)->createDues();
+    expect(array_keys(unpaidOf($member)))->toBe(['2026-01-01', '2026-02-01', '2026-03-01', '2026-05-01']);
+});
+
+test('a type with a fee rate cannot be deleted', function () {
+    $type = MemberType::create(['name_bn' => 'নতুন ধরন']);
+    FeeRate::create(['member_type_id' => $type->id, 'effective_from' => '2026-01-01', 'amount' => '50']);
+    $this->delete("/setup/member-types/{$type->id}")->assertSessionHasErrors();
+    expect($type->fresh())->not->toBeNull();
+});
+
+test('a coming month that is partly paid is not called unpaid', function () {
+    feesFrom('2026-03-01');
+    $member = payer();
+    $this->post('/fees/collection', feeForm([$member->id => '400']))->assertSessionHasNoErrors();
+    $this->get('/fees/collection')->assertInertia(fn (Page $page) => $page->where('members.0.owed', '0.00')->where('members.0.months', 0)->where('members.0.fee', '300.00'));
+    $this->travelTo('2026-04-02');
+    $this->get('/fees/collection')->assertInertia(fn (Page $page) => $page->where('members.0.owed', '200.00')->where('members.0.first', '2026-04-01'));
+});

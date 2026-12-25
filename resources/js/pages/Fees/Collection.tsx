@@ -1,0 +1,424 @@
+import { Link, useForm } from '@inertiajs/react';
+import {
+    Alert,
+    Anchor,
+    Box,
+    Button,
+    Grid,
+    Group,
+    Paper,
+    Select,
+    SimpleGrid,
+    Stack,
+    Text,
+    TextInput,
+} from '@mantine/core';
+import { IconSearch, IconUsers } from '@tabler/icons-react';
+import { useState } from 'react';
+
+import { AmountInput } from '@/components/AmountInput';
+import { Card } from '@/components/Card';
+import { DateField } from '@/components/DateField';
+import { EmptyState } from '@/components/EmptyState';
+import { FeeMonths } from '@/components/FeeMonths';
+import { FormModal } from '@/components/FormModal';
+import { PageHeader } from '@/components/PageHeader';
+import { PartyName } from '@/components/PartyName';
+import { dateField } from '@/lib/form';
+import { formatDigits, formatMoney, formatMonth, formatNumber, nameOf, t, today } from '@/lib/i18n';
+import { fromPaisa, toPaisa } from '@/lib/money';
+import { useAuth } from '@/lib/useAuth';
+import type { Choice, Entry, FeeMonth, MemberSummary } from '@/types';
+
+import { NotSetUp } from './NotSetUp';
+
+type Payer = MemberSummary & {
+    owed: string;
+    months: number;
+    /** The oldest and the newest unpaid month. */
+    first: string | null;
+    last: string | null;
+    /** The fee of the next month, or null when the member will owe nothing. */
+    fee: string | null;
+};
+type Props = {
+    members: Payer[];
+    only: number | null;
+    saved: (Entry & { months: FeeMonth[] })[];
+    /** Chosen for the payments just saved, so they need not be chosen again. */
+    last: { transaction_date: string; financial_account_id: number; payment_method_id: number } | null;
+    accounts: Choice[];
+    methods: Choice[];
+    request_key: string;
+    is_set_up: boolean;
+};
+type Line = { amount: string; reference_no: string };
+
+/** Long lists stay quick when only a part is drawn. The search finds the rest. */
+const SHOWN = 50;
+/** The columns: side by side on a wide screen, two by two on a phone. */
+const spans = [
+    { base: 6, sm: 3 },
+    { base: 6, sm: 4 },
+    { base: 7, sm: 3 },
+    { base: 5, sm: 2 },
+];
+const LINE = { borderTop: '1px solid var(--mantine-color-default-border)' };
+const fits = (member: Payer, search: string) =>
+    formatDigits(`${member.member_no} ${member.name} ${member.name_bn ?? ''}`.toLowerCase()).includes(
+        formatDigits(search.trim().toLowerCase()),
+    );
+/** As a Select wants it, and only if it can still be chosen. */
+const idOf = (items: Choice[], id: number | undefined) => (items.some((item) => item.id === id) ? String(id) : null);
+
+export default function Collection(props: Props) {
+    const { members, only, saved, is_set_up } = props;
+    const { can } = useAuth();
+    const [search, setSearch] = useState('');
+    const [limit, setLimit] = useState(SHOWN);
+    /** Whose payment is being written: one member, or everyone who came at once. */
+    const [paying, setPaying] = useState<number | 'all' | null>(saved.length === 0 ? only : null);
+    const found = members.filter((member) => fits(member, search));
+
+    return (
+        <>
+            <PageHeader title={t('Take fees')} section={t('Accounts and finance')}>
+                {members.length > 0 && (
+                    <Button leftSection={<IconUsers size={18} aria-hidden />} onClick={() => setPaying('all')}>
+                        {t('Take from several members')}
+                    </Button>
+                )}
+            </PageHeader>
+            {!is_set_up && <NotSetUp />}
+            {saved.length > 0 && <Saved entries={saved} />}
+            <Paper>
+                {members.length === 0 ? (
+                    <EmptyState text={t('No member has a monthly fee to pay.')} />
+                ) : (
+                    <>
+                        <Box p="md">
+                            <Search value={search} onChange={setSearch} />
+                        </Box>
+                        {found.length === 0 && <EmptyState text={t('Nobody was found.')} />}
+                        {found.slice(0, limit).map((member) => (
+                            <Group key={member.id} justify="space-between" px="md" py="sm" style={LINE} wrap="nowrap">
+                                <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs" verticalSpacing={0} flex={1}>
+                                    <PayerName member={member} />
+                                    <Owes member={member} />
+                                </SimpleGrid>
+                                <Button
+                                    variant="light"
+                                    aria-label={`${t('Take fee')}: ${nameOf(member)}`}
+                                    onClick={() => setPaying(member.id)}
+                                >
+                                    {t('Take fee')}
+                                </Button>
+                            </Group>
+                        ))}
+                        {found.length > limit && <More onClick={() => setLimit(limit + SHOWN)} />}
+                    </>
+                )}
+            </Paper>
+            {can('income.create') && (
+                <Text size="sm" c="dimmed" mt="md">
+                    {t('Write a donation as separate income. It gets its own receipt.')}
+                </Text>
+            )}
+            {paying !== null && (
+                <PaymentForm {...props} only={paying === 'all' ? null : paying} onClose={() => setPaying(null)} />
+            )}
+        </>
+    );
+}
+
+function PaymentForm({
+    members,
+    only,
+    last,
+    accounts,
+    methods,
+    request_key,
+    onClose,
+}: Props & { onClose: () => void }) {
+    const [search, setSearch] = useState('');
+    const [everyone, setEveryone] = useState(only === null);
+    const [limit, setLimit] = useState(SHOWN);
+    const [sent, setSent] = useState<number[]>([]);
+    const form = useForm({
+        transaction_date: (last?.transaction_date ?? today()) as string | null,
+        financial_account_id: idOf(
+            accounts,
+            last?.financial_account_id ?? (accounts.length === 1 ? accounts[0]?.id : undefined),
+        ),
+        payment_method_id: idOf(methods, last?.payment_method_id ?? methods[0]?.id),
+        request_key,
+        lines: {} as Record<number, Line>,
+    });
+    const errors = form.errors as Record<string, string>;
+    const filled = members.filter((member) => (form.data.lines[member.id]?.amount ?? '').trim() !== '');
+    const total = filled.reduce((sum, member) => sum + (toPaisa(form.data.lines[member.id]?.amount ?? '') ?? 0), 0);
+    const found = members.filter((member) => (everyone || member.id === only) && fits(member, search));
+    const write = (id: number, changes: Partial<Line>) =>
+        form.setData((data) => ({
+            ...data,
+            lines: { ...data.lines, [id]: { ...(data.lines[id] ?? { amount: '', reference_no: '' }), ...changes } },
+        }));
+    const errorOf = (id: number) => {
+        const index = sent.indexOf(id);
+
+        return index < 0
+            ? undefined
+            : (errors[`payments.${index}.amount`] ??
+                  errors[`payments.${index}.member_id`] ??
+                  errors[`payments.${index}.reference_no`]);
+    };
+    // A refused member may be outside the part that is shown.
+    const refused = members.filter((member) => errorOf(member.id) !== undefined);
+    const save = () => {
+        setSent(filled.map((member) => member.id));
+        form.transform(({ lines, ...data }) => ({
+            ...data,
+            payments: filled.map((member) => ({ member_id: member.id, ...lines[member.id] })),
+        }));
+        // After saving, the page starts anew with a new key. After a refusal, what was typed stays.
+        form.post('/fees/collection', { preserveState: 'errors', onSuccess: onClose });
+    };
+
+    return (
+        <FormModal
+            title={t('Take fees')}
+            size="60rem"
+            button={
+                filled.length > 1
+                    ? t('Save :count payments', { count: formatNumber(filled.length) })
+                    : t('Save payment')
+            }
+            busy={form.processing}
+            disabled={filled.length === 0}
+            onClose={onClose}
+            onSubmit={save}
+        >
+            {(errors.request_key ?? errors.payments) && (
+                <Alert color="red">{errors.request_key ?? errors.payments}</Alert>
+            )}
+            {refused.length > 0 && (
+                <Alert color="red" title={t('Nothing was saved. Correct these first.')}>
+                    {refused.map((member) => (
+                        <Text key={member.id} size="sm">
+                            {nameOf(member)}: {errorOf(member.id)}
+                        </Text>
+                    ))}
+                </Alert>
+            )}
+            <SimpleGrid cols={{ base: 1, xs: 3 }}>
+                <DateField {...dateField(form, 'transaction_date', 'Date')} required maxDate={today()} />
+                <Select
+                    label={t('Received in account')}
+                    required
+                    data={accounts.map((item) => ({ value: String(item.id), label: nameOf(item) }))}
+                    value={form.data.financial_account_id}
+                    onChange={(id) => form.setData('financial_account_id', id)}
+                    error={form.errors.financial_account_id}
+                />
+                <Select
+                    label={t('Payment method')}
+                    required
+                    data={methods.map((item) => ({ value: String(item.id), label: nameOf(item) }))}
+                    value={form.data.payment_method_id}
+                    onChange={(id) => form.setData('payment_method_id', id)}
+                    error={form.errors.payment_method_id}
+                />
+            </SimpleGrid>
+            <Group justify="space-between">
+                {everyone ? (
+                    <Search value={search} onChange={setSearch} />
+                ) : (
+                    <Button variant="default" onClick={() => setEveryone(true)}>
+                        {t('Show all members')}
+                    </Button>
+                )}
+                <Text size="sm" c="dimmed">
+                    {t('Money pays the oldest month first.')}
+                </Text>
+            </Group>
+            {found.length === 0 ? (
+                <EmptyState text={everyone ? t('Nobody was found.') : t('This member has no monthly fee to pay.')} />
+            ) : (
+                <div>
+                    <Grid px="md" pb="xs" visibleFrom="sm">
+                        {[t('Member'), t('Unpaid'), t('Amount received'), t('Reference number')].map((title, index) => (
+                            <Grid.Col key={title} span={spans[index]}>
+                                <Text size="sm" fw={600}>
+                                    {title}
+                                </Text>
+                            </Grid.Col>
+                        ))}
+                    </Grid>
+                    {found.slice(0, limit).map((member) => (
+                        <PayerRow
+                            key={member.id}
+                            member={member}
+                            line={form.data.lines[member.id]}
+                            error={errorOf(member.id)}
+                            onChange={(changes) => write(member.id, changes)}
+                        />
+                    ))}
+                </div>
+            )}
+            {found.length > limit && <More onClick={() => setLimit(limit + SHOWN)} />}
+            {filled.length > 0 && (
+                <Text ta="right" fw={700} aria-live="polite">
+                    {t(':count members', { count: formatNumber(filled.length) })}: {formatMoney(fromPaisa(total))}
+                </Text>
+            )}
+        </FormModal>
+    );
+}
+
+function Search({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+    return (
+        <TextInput
+            aria-label={t('Search')}
+            placeholder={t('Search by name or number')}
+            leftSection={<IconSearch size={18} aria-hidden />}
+            w={{ base: '100%', xs: 300 }}
+            value={value}
+            onChange={(event) => onChange(event.currentTarget.value)}
+            // Enter here must not save the payments.
+            onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
+        />
+    );
+}
+
+function More({ onClick }: { onClick: () => void }) {
+    return (
+        <Group justify="center" p="md">
+            <Button variant="default" onClick={onClick}>
+                {t('Show more')}
+            </Button>
+        </Group>
+    );
+}
+
+function PayerName({ member }: { member: Payer }) {
+    return (
+        <div>
+            <Text fw={600}>{nameOf(member)}</Text>
+            <Text size="sm" c="dimmed">
+                {formatDigits(String(member.member_no))}
+            </Text>
+        </div>
+    );
+}
+
+function Owes({ member }: { member: Payer }) {
+    const { first, last } = member;
+
+    return first && last ? (
+        <div>
+            <Text fw={600}>{formatMoney(member.owed)}</Text>
+            <Text size="sm" c="dimmed">
+                {first === last
+                    ? formatMonth(first)
+                    : `${formatMonth(first)} – ${formatMonth(last)} (${t(':count months', { count: formatNumber(member.months) })})`}
+            </Text>
+        </div>
+    ) : (
+        <Text c="dimmed">{t('Owes nothing')}</Text>
+    );
+}
+
+type RowProps = {
+    member: Payer;
+    line: Line | undefined;
+    error?: string;
+    onChange: (changes: Partial<Line>) => void;
+};
+
+function PayerRow({ member, line, error, onChange }: RowProps) {
+    const owed = toPaisa(member.owed) ?? 0;
+    const paisa = toPaisa(line?.amount ?? '');
+    const extra = paisa === null ? 0 : paisa - owed;
+    const suggestion = owed > 0 ? fromPaisa(owed) : member.fee;
+    const hint =
+        extra > 0
+            ? member.fee === null
+                ? t(':amount more than is owed', { amount: formatMoney(fromPaisa(extra)) })
+                : t(':amount in advance', { amount: formatMoney(fromPaisa(extra)) })
+            : undefined;
+
+    return (
+        <Box px="md" py="sm" style={LINE}>
+            <Grid>
+                <Grid.Col span={spans[0]}>
+                    <PayerName member={member} />
+                </Grid.Col>
+                <Grid.Col span={spans[1]}>
+                    <Owes member={member} />
+                </Grid.Col>
+                <Grid.Col span={spans[2]}>
+                    <AmountInput
+                        aria-label={`${t('Amount received')}: ${nameOf(member)}`}
+                        value={line?.amount ?? ''}
+                        onChange={(event) => onChange({ amount: event.currentTarget.value })}
+                        description={error ? undefined : hint}
+                        error={error}
+                        inputWrapperOrder={['input', 'description', 'error']}
+                        rightSectionWidth={84}
+                        rightSection={
+                            !line?.amount && suggestion ? (
+                                <Button
+                                    variant="subtle"
+                                    size="compact-sm"
+                                    aria-label={`${t('Fill in :amount', { amount: formatMoney(suggestion) })}: ${nameOf(member)}`}
+                                    onClick={() => onChange({ amount: suggestion.replace(/\.00$/, '') })}
+                                >
+                                    {formatMoney(suggestion)}
+                                </Button>
+                            ) : null
+                        }
+                    />
+                </Grid.Col>
+                <Grid.Col span={spans[3]}>
+                    <TextInput
+                        aria-label={`${t('Reference number')}: ${nameOf(member)}`}
+                        placeholder={t('Reference number')}
+                        maxLength={100}
+                        value={line?.reference_no ?? ''}
+                        onChange={(event) => onChange({ reference_no: event.currentTarget.value })}
+                    />
+                </Grid.Col>
+            </Grid>
+        </Box>
+    );
+}
+
+/** What was just saved, with the receipts to print. */
+function Saved({ entries }: { entries: Props['saved'] }) {
+    return (
+        <Stack mb="md">
+            <Card title={t('Payments just saved')}>
+                <Stack gap="sm">
+                    {entries.map((entry) => (
+                        <Group key={entry.id} justify="space-between" gap="xs">
+                            <div>
+                                <Text fw={600}>
+                                    <PartyName party={entry.party} />
+                                </Text>
+                                <Text size="sm" c="dimmed">
+                                    <FeeMonths months={entry.months} />
+                                </Text>
+                            </div>
+                            <Group gap="md">
+                                <Text fw={600}>{formatMoney(entry.amount)}</Text>
+                                <Anchor component={Link} href={`/transactions/${entry.id}/receipt`}>
+                                    {t('Receipt')} {formatDigits(entry.document ?? '')}
+                                </Anchor>
+                            </Group>
+                        </Group>
+                    ))}
+                </Stack>
+            </Card>
+        </Stack>
+    );
+}

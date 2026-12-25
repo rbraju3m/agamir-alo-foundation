@@ -1,0 +1,114 @@
+/* The page behind the cards. Cards, boxes and windows use the colours of the theme. */
+:root {
+    --page: #f6f8f5;
+    /* Checked for colour blindness and contrast on every background: money that came in, and money that went out. */
+    --chart-in: #2f9e5f;
+    --chart-out: #e0662c;
+}
+
+:root[data-mantine-color-scheme='dark'] {
+    --page: #1b1b1b;
+    --chart-in: #1f9d68;
+    --chart-out: #d95926;
+}
+
+:root[data-mode='dim'][data-mantine-color-scheme='dark'] {
+    --page: #232a38;
+}
+
+:root[data-mode='warm'][data-mantine-color-scheme='light'] {
+    --page: #f3ebdb;
+    --mantine-color-body: #fdf9f0;
+    --mantine-color-default: #fffdf8;
+    --mantine-color-default-hover: #f8f1e2;
+    --mantine-color-default-border: #ddd0b8;
+}
+
+body {
+    background: var(--page);
+}
+
+/* What opens something answers to the pointer. */
+.lift {
+    transition:
+        transform 140ms ease,
+        box-shadow 140ms ease,
+        border-color 140ms ease;
+
+    @media (hover: hover) {
+        &:hover {
+            transform: translateY(-2px);
+            border-color: var(--mantine-primary-color-filled);
+            box-shadow: var(--mantine-shadow-md);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+
+        &:hover {
+            transform: none;
+        }
+    }
+}
+
+/* On a phone the search takes a whole line, and the other filters stand in two even columns. */
+@media (max-width: 36em) {
+    .filters {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        /* Their widths for a wide screen are written on them. */
+        & > * {
+            width: 100% !important;
+        }
+
+        /* Mantine can put a <style> before the first field. */
+        & > div:first-of-type,
+        & > button {
+            grid-column: 1 / -1;
+        }
+    }
+}
+
+.mantine-Table-thead {
+    background: color-mix(in srgb, var(--mantine-primary-color-filled) 7%, transparent);
+}
+
+:focus-visible {
+    outline-offset: 2px;
+}
+
+/* An iPhone zooms into a field with smaller letters. */
+@media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+}
+
+.print-only {
+    display: none;
+}
+
+@media print {
+    body {
+        background: none;
+    }
+
+    header,
+    footer,
+    .mantine-AppShell-navbar,
+    .no-print {
+        display: none !important;
+    }
+
+    .print-only {
+        display: block;
+    }
+
+    .mantine-AppShell-main {
+        padding: 0 !important;
+    }
+}
