@@ -15,6 +15,7 @@ use Illuminate\Contracts\Auth\Access\Gate as GateContract;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -32,6 +33,11 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::shouldBeStrict(! $this->app->isProduction());
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
+
+        // A proxy such as Cloudflare may ask the server over http, and browsers refuse http files on an https page.
+        if (str_starts_with(config()->string('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
 
         Gate::before(fn (User $user): ?bool => $user->isSuperAdmin() ? true : null);
 

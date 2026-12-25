@@ -1,5 +1,6 @@
 <?php
 
+use App\Providers\AppServiceProvider;
 use App\Support\Appearance;
 
 test('the first page is drawn in the chosen colours, and an unknown choice is ignored', function (string $cookie, string $scheme, array $chosen) {
@@ -57,4 +58,18 @@ test('the address for phones is the https address, or the one that was set for a
     expect($this->get('/account/phone-code')->assertOk()->assertHeader('Content-Type', 'image/svg+xml')->content())->toContain('<svg');
 
     $this->get('https://localhost/dashboard')->assertInertia(fn ($page) => $page->where('phone_url', 'https://localhost'));
+});
+
+test('a site with an https address never links to http, even when a proxy asks over http', function (string $address, string $link) {
+    config(['app.url' => $address]);
+    (new AppServiceProvider(app()))->boot();
+
+    expect(asset('build/app.js'))->toStartWith($link)->and(url('/login'))->toStartWith($link);
+})->with([['https://erp.example.org', 'https://'], ['http://erp.example.org', 'http://']]);
+
+test('the folder of compiled pages is known before it exists, so a first deployment can cache them', function () {
+    $file = config_path('view.php');
+    app()->useStoragePath(sys_get_temp_dir().'/not-made-yet-'.uniqid());
+
+    expect((require $file)['compiled'])->toBe(storage_path('framework/views'));
 });
