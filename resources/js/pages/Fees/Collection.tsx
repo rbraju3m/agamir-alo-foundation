@@ -23,6 +23,7 @@ import { DoneWindow } from '@/components/DoneWindow';
 import { EmptyState } from '@/components/EmptyState';
 import { FeeMonths } from '@/components/FeeMonths';
 import { FormModal } from '@/components/FormModal';
+import { NoAccount } from '@/components/NoAccount';
 import { PageHeader } from '@/components/PageHeader';
 import { PartyName } from '@/components/PartyName';
 import { dateField } from '@/lib/form';
@@ -142,8 +143,9 @@ export default function Collection(props: Props) {
                     {t('Write a donation as separate income. It gets its own receipt.')}
                 </Text>
             )}
-            {paying === 'all' && <PaymentForm {...props} onClose={() => setPaying(null)} />}
-            {payer && (
+            {paying !== null && accounts.length === 0 && <NoAccount onClose={() => setPaying(null)} />}
+            {paying === 'all' && accounts.length > 0 && <PaymentForm {...props} onClose={() => setPaying(null)} />}
+            {payer && accounts.length > 0 && (
                 <TakeFee
                     member={payer}
                     accounts={accounts}

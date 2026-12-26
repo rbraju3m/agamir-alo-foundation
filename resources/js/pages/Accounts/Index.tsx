@@ -13,6 +13,7 @@ import { dateField } from '@/lib/form';
 import { formatDate, formatMoney, nameOf, t } from '@/lib/i18n';
 import { accountTypeLabels, labelOf } from '@/lib/labels';
 import { useAuth } from '@/lib/useAuth';
+import { useAsked } from '@/lib/useAsked';
 import type { Choice } from '@/types';
 
 import { AccountForm, type Account } from './AccountForm';
@@ -25,7 +26,9 @@ const colorOf = (amount: string) => (amount.startsWith('-') ? 'red' : undefined)
 
 export default function Accounts({ accounts, funds, total, locked_until }: Props) {
     const { can } = useAuth();
-    const [editing, setEditing] = useState<Account | 'new' | null>(null);
+    const [editing, setEditing] = useState<Account | 'new' | null>(
+        useAsked() !== null && can('accounts.manage') ? 'new' : null,
+    );
     const [locking, setLocking] = useState(false);
 
     return (

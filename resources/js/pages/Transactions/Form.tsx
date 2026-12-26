@@ -1,5 +1,5 @@
-import { Link, useForm } from '@inertiajs/react';
-import { Alert, Anchor, FileInput, Select, Textarea, TextInput } from '@mantine/core';
+import { useForm } from '@inertiajs/react';
+import { Alert, FileInput, Select, Textarea, TextInput } from '@mantine/core';
 import { IconBuildingStore, IconHeartHandshake, IconUser, IconUserHeart } from '@tabler/icons-react';
 import { useState } from 'react';
 
@@ -9,6 +9,7 @@ import { DateChoice } from '@/components/DateChoice';
 import { DoneWindow } from '@/components/DoneWindow';
 import { MemberSelect } from '@/components/MemberSelect';
 import { MoreDetails } from '@/components/MoreDetails';
+import { NoAccount } from '@/components/NoAccount';
 import { PlaceStep, tilesOf } from '@/components/PlaceStep';
 import { Review } from '@/components/Review';
 import { SearchSelect } from '@/components/SearchSelect';
@@ -159,6 +160,10 @@ export function EntryForm({ kind, entry, choices, requestKey, activityId, onClos
         );
     }
 
+    if (accounts.length === 0) {
+        return <NoAccount onClose={onClose} />;
+    }
+
     return (
         <StepForm
             title={title}
@@ -179,16 +184,6 @@ export function EntryForm({ kind, entry, choices, requestKey, activityId, onClos
                             : data.category_id === null && t('Tap what the money was for.'),
                     content: (
                         <>
-                            {accounts.length === 0 && (
-                                <Alert color="yellow">
-                                    {t('There is no active account yet, so there is nowhere to keep the money.')}{' '}
-                                    {can('accounts.view') && (
-                                        <Anchor component={Link} href="/accounts">
-                                            {t('Accounts')}
-                                        </Anchor>
-                                    )}
-                                </Alert>
-                            )}
                             <AmountInput {...textField(form, 'amount', 'Amount')} size="xl" data-autofocus />
                             <ChoiceTiles
                                 label={t('What was the money for?')}

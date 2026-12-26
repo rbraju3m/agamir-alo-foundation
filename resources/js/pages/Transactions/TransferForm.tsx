@@ -4,6 +4,7 @@ import { Alert, Select, SimpleGrid, Text, Textarea, TextInput } from '@mantine/c
 import { AmountInput } from '@/components/AmountInput';
 import { DateField } from '@/components/DateField';
 import { FormModal } from '@/components/FormModal';
+import { NoAccount } from '@/components/NoAccount';
 import { dateField, textField } from '@/lib/form';
 import { nameOf, t, today } from '@/lib/i18n';
 import type { Choice } from '@/types';
@@ -23,6 +24,10 @@ export function TransferForm({ accounts, funds, requestKey, onClose }: Props) {
         request_key: requestKey,
     });
     const data = accounts.map((account) => ({ value: String(account.id), label: nameOf(account) }));
+
+    if (accounts.length === 0) {
+        return <NoAccount onClose={onClose} />;
+    }
 
     return (
         <FormModal
