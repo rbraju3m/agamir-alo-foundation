@@ -284,6 +284,25 @@ test('the fee list shows who owes, and what is not charged yet', function () {
     $this->get('/fees?show=all')->assertInertia(fn (Page $page) => $page->has('members.data', 2));
 });
 
+test('the number to call is in the fee list only for those who may see members', function () {
+    feesFrom();
+    payer(['mobile' => '01711111111']);
+    app(Fees::class)->createDues();
+    $this->actingAs(userWith('fees.view'))->get('/fees')->assertInertia(fn (Page $page) => $page->where('members.data.0.mobile', null));
+    $this->actingAs(userWith('fees.view', 'members.view'))->get('/fees')->assertInertia(fn (Page $page) => $page->where('members.data.0.mobile', '01711111111'));
+});
+
+test('a profile offers to take a fee only when one can be taken', function () {
+    $offers = fn (Member $member, bool $expected) => $this->get("/members/{$member->id}")->assertInertia(fn (Page $page) => $page->where('may_pay', $expected));
+    $member = payer();
+    $offers($member, false);
+    feesFrom();
+    $offers($member, true);
+    $offers(payer([], MemberStatus::Pending), false);
+    $this->actingAs(userWith('members.view', 'fees.view'));
+    $offers($member, false);
+});
+
 test('a receipt opens for those who may see fees, but only for fees', function () {
     feesFrom();
     $this->post('/fees/collection', feeForm([payer()->id => '450']))->assertSessionHasNoErrors();

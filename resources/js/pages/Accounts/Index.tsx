@@ -1,6 +1,14 @@
 import { Link, useForm } from '@inertiajs/react';
-import { Badge, Button, Group, Paper, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
-import { IconFileText, IconLock, IconPencil, IconPlus } from '@tabler/icons-react';
+import { Anchor, Badge, Button, Group, Paper, SimpleGrid, Stack, Table, Text, ThemeIcon, Title } from '@mantine/core';
+import {
+    IconBuildingBank,
+    IconCash,
+    IconDeviceMobile,
+    IconFileText,
+    IconLock,
+    IconPencil,
+    IconPlus,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 
 import { Card } from '@/components/Card';
@@ -8,6 +16,7 @@ import { DateField } from '@/components/DateField';
 import { EmptyState } from '@/components/EmptyState';
 import { FormModal } from '@/components/FormModal';
 import { PageHeader } from '@/components/PageHeader';
+import classes from '@/components/PersonCard.module.css';
 import { StatusBadge } from '@/components/StatusBadge';
 import { dateField } from '@/lib/form';
 import { formatDate, formatMoney, nameOf, t } from '@/lib/i18n';
@@ -21,6 +30,22 @@ import { AccountNumber } from './AccountNumber';
 
 type Fund = Choice & { is_active: boolean; is_restricted: boolean; balance: string };
 type Props = { accounts: Account[]; funds: Fund[]; total: string; locked_until: string | null };
+
+const pictures: Record<string, { icon: typeof IconCash; color: string }> = {
+    cash: { icon: IconCash, color: 'green' },
+    bank: { icon: IconBuildingBank, color: 'blue' },
+    mobile: { icon: IconDeviceMobile, color: 'grape' },
+};
+
+function AccountPicture({ type }: { type: string }) {
+    const { icon: Picture, color } = pictures[type] ?? { icon: IconCash, color: 'green' };
+
+    return (
+        <ThemeIcon size={48} radius="xl" color={color} aria-hidden>
+            <Picture size={27} stroke={1.8} />
+        </ThemeIcon>
+    );
+}
 
 const colorOf = (amount: string) => (amount.startsWith('-') ? 'red' : undefined);
 
@@ -54,23 +79,39 @@ export default function Accounts({ accounts, funds, total, locked_until }: Props
                 ) : (
                     <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
                         {accounts.map((account) => (
-                            <Paper key={account.id} p="lg">
+                            <Paper key={account.id} p="lg" className={`${classes.card} lift`}>
                                 <Group justify="space-between" align="flex-start" wrap="nowrap">
-                                    <Title order={2} size="h4">
-                                        {nameOf(account)}
-                                    </Title>
+                                    <Group wrap="nowrap">
+                                        <AccountPicture type={account.type} />
+                                        <Title order={2} size="h4">
+                                            <Anchor
+                                                component={Link}
+                                                href={`/accounts/${account.id}/statement`}
+                                                className={classes.name}
+                                                c="inherit"
+                                                inherit
+                                                underline="never"
+                                            >
+                                                {nameOf(account)}
+                                            </Anchor>
+                                        </Title>
+                                    </Group>
                                     {!account.is_active && <StatusBadge status="inactive" />}
                                 </Group>
-                                <Text size="sm" c="dimmed">
+                                <Text size="sm" c="dimmed" mt="xs">
                                     {[labelOf(accountTypeLabels, account.type), account.provider]
                                         .filter(Boolean)
                                         .join(' · ')}
                                 </Text>
-                                {account.identifier && <AccountNumber id={account.id} masked={account.identifier} />}
+                                {account.identifier && (
+                                    <div className={classes.above}>
+                                        <AccountNumber id={account.id} masked={account.identifier} />
+                                    </div>
+                                )}
                                 <Text fz={26} fw={700} my="xs" c={colorOf(account.balance)}>
                                     {formatMoney(account.balance)}
                                 </Text>
-                                <Group gap="xs">
+                                <Group gap="xs" className={classes.above}>
                                     <Button
                                         component={Link}
                                         href={`/accounts/${account.id}/statement`}

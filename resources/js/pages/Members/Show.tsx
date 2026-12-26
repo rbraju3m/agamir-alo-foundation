@@ -8,6 +8,7 @@ import {
     Button,
     FileInput,
     Group,
+    Menu,
     SimpleGrid,
     Stack,
     Text,
@@ -16,7 +17,18 @@ import {
     Tooltip,
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { IconFile, IconMail, IconPhone, IconPencil, IconPlus, IconPrinter, IconTrash } from '@tabler/icons-react';
+import {
+    IconCalendarStats,
+    IconCash,
+    IconFile,
+    IconMail,
+    IconPencil,
+    IconPhone,
+    IconPlus,
+    IconPrinter,
+    IconRefresh,
+    IconTrash,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 
 import { Card } from '@/components/Card';
@@ -24,6 +36,7 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import { EntryTable } from '@/components/EntryTable';
 import { Facts } from '@/components/Facts';
 import { FormModal } from '@/components/FormModal';
+import { MoreMenu } from '@/components/MoreMenu';
 import { PageHeader } from '@/components/PageHeader';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Sunrise } from '@/components/Sunrise';
@@ -45,6 +58,7 @@ import type { Ability, Entry, MemberStatus, Named } from '@/types';
 import { MemberForm, type MemberTypes } from './Form';
 import { LoginCard, type Login } from './LoginCard';
 import { DecisionForm, StatusForm } from './StatusForms';
+import classes from './Show.module.css';
 import type { MemberDetails } from './types';
 
 export type Responsibility = {
@@ -98,6 +112,7 @@ type Props = {
     documents: Document[] | null;
     contributions: { total: string; entries: Entry[] } | null;
     fees: { owed: string; months: number } | null;
+    may_pay: boolean;
 };
 
 const pages = {
@@ -105,6 +120,9 @@ const pages = {
     team: { href: '/teams', ability: 'teams.view' },
     advisor: { href: '/advisors', ability: 'advisors.view' },
 } satisfies Record<Responsibility['kind'], { href: string; ability: Ability }>;
+
+/** Once the menu is gone, so that it is not on the paper. */
+const printPage = () => window.setTimeout(() => window.print(), 300);
 
 export default function MemberProfile(props: Props) {
     const {
@@ -120,6 +138,7 @@ export default function MemberProfile(props: Props) {
         documents,
         contributions,
         fees,
+        may_pay,
     } = props;
     const { can } = useAuth();
     const [open, setOpen] = useState<'edit' | 'status' | 'approve' | 'reject' | null>(null);
@@ -135,13 +154,14 @@ export default function MemberProfile(props: Props) {
     return (
         <>
             <PageHeader title={name} section={t('Members')}>
-                <Button
-                    variant="default"
-                    leftSection={<IconPrinter size={18} aria-hidden />}
-                    onClick={() => window.print()}
-                >
-                    {t('Print')}
-                </Button>
+                {pending && can('members.approve') && (
+                    <>
+                        <Button onClick={() => setOpen('approve')}>{t('Approve')}</Button>
+                        <Button variant="outline" color="red" onClick={() => setOpen('reject')}>
+                            {t('Reject')}
+                        </Button>
+                    </>
+                )}
                 {can('members.update') && (
                     <Button
                         onClick={() => setOpen('edit')}
@@ -151,17 +171,16 @@ export default function MemberProfile(props: Props) {
                         {t('Edit')}
                     </Button>
                 )}
-                {pending && can('members.approve') && (
-                    <>
-                        <Button variant="outline" color="red" onClick={() => setOpen('reject')}>
-                            {t('Reject')}
-                        </Button>
-                        <Button onClick={() => setOpen('approve')}>{t('Approve')}</Button>
-                    </>
-                )}
-                {!pending && next_statuses.length > 0 && can('members.change_status') && (
-                    <Button onClick={() => setOpen('status')}>{t('Change status')}</Button>
-                )}
+                <MoreMenu>
+                    {!pending && next_statuses.length > 0 && can('members.change_status') && (
+                        <Menu.Item leftSection={<IconRefresh size={20} />} onClick={() => setOpen('status')}>
+                            {t('Change status')}
+                        </Menu.Item>
+                    )}
+                    <Menu.Item leftSection={<IconPrinter size={20} />} onClick={printPage}>
+                        {t('Print')}
+                    </Menu.Item>
+                </MoreMenu>
             </PageHeader>
             <Stack>
                 <Sunrise p={{ base: 'md', sm: 'xl' }}>
@@ -190,33 +209,58 @@ export default function MemberProfile(props: Props) {
                                 <Badge variant="white">{nameOf(member.type)}</Badge>
                                 {member.imported && <Badge variant="white">{t('From old records')}</Badge>}
                             </Group>
-                            {(member.mobile || member.email) && (
-                                <Group gap="xs" mt="md" className="no-print">
-                                    {member.mobile && (
-                                        <Button
-                                            component="a"
-                                            href={`tel:${member.mobile}`}
-                                            size="xs"
-                                            variant="white"
-                                            leftSection={<IconPhone size={16} aria-hidden />}
-                                        >
-                                            {t('Call')}
-                                        </Button>
-                                    )}
-                                    {member.email && (
-                                        <Button
-                                            component="a"
-                                            href={`mailto:${member.email}`}
-                                            size="xs"
-                                            variant="white"
-                                            leftSection={<IconMail size={16} aria-hidden />}
-                                        >
-                                            {t('Send email')}
-                                        </Button>
-                                    )}
-                                </Group>
+                            {fees && fees.months > 0 && (
+                                <Text mt="xs" fw={600}>
+                                    {t('Owes :amount for :count months.', {
+                                        amount: formatMoney(fees.owed),
+                                        count: formatNumber(fees.months),
+                                    })}
+                                </Text>
                             )}
                         </div>
+                    </Group>
+                    <Group gap="sm" mt="lg" className={`${classes.actions} no-print`}>
+                        {may_pay && (
+                            <Button
+                                component={Link}
+                                href={`/fees/collection?member=${member.id}`}
+                                color="gold.4"
+                                c="black"
+                                leftSection={<IconCash size={20} aria-hidden />}
+                            >
+                                {t('Take fee')}
+                            </Button>
+                        )}
+                        {member.mobile && (
+                            <Button
+                                component="a"
+                                href={`tel:${member.mobile}`}
+                                variant="white"
+                                leftSection={<IconPhone size={20} aria-hidden />}
+                            >
+                                {t('Call')}
+                            </Button>
+                        )}
+                        {fees && (
+                            <Button
+                                component={Link}
+                                href={`/fees/members/${member.id}`}
+                                variant="white"
+                                leftSection={<IconCalendarStats size={20} aria-hidden />}
+                            >
+                                {t('Fee history')}
+                            </Button>
+                        )}
+                        {member.email && (
+                            <Button
+                                component="a"
+                                href={`mailto:${member.email}`}
+                                variant="white"
+                                leftSection={<IconMail size={20} aria-hidden />}
+                            >
+                                {t('Send email')}
+                            </Button>
+                        )}
                     </Group>
                 </Sunrise>
                 {responsibilities.length > 0 && member.status !== 'active' && (
@@ -227,6 +271,7 @@ export default function MemberProfile(props: Props) {
                 <SimpleGrid cols={{ base: 1, lg: 2 }}>
                     <Card title={t('Details')}>
                         <Facts
+                            short
                             facts={[
                                 [t("Father's name"), member.father_name],
                                 [t("Mother's name"), member.mother_name],
@@ -252,6 +297,7 @@ export default function MemberProfile(props: Props) {
                     </Card>
                     <Card title={t('Contact')}>
                         <Facts
+                            short
                             facts={[
                                 [t('Mobile number'), member.mobile && formatDigits(member.mobile)],
                                 [t('Second mobile number'), member.alt_mobile && formatDigits(member.alt_mobile)],

@@ -250,9 +250,6 @@ export default function Transactions({ entries, totals, filters, member, request
                 <Group gap="xl" px="md" pb="sm">
                     <Total label={t('Income')} amount={totals.income} />
                     <Total label={t('Money spent')} amount={totals.expense} />
-                    <Text size="sm" c="dimmed">
-                        {t('Totals of what this list shows. Drafts and transfers do not count.')}
-                    </Text>
                 </Group>
                 {entries.data.length === 0 ? (
                     <EmptyState text={t('Nothing was found.')} />
@@ -261,6 +258,9 @@ export default function Transactions({ entries, totals, filters, member, request
                 )}
                 <ListFooter list={entries} />
             </Paper>
+            <Text size="sm" c="dimmed" mt="sm">
+                {t('Totals of what this list shows. Drafts and transfers do not count.')}
+            </Text>
             {writing && form && (
                 <EntryForm
                     key={turn}

@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Alert, Anchor, Button, Group, Menu, Paper, Select, Table, Text } from '@mantine/core';
+import { Alert, Anchor, Button, Group, Menu, Paper, Select, SimpleGrid, Table, Text } from '@mantine/core';
 import { IconDownload, IconPrinter } from '@tabler/icons-react';
+import { useState } from 'react';
 
 import { DateField } from '@/components/DateField';
 import { EmptyState } from '@/components/EmptyState';
@@ -17,6 +18,7 @@ import {
     t,
     today,
 } from '@/lib/i18n';
+import { openRow } from '@/lib/openRow';
 import type { MemberSummary } from '@/types';
 
 type Kind = 'text' | 'code' | 'number' | 'money' | 'date' | 'month';
@@ -90,6 +92,10 @@ export default function Report(props: Props) {
     });
     const go = (report: string, changes: Record<string, string>) =>
         router.get(`/reports/${group}/${report}`, values(changes), { preserveState: true, preserveScroll: true });
+    const hasPeriod = filters.some((filter) => filter.name === 'from');
+    const isUsual = periods().some(({ from, to }) => from === values().from && to === values().to);
+    /** Someone wants to write the dates. */
+    const [choosing, setChoosing] = useState(false);
     const isRight = (kind: Kind | undefined) => kind === 'money' || kind === 'number';
     const line = (cells: Cell[], href?: string | null) =>
         cells.map((cell, index) => {
@@ -154,6 +160,44 @@ export default function Report(props: Props) {
                 <Text size="sm">{t('Printed: :time', { time: formatDateTime(new Date().toISOString()) })}</Text>
             </div>
             <Paper>
+                {hasPeriod && (
+                    <SimpleGrid
+                        cols={{ base: 2, sm: 3, lg: 5 }}
+                        spacing="xs"
+                        p={{ base: 'xs', xs: 'md' }}
+                        pb={0}
+                        className="no-print"
+                    >
+                        {periods().map(({ label, from, to }) => {
+                            const isShown = !choosing && from === values().from && to === values().to;
+
+                            return (
+                                <Button
+                                    key={label}
+                                    variant={isShown ? 'filled' : 'light'}
+                                    aria-pressed={isShown}
+                                    px={4}
+                                    fz={{ base: 'sm', xs: 'md' }}
+                                    onClick={() => {
+                                        setChoosing(false);
+                                        go(name, { from, to });
+                                    }}
+                                >
+                                    {label}
+                                </Button>
+                            );
+                        })}
+                        <Button
+                            variant={choosing || !isUsual ? 'filled' : 'light'}
+                            aria-pressed={choosing || !isUsual}
+                            px={4}
+                            fz={{ base: 'sm', xs: 'md' }}
+                            onClick={() => setChoosing(true)}
+                        >
+                            {t('Other dates')}
+                        </Button>
+                    </SimpleGrid>
+                )}
                 <Group p="md" align="flex-end" className="no-print">
                     <Select
                         label={t('Report')}
@@ -172,22 +216,16 @@ export default function Report(props: Props) {
                             )
                         }
                     />
-                    {filters.map((filter) => (
+                    {(hasPeriod && isUsual && !choosing
+                        ? filters.filter((filter) => !['from', 'to'].includes(filter.name))
+                        : filters
+                    ).map((filter) => (
                         <FilterField
                             key={`${name}-${filter.name}`}
                             filter={filter}
                             onChange={(value) => go(name, { [filter.name]: value })}
                         />
                     ))}
-                    {filters.some((filter) => filter.name === 'from') && (
-                        <Group gap={4}>
-                            {periods().map(({ label, from, to }) => (
-                                <Button key={label} variant="subtle" size="sm" onClick={() => go(name, { from, to })}>
-                                    {label}
-                                </Button>
-                            ))}
-                        </Group>
-                    )}
                 </Group>
                 {has_more && (
                     <Alert color="yellow" mx="md" mb="md">
@@ -199,7 +237,7 @@ export default function Report(props: Props) {
                 {rows.length === 0 ? (
                     <EmptyState text={t('There is nothing to report for this choice.')} />
                 ) : (
-                    <Table.ScrollContainer minWidth={columns.length > 4 ? 760 : 360}>
+                    <Table.ScrollContainer minWidth={columns.length > 4 ? 760 : 360} onClick={openRow}>
                         <Table highlightOnHover verticalSpacing="xs">
                             <Table.Thead>
                                 <Table.Tr>

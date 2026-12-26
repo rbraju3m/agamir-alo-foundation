@@ -57,6 +57,7 @@ const base = createTheme({
         ],
     },
     defaultRadius: 'md',
+    respectReducedMotion: true,
     // Larger than usual: many of the people who work here read slowly or on a small phone.
     fontSizes: { xs: '0.875rem', sm: '0.9375rem', md: '1.0625rem', lg: '1.1875rem', xl: '1.375rem' },
     fontFamily: "Bangla, 'Noto Sans Bengali Variable', 'Noto Sans', system-ui, sans-serif",

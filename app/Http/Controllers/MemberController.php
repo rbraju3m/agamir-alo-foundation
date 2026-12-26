@@ -82,7 +82,7 @@ class MemberController extends Controller
         return back()->with('success', __('The member has been added and waits for approval.'))->with('link', $request->user()?->can(Ability::MembersView->value) ? route('members.show', $member, false) : null);
     }
 
-    public function show(Member $member, Responsibilities $responsibilities, Settings $settings, Access $access, #[CurrentUser] User $viewer): Response
+    public function show(Member $member, Responsibilities $responsibilities, Settings $settings, Access $access, Fees $fees, #[CurrentUser] User $viewer): Response
     {
         $member->load('type', 'user', 'approver', 'creator');
         $sensitive = $viewer->can(Ability::MembersSensitive->value);
@@ -132,6 +132,7 @@ class MemberController extends Controller
             ] : null,
             'fees' => $viewer->can(Ability::FeesView->value)
                 ? Fees::owed()->where('member_id', $member->id)->selectRaw('coalesce(sum(unpaid), 0) as owed, count(*) as months')->first() : null,
+            'may_pay' => $viewer->can(Ability::FeesCollect->value) && $fees->payers($member->id) !== [],
             'documents' => $sensitive ? $member->documents()->latest('id')->get()->map(fn (MemberDocument $document): array => [
                 'id' => $document->id,
                 'title' => $document->title,

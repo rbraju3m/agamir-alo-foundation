@@ -1,0 +1,19 @@
+.line {
+    cursor: pointer;
+    transition: background-color 120ms ease;
+
+    @mixin hover {
+        background: var(--mantine-color-default-hover);
+    }
+
+    &:active {
+        background: var(--mantine-primary-color-light);
+    }
+}
+
+/* The smallest phones need the room for the name. */
+@media (max-width: 22em) {
+    .face {
+        display: none;
+    }
+}

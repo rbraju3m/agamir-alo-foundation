@@ -6,6 +6,7 @@ import {
     Button,
     FileInput,
     Group,
+    Menu,
     Paper,
     SimpleGrid,
     Stack,
@@ -13,7 +14,16 @@ import {
     Timeline,
     Tooltip,
 } from '@mantine/core';
-import { IconFile, IconPencil, IconPlus, IconPrinter, IconTrash } from '@tabler/icons-react';
+import {
+    IconArrowBackUp,
+    IconCheck,
+    IconFile,
+    IconPencil,
+    IconPlus,
+    IconPrinter,
+    IconSend,
+    IconTrash,
+} from '@tabler/icons-react';
 import { useState, type ReactNode } from 'react';
 
 import { Card } from '@/components/Card';
@@ -22,8 +32,9 @@ import { Effect } from '@/components/EntryTable';
 import { FeeMonths } from '@/components/FeeMonths';
 import { Facts } from '@/components/Facts';
 import { FormModal } from '@/components/FormModal';
+import { MoreMenu } from '@/components/MoreMenu';
 import { PageHeader } from '@/components/PageHeader';
-import { PartyName } from '@/components/PartyName';
+import { PartyName, partyText } from '@/components/PartyName';
 import { ReasonModal } from '@/components/ReasonModal';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatDate, formatDateTime, formatDigits, formatMoney, formatNumber, nameOf, t } from '@/lib/i18n';
@@ -80,6 +91,15 @@ export default function EntryPage(props: Props) {
     const mayWrite = isEntry && can(isIncome ? 'income.create' : 'expenses.create');
     const isDraft = ['draft', 'waiting', 'approved'].includes(entry.stage);
     const waiting = requests.find((request) => request.status === 'waiting');
+    // What can be done next with this entry, in large buttons below the amount.
+    const maySubmit = entry.stage === 'draft' && !isIncome && mayWrite;
+    const mayApprove = may_approve && can('expenses.approve');
+    const mayReturn = ['waiting', 'approved'].includes(entry.stage) && can('expenses.approve');
+    const mayPost =
+        isEntry &&
+        (isIncome ? entry.stage === 'draft' && can('income.post') : entry.stage === 'approved' && can('expenses.post'));
+    const mayEditDraft = entry.stage === 'draft' && mayWrite;
+    const hasSteps = maySubmit || mayApprove || mayReturn || mayPost || mayEditDraft;
     const amount = formatMoney(entry.amount);
     const steps = {
         post: {
@@ -145,41 +165,26 @@ export default function EntryPage(props: Props) {
                         {isIncome ? t('Receipt') : t('Voucher')}
                     </Button>
                 )}
-                {isDraft && mayWrite && (
-                    <>
-                        <Button variant="outline" color="red" onClick={() => setAsking('cancel')}>
-                            {t('Cancel draft')}
-                        </Button>
-                        <Button
-                            onClick={() => setEditing(true)}
-                            variant="default"
-                            leftSection={<IconPencil size={18} aria-hidden />}
-                        >
-                            {t('Edit')}
-                        </Button>
-                    </>
-                )}
-                {entry.stage === 'draft' && !isIncome && mayWrite && (
-                    <Button onClick={() => setStep('submit')}>{t('Send for approval')}</Button>
-                )}
-                {['waiting', 'approved'].includes(entry.stage) && can('expenses.approve') && (
-                    <Button variant="outline" color="red" onClick={() => setAsking('return')}>
-                        {t('Return')}
-                    </Button>
-                )}
-                {may_approve && can('expenses.approve') && (
-                    <Button onClick={() => setStep('approve')}>{t('Approve')}</Button>
-                )}
-                {isEntry &&
-                    (isIncome
-                        ? entry.stage === 'draft' && can('income.post')
-                        : entry.stage === 'approved' && can('expenses.post')) && (
-                        <Button onClick={() => setStep('post')}>{t('Post')}</Button>
-                    )}
                 {entry.stage === 'posted' && !entry.is_reversal && !waiting && can('reversals.request') && (
                     <Button variant="outline" color="red" onClick={() => setAsking('request')}>
                         {t('Ask for a reversal')}
                     </Button>
+                )}
+                {isDraft && mayWrite && (
+                    <MoreMenu>
+                        {entry.stage !== 'draft' && (
+                            <Menu.Item leftSection={<IconPencil size={20} />} onClick={() => setEditing(true)}>
+                                {t('Edit')}
+                            </Menu.Item>
+                        )}
+                        <Menu.Item
+                            color="red"
+                            leftSection={<IconTrash size={20} />}
+                            onClick={() => setAsking('cancel')}
+                        >
+                            {t('Cancel draft')}
+                        </Menu.Item>
+                    </MoreMenu>
                 )}
             </PageHeader>
             <Stack>
@@ -246,10 +251,71 @@ export default function EntryPage(props: Props) {
                         </div>
                         <StatusBadge status={entry.stage} labels={stageLabels} />
                     </Group>
+                    <Text fz="lg" fw={600} mt="xs">
+                        {entry.category && nameOf(entry.category)}
+                    </Text>
+                    <Text c="dimmed">
+                        {[partyText(entry.party), nameOf(entry.account), formatDate(entry.date)]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </Text>
+                    {hasSteps && (
+                        <SimpleGrid cols={{ base: 1, xs: 2 }} mt="lg" maw={560} className="no-print">
+                            {maySubmit && (
+                                <Button
+                                    size="lg"
+                                    leftSection={<IconSend size={22} aria-hidden />}
+                                    onClick={() => setStep('submit')}
+                                >
+                                    {t('Send for approval')}
+                                </Button>
+                            )}
+                            {mayApprove && (
+                                <Button
+                                    size="lg"
+                                    leftSection={<IconCheck size={22} aria-hidden />}
+                                    onClick={() => setStep('approve')}
+                                >
+                                    {t('Approve')}
+                                </Button>
+                            )}
+                            {mayPost && (
+                                <Button
+                                    size="lg"
+                                    leftSection={<IconCheck size={22} aria-hidden />}
+                                    onClick={() => setStep('post')}
+                                >
+                                    {t('Post')}
+                                </Button>
+                            )}
+                            {mayReturn && (
+                                <Button
+                                    size="lg"
+                                    variant="outline"
+                                    color="red"
+                                    leftSection={<IconArrowBackUp size={22} aria-hidden />}
+                                    onClick={() => setAsking('return')}
+                                >
+                                    {t('Return')}
+                                </Button>
+                            )}
+                            {mayEditDraft && (
+                                <Button
+                                    size="lg"
+                                    variant="default"
+                                    leftSection={<IconPencil size={22} aria-hidden />}
+                                    onClick={() => setEditing(true)}
+                                >
+                                    {t('Edit')}
+                                </Button>
+                            )}
+                        </SimpleGrid>
+                    )}
                 </Paper>
                 <SimpleGrid cols={{ base: 1, lg: 2 }}>
                     <Card title={t('Details')}>
                         <Facts
+                            short
                             facts={[
                                 [t('Date'), formatDate(entry.date)],
                                 ...(entry.document

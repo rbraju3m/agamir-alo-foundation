@@ -29,7 +29,7 @@ export function GuestLayout({ title, text, status, phone, children }: Props) {
             <Head title={title} />
             <FlashMessages />
             <Dawn className={classes.side}>
-                <Brand size={56} color="white" />
+                <Brand size={96} color="white" />
                 <Text className={classes.words}>{t('Not for ourselves, but for the good of humanity.')}</Text>
             </Dawn>
             <main className={classes.form}>

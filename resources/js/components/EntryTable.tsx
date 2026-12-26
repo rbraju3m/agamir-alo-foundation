@@ -1,12 +1,15 @@
 import { Link } from '@inertiajs/react';
-import { Anchor, Badge, Group, Table, Text } from '@mantine/core';
+import { Anchor, Badge, Group, Table, Text, ThemeIcon } from '@mantine/core';
+import { IconArrowsExchange } from '@tabler/icons-react';
 
-import { formatDate, formatDigits, formatMoney, nameOf, t } from '@/lib/i18n';
+import { formatDate, formatDigits, formatMoney, nameOf, t, today, yesterday } from '@/lib/i18n';
 import { entryTypeLabels, labelOf, stageLabels } from '@/lib/labels';
+import { pictureOf } from '@/lib/pictures';
 import type { Entry } from '@/types';
 
-import { PartyName } from './PartyName';
+import { PartyName, partyText } from './PartyName';
 import { PhoneTable } from './PhoneTable';
+import { RowCard } from './RowCard';
 import { StatusBadge } from './StatusBadge';
 
 type Props = {
@@ -30,7 +33,86 @@ export function Effect({ entry }: { entry: Entry }) {
     );
 }
 
-export function EntryTable({ entries, hide = [], withBalance = false }: Props) {
+const dayName = (date: string) =>
+    date === today() ? t('Today') : date === yesterday() ? t('Yesterday') : formatDate(date);
+const titleOf = (entry: Entry) => (entry.category ? nameOf(entry.category) : labelOf(entryTypeLabels, entry.type));
+
+/** The same list for a phone: a picture, what it was for and how much, under the day. */
+function EntryCards({ entries, hide = [], withBalance = false }: Props) {
+    return entries.map((entry, index) => {
+        const counts = entry.stage === 'posted' || entry.stage === 'reversed';
+        const Picture = entry.category ? pictureOf(entry.category) : IconArrowsExchange;
+
+        return (
+            <div key={entry.id}>
+                {entry.date !== entries[index - 1]?.date && (
+                    <Text size="sm" fw={650} c="dimmed" px="md" pt="md" pb={6}>
+                        {dayName(entry.date)}
+                    </Text>
+                )}
+                <RowCard
+                    href={`/transactions/${entry.id}`}
+                    left={
+                        <ThemeIcon
+                            size={44}
+                            radius="xl"
+                            variant="light"
+                            color={!counts ? 'gray' : entry.effect.startsWith('-') ? 'orange' : 'green'}
+                            aria-hidden
+                        >
+                            <Picture size={24} stroke={1.7} />
+                        </ThemeIcon>
+                    }
+                    title={titleOf(entry)}
+                    lines={
+                        <>
+                            {[
+                                !hide.includes('party') && partyText(entry.party),
+                                !hide.includes('account') && nameOf(entry.account),
+                            ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            {entry.is_reversal && <Badge color="gray">{t('Correction')}</Badge>}
+                            {entry.stage !== 'posted' && !hide.includes('stage') && (
+                                <div>
+                                    <StatusBadge status={entry.stage} labels={stageLabels} />
+                                </div>
+                            )}
+                        </>
+                    }
+                    right={
+                        <>
+                            <Text fz="lg">
+                                <Effect entry={entry} />
+                            </Text>
+                            {withBalance && (
+                                <Text size="sm" c="dimmed">
+                                    {t('Balance')}: {formatMoney(entry.balance ?? '0.00')}
+                                </Text>
+                            )}
+                        </>
+                    }
+                />
+            </div>
+        );
+    });
+}
+
+/** A table, or short lines on a phone. */
+export function EntryTable(props: Props) {
+    return (
+        <>
+            <div className="phone-only">
+                <EntryCards {...props} />
+            </div>
+            <div className="wide-only">
+                <WideTable {...props} />
+            </div>
+        </>
+    );
+}
+
+function WideTable({ entries, hide = [], withBalance = false }: Props) {
     const shows = (column: 'party' | 'account' | 'stage') => !hide.includes(column);
 
     return (
@@ -54,7 +136,7 @@ export function EntryTable({ entries, hide = [], withBalance = false }: Props) {
                             <Table.Td>
                                 <Group gap={6}>
                                     <Anchor component={Link} href={`/transactions/${entry.id}`} fw={600} c="inherit">
-                                        {entry.category ? nameOf(entry.category) : labelOf(entryTypeLabels, entry.type)}
+                                        {titleOf(entry)}
                                     </Anchor>
                                     {entry.is_reversal && <Badge color="gray">{t('Correction')}</Badge>}
                                 </Group>

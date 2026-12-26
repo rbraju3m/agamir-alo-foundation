@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { formatNumber, t } from '@/lib/i18n';
 
 import { FormModal } from './FormModal';
+import classes from './StepForm.module.css';
 
 export type Step = {
     /** Asked in a few words above the fields. */
@@ -42,6 +43,7 @@ export function StepForm(props: Props) {
     const [seen, setSeen] = useState(errors);
     /** What the server refused on this step. The field says it too, but may be out of sight. */
     const [refused, setRefused] = useState<string>();
+    const [moved, setMoved] = useState(false);
     const since = useRef(0);
     const heading = useRef<HTMLHeadingElement>(null);
     const step = steps[at];
@@ -72,6 +74,7 @@ export function StepForm(props: Props) {
 
     const go = (to: number) => {
         since.current = Date.now();
+        setMoved(true);
         setAsked(false);
         setRefused(undefined);
         setAt(to);
@@ -134,7 +137,9 @@ export function StepForm(props: Props) {
                     {message}
                 </Alert>
             ))}
-            <Stack key={at}>{step?.content}</Stack>
+            <Stack key={at} className={moved ? classes.step : undefined}>
+                {step?.content}
+            </Stack>
             {extra && at === last && (
                 <Button variant="subtle" onClick={() => save(extra.onClick)} disabled={busy}>
                     {extra.label}

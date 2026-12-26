@@ -28,7 +28,7 @@ class AppManifestController extends Controller
             'display' => 'standalone',
             'background_color' => '#f6f8f5',
             'theme_color' => '#17603a',
-            'icons' => [$icon('app-192', '192', 'any'), $icon('app-512', '512', 'any'), $icon('app-maskable-512', '512', 'maskable')],
+            'icons' => [$icon('logo-192', '192', 'any'), $icon('logo-512', '512', 'any'), $icon('logo-maskable-512', '512', 'maskable')],
         ], 200, ['Content-Type' => 'application/manifest+json', 'Cache-Control' => 'public, max-age=3600'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 }

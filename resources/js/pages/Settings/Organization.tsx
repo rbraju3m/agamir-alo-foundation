@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { Card } from '@/components/Card';
 import { Facts } from '@/components/Facts';
 import { FormModal } from '@/components/FormModal';
+import { Logo } from '@/components/Logo';
 import { PageHeader } from '@/components/PageHeader';
 import { formatDigits, t, type Text as Label } from '@/lib/i18n';
 
@@ -35,7 +36,6 @@ type Settings = {
 type Parts = { activities: boolean; meetings: boolean };
 
 export default function Organization({ settings, parts }: { settings: Settings; parts: Parts }) {
-    const { organization } = usePage().props;
     const [editing, setEditing] = useState(false);
 
     return (
@@ -49,12 +49,7 @@ export default function Organization({ settings, parts }: { settings: Settings; 
                 <Card title={settings.name_bn}>
                     <Facts
                         facts={[
-                            [
-                                t('Logo'),
-                                organization.logo && (
-                                    <Image src={organization.logo} alt={t('Logo')} w={64} h={64} fit="contain" />
-                                ),
-                            ],
+                            [t('Logo'), <Logo key="logo" size={96} />],
                             [t('Name in English'), settings.name_en],
                             [t('Address in Bangla'), settings.address_bn],
                             [t('Address in English'), settings.address_en],

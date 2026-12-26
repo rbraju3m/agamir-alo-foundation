@@ -1,11 +1,12 @@
 import { Link } from '@inertiajs/react';
 import { Button, Modal, Stack, Text, ThemeIcon } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconCheck, IconReceipt } from '@tabler/icons-react';
+import { IconReceipt } from '@tabler/icons-react';
 import { useEffect } from 'react';
 
 import { t } from '@/lib/i18n';
 
+import classes from './DoneWindow.module.css';
 import { SAVED } from './FlashMessages';
 
 type Props = {
@@ -29,8 +30,10 @@ export function DoneWindow({ title, amount, text, link, again, onClose }: Props)
     return (
         <Modal opened onClose={onClose} size="sm" aria-label={title}>
             <Stack align="center" gap="xs" ta="center" pb="xs" role="status">
-                <ThemeIcon size={88} radius={44} color="green" aria-hidden>
-                    <IconCheck size={60} stroke={2.4} />
+                <ThemeIcon size={88} radius={44} color="green" className={classes.round} aria-hidden>
+                    <svg width={60} height={60} viewBox="0 0 24 24" className={classes.tick}>
+                        <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} />
+                    </svg>
                 </ThemeIcon>
                 <Text fz="xl" fw={700} mt="xs">
                     {title}

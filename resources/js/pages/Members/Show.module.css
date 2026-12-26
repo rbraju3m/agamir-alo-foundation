@@ -1,0 +1,9 @@
+/* Large and level on a phone, side by side on a wide screen. */
+.actions > * {
+    flex: 1 1 9rem;
+    max-width: 14rem;
+
+    @media (max-width: $mantine-breakpoint-xs) {
+        max-width: none;
+    }
+}

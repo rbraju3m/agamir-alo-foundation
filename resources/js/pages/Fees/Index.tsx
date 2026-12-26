@@ -1,7 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import {
+    ActionIcon,
     Alert,
     Anchor,
+    Avatar,
     Button,
     Group,
     Paper,
@@ -10,9 +12,10 @@ import {
     Table,
     Text,
     TextInput,
+    Tooltip,
 } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
-import { IconCash, IconSearch } from '@tabler/icons-react';
+import { IconCash, IconPhone, IconSearch } from '@tabler/icons-react';
 import { useState } from 'react';
 
 import { PhoneTable } from '@/components/PhoneTable';
@@ -20,6 +23,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Figure } from '@/components/Figure';
 import { ListFooter } from '@/components/ListFooter';
 import { PageHeader } from '@/components/PageHeader';
+import { RowCard } from '@/components/RowCard';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatDate, formatDigits, formatMoney, formatMonth, formatNumber, nameOf, t } from '@/lib/i18n';
 import { useAuth } from '@/lib/useAuth';
@@ -28,10 +32,16 @@ import type { MemberSummary, Paginated } from '@/types';
 import { NotSetUp } from './NotSetUp';
 
 type Filters = { search: string; show: string };
+type Debtor = MemberSummary & {
+    /** Null for someone who may not see members. */
+    mobile: string | null;
+    owed: string;
+    months: number;
+    since: string | null;
+    last_paid: string | null;
+};
 type Props = {
-    members: Paginated<
-        MemberSummary & { owed: string; months: number; since: string | null; last_paid: string | null }
-    >;
+    members: Paginated<Debtor>;
     filters: Filters;
     totals: { owed: string; members: number; collected: string };
     is_set_up: boolean;
@@ -92,7 +102,7 @@ export default function Fees({ members, filters, totals, is_set_up, missing }: P
                     </Button>
                 </Alert>
             )}
-            <SimpleGrid cols={{ base: 1, xs: 3 }} mb="lg">
+            <SimpleGrid cols={{ base: 2, xs: 3 }} spacing={{ base: 'xs', xs: 'md' }} mb="lg" className="figures">
                 <Figure label={t('Unpaid monthly fees')} value={formatMoney(totals.owed)} />
                 <Figure label={t('Members who owe fees')} value={totals.members} />
                 <Figure label={t('Fees taken this month')} value={formatMoney(totals.collected)} />
@@ -111,6 +121,7 @@ export default function Fees({ members, filters, totals, is_set_up, missing }: P
                         }}
                     />
                     <SegmentedControl
+                        className="whole-line"
                         aria-label={t('Show')}
                         value={filters.show}
                         onChange={(value) => show({ show: value })}
@@ -126,54 +137,160 @@ export default function Fees({ members, filters, totals, is_set_up, missing }: P
                         text={filters.show === 'owing' ? t('Nobody owes a monthly fee.') : t('Nobody was found.')}
                     />
                 ) : (
-                    <PhoneTable minWidth={700}>
-                        <Table highlightOnHover>
-                            <Table.Thead>
-                                <Table.Tr>
-                                    <Table.Th>{t('Member')}</Table.Th>
-                                    <Table.Th>{t('Status')}</Table.Th>
-                                    <Table.Th>{t('Unpaid since')}</Table.Th>
-                                    <Table.Th>{t('Last payment')}</Table.Th>
-                                    <Table.Th ta="right">{t('Owes')}</Table.Th>
-                                </Table.Tr>
-                            </Table.Thead>
-                            <Table.Tbody>
-                                {members.data.map((member) => (
-                                    <Table.Tr key={member.id}>
-                                        <Table.Td>
-                                            <Anchor
-                                                component={Link}
-                                                href={`/fees/members/${member.id}`}
-                                                fw={600}
-                                                c="inherit"
-                                            >
-                                                {nameOf(member)}
-                                            </Anchor>
-                                            <Text size="sm" c="dimmed">
-                                                {formatDigits(String(member.member_no))}
-                                            </Text>
-                                        </Table.Td>
-                                        <Table.Td>
-                                            <StatusBadge status={member.status} />
-                                        </Table.Td>
-                                        <Table.Td>{member.since ? formatMonth(member.since) : '–'}</Table.Td>
-                                        <Table.Td>{formatDate(member.last_paid)}</Table.Td>
-                                        <Table.Td ta="right">
-                                            <Text fw={600}>{formatMoney(member.owed)}</Text>
-                                            {member.months > 0 && (
-                                                <Text size="sm" c="dimmed">
-                                                    {t(':count months', { count: formatNumber(member.months) })}
-                                                </Text>
-                                            )}
-                                        </Table.Td>
-                                    </Table.Tr>
-                                ))}
-                            </Table.Tbody>
-                        </Table>
-                    </PhoneTable>
+                    <>
+                        <div className="phone-only">
+                            {members.data.map((member) => (
+                                <DebtorCard key={member.id} member={member} />
+                            ))}
+                        </div>
+                        <div className="wide-only">
+                            <PhoneTable minWidth={820}>
+                                <Table highlightOnHover>
+                                    <Table.Thead>
+                                        <Table.Tr>
+                                            <Table.Th>{t('Member')}</Table.Th>
+                                            <Table.Th>{t('Status')}</Table.Th>
+                                            <Table.Th>{t('Unpaid since')}</Table.Th>
+                                            <Table.Th>{t('Last payment')}</Table.Th>
+                                            <Table.Th ta="right">{t('Owes')}</Table.Th>
+                                            <Table.Th className="no-print" />
+                                        </Table.Tr>
+                                    </Table.Thead>
+                                    <Table.Tbody>
+                                        {members.data.map((member) => (
+                                            <Table.Tr key={member.id}>
+                                                <Table.Td>
+                                                    <Anchor
+                                                        component={Link}
+                                                        href={`/fees/members/${member.id}`}
+                                                        fw={600}
+                                                        c="inherit"
+                                                    >
+                                                        {nameOf(member)}
+                                                    </Anchor>
+                                                    <Text size="sm" c="dimmed">
+                                                        {formatDigits(String(member.member_no))}
+                                                    </Text>
+                                                </Table.Td>
+                                                <Table.Td>
+                                                    <StatusBadge status={member.status} />
+                                                </Table.Td>
+                                                <Table.Td>{member.since ? formatMonth(member.since) : '–'}</Table.Td>
+                                                <Table.Td>{formatDate(member.last_paid)}</Table.Td>
+                                                <Table.Td ta="right">
+                                                    <Text fw={600}>{formatMoney(member.owed)}</Text>
+                                                    {member.months > 0 && (
+                                                        <Text size="sm" c="dimmed">
+                                                            {t(':count months', { count: formatNumber(member.months) })}
+                                                        </Text>
+                                                    )}
+                                                </Table.Td>
+                                                <Table.Td className="no-print">
+                                                    <Group gap="xs" wrap="nowrap" justify="flex-end">
+                                                        {member.mobile && (
+                                                            <Tooltip
+                                                                label={`${t('Call')}: ${formatDigits(member.mobile)}`}
+                                                            >
+                                                                <ActionIcon
+                                                                    component="a"
+                                                                    href={`tel:${member.mobile}`}
+                                                                    variant="default"
+                                                                    size={40}
+                                                                    aria-label={`${t('Call')}: ${nameOf(member)}`}
+                                                                >
+                                                                    <IconPhone size={20} />
+                                                                </ActionIcon>
+                                                            </Tooltip>
+                                                        )}
+                                                        <TakeButton member={member} />
+                                                    </Group>
+                                                </Table.Td>
+                                            </Table.Tr>
+                                        ))}
+                                    </Table.Tbody>
+                                </Table>
+                            </PhoneTable>
+                        </div>
+                    </>
                 )}
                 <ListFooter list={members} />
             </Paper>
         </>
+    );
+}
+
+/** Opens the form for this member. */
+function TakeButton({ member }: { member: Debtor }) {
+    const { can } = useAuth();
+
+    return (
+        member.months > 0 &&
+        can('fees.collect') && (
+            <Button
+                component={Link}
+                href={`/fees/collection?member=${member.id}`}
+                aria-label={`${t('Take fee')}: ${nameOf(member)}`}
+                leftSection={<IconCash size={20} aria-hidden />}
+            >
+                {t('Take fee')}
+            </Button>
+        )
+    );
+}
+
+function DebtorCard({ member }: { member: Debtor }) {
+    const { can } = useAuth();
+    const name = nameOf(member);
+
+    return (
+        <RowCard
+            href={`/fees/members/${member.id}`}
+            left={<Avatar src={member.photo} name={name} color="initials" size={48} radius="xl" alt="" />}
+            title={name}
+            lines={
+                <>
+                    {t('No. :number', { number: formatDigits(String(member.member_no)) })}
+                    {member.since && ` · ${t('Since :month', { month: formatMonth(member.since) })}`}
+                    {member.status !== 'active' && (
+                        <div>
+                            <StatusBadge status={member.status} />
+                        </div>
+                    )}
+                </>
+            }
+            right={
+                member.months > 0 ? (
+                    <>
+                        <Text fz="lg" fw={700}>
+                            {formatMoney(member.owed)}
+                        </Text>
+                        <Text size="sm" c="dimmed">
+                            {t(':count months', { count: formatNumber(member.months) })}
+                        </Text>
+                    </>
+                ) : (
+                    <Text c="green" fw={600}>
+                        {t('Owes nothing')}
+                    </Text>
+                )
+            }
+        >
+            {(member.mobile !== null || (member.months > 0 && can('fees.collect'))) && (
+                <>
+                    <TakeButton member={member} />
+                    {member.mobile && (
+                        <Button
+                            component="a"
+                            href={`tel:${member.mobile}`}
+                            variant="light"
+                            aria-label={`${t('Call')}: ${name}`}
+                            leftSection={<IconPhone size={20} aria-hidden />}
+                        >
+                            {t('Call')}
+                        </Button>
+                    )}
+                </>
+            )}
+        </RowCard>
     );
 }

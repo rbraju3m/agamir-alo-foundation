@@ -28,6 +28,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { AppearanceButton } from '@/components/AppearancePicker';
 import { Brand } from '@/components/Brand';
+import { PageShapes, useLoading } from '@/components/PageLoading';
 import { FlashMessages } from '@/components/FlashMessages';
 import { FullScreenButton } from '@/components/FullScreenButton';
 import { InstallBanner, InstallItem, PhoneWindow } from '@/components/InstallApp';
@@ -64,6 +65,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               .map((group) => ({ ...group, items: group.items.filter((item) => !item.ability || can(item.ability)) }))
               .filter((group) => group.items.length > 0);
 
+    const loading = useLoading();
     const current = placeOf(path)?.href;
     const [folded, setFolded] = useLocalStorage<Record<string, boolean>>({
         key: 'folded-menus',
@@ -256,7 +258,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 <OfflineBanner />
                 <MaintenanceBanner />
                 <InstallBanner />
-                <div key={path} className={classes.page}>
+                {loading === 'page' && <PageShapes />}
+                {/* Only out of sight, because the page stays when the other one does not come. */}
+                <div
+                    key={path}
+                    className={classes.page}
+                    hidden={loading === 'page'}
+                    data-loading={loading === 'list' || undefined}
+                >
                     {children}
                 </div>
             </AppShell.Main>

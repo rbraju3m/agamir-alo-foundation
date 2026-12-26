@@ -245,7 +245,7 @@ class Fees
      *
      * @return list<array<string, mixed>>
      */
-    public function payers(): array
+    public function payers(?int $memberId = null): array
     {
         $rates = $this->rates();
         $start = $this->settings->get(Settings::FEES)['start_month'];
@@ -253,17 +253,17 @@ class Fees
         /** @var array<int, array{paisa: int, months: int, first: string, last: string, one: string}> $owed */
         $owed = [];
 
-        foreach (self::owed()->groupBy('member_id')->selectRaw("member_id, sum(unpaid) as unpaid, count(*) as months, min(month) as first, max(month) as last, substring_index(group_concat(unpaid order by month), ',', 1) as one")->get() as $due) {
+        foreach (self::owed()->when($memberId, fn (Builder $query) => $query->where('member_id', $memberId))->groupBy('member_id')->selectRaw("member_id, sum(unpaid) as unpaid, count(*) as months, min(month) as first, max(month) as last, substring_index(group_concat(unpaid order by month), ',', 1) as one")->get() as $due) {
             $owed[(int) $due->member_id] = ['paisa' => Money::toPaisa($due->unpaid), 'months' => (int) $due->months, 'first' => $due->first, 'last' => $due->last, 'one' => $due->one];
         }
 
         // Also what is not charged yet, because taking a payment charges it first.
-        foreach ($this->missing() as ['member_id' => $id, 'month' => $month, 'rate' => $rate]) {
+        foreach ($this->missing($memberId) as ['member_id' => $id, 'month' => $month, 'rate' => $rate]) {
             $before = $owed[$id] ?? ['paisa' => 0, 'months' => 0, 'first' => $month, 'last' => $month, 'one' => $rate->amount];
             $owed[$id] = ['paisa' => $before['paisa'] + Money::toPaisa($rate->amount), 'months' => $before['months'] + 1, 'first' => min($before['first'], $month), 'last' => max($before['last'], $month), 'one' => $month < $before['first'] ? $rate->amount : $before['one']];
         }
 
-        return array_values($this->withHistory()->where(fn (Query $query) => $query->where('status', MemberStatus::Active)->orWhereIn('members.id', array_keys($owed)))->orderBy('member_no')->get()
+        return array_values($this->withHistory()->when($memberId, fn (Query $query) => $query->whereKey($memberId))->where(fn (Query $query) => $query->where('status', MemberStatus::Active)->orWhereIn('members.id', array_keys($owed)))->orderBy('member_no')->get()
             ->map(fn (Member $member): array => [
                 ...$member->summary(),
                 'owed' => Money::fromPaisa($owed[$member->id]['paisa'] ?? 0),

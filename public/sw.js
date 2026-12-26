@@ -3,9 +3,9 @@
  * styles, fonts) and one page that says there is no internet. Pages with data of members or money are never kept,
  * because a phone can be shared or lost.
  *
- * Change VERSION when offline.html changes.
+ * Change VERSION when offline.html or the icon changes.
  */
-const VERSION = '1';
+const VERSION = '2';
 const PAGE = `page-${VERSION}`;
 const FILES = 'files';
 const OFFLINE = '/offline.html';
@@ -16,7 +16,7 @@ self.addEventListener('install', (event) => {
     event.waitUntil(
         caches
             .open(PAGE)
-            .then((cache) => cache.addAll([OFFLINE, '/icons/app-192.png']))
+            .then((cache) => cache.addAll([OFFLINE, '/icons/logo-192.png']))
             .then(() => self.skipWaiting()),
     );
 });
@@ -64,7 +64,7 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(builtFile(request));
     } else if (request.mode === 'navigate') {
         event.respondWith(fetch(request).catch(() => caches.match(OFFLINE)));
-    } else if (url.pathname === '/icons/app-192.png') {
+    } else if (url.pathname === '/icons/logo-192.png') {
         event.respondWith(caches.match(request).then((kept) => kept ?? fetch(request)));
     }
 });

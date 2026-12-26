@@ -35,6 +35,7 @@ import { useState, type ReactNode } from 'react';
 
 import { BigButton, BigButtons } from '@/components/BigButton';
 import { Card } from '@/components/Card';
+import { CountUp } from '@/components/CountUp';
 import { BarList, ColumnChart } from '@/components/Chart';
 import { EntryTable } from '@/components/EntryTable';
 import { Figure } from '@/components/Figure';
@@ -437,7 +438,7 @@ function Welcome({ total }: { total?: string }) {
                         {t('Money in all accounts')}
                     </Text>
                     <Text fz={{ base: 30, sm: 40 }} fw={700} lh={1.5}>
-                        {formatMoney(total)}
+                        <CountUp amount={total} />
                     </Text>
                 </Anchor>
             )}

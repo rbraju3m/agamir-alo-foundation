@@ -1,7 +1,9 @@
 import { usePage } from '@inertiajs/react';
-import { Group, Image, Text } from '@mantine/core';
+import { Group, Text } from '@mantine/core';
 
 import { locale } from '@/lib/i18n';
+
+import { Logo } from './Logo';
 
 type Props = {
     size?: number;
@@ -15,7 +17,7 @@ export function Brand({ size = 40, color, short }: Props) {
 
     return (
         <Group gap="sm" wrap="nowrap">
-            <Image src={organization.logo ?? '/favicon.svg'} alt="" w={size} h={size} fit="contain" radius="md" />
+            <Logo size={size} />
             <Text fw={700} lh={1.3} c={color} truncate={short} className="brand-name">
                 {locale === 'bn' ? organization.name_bn : organization.name_en}
             </Text>

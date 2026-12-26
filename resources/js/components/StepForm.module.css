@@ -1,0 +1,15 @@
+/* The next question comes from the side. */
+.step {
+    animation: next 220ms ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes next {
+    from {
+        opacity: 0;
+        transform: translateX(18px);
+    }
+}

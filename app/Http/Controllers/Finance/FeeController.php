@@ -48,6 +48,7 @@ class FeeController extends Controller
                 ->orderByDesc('owed.owed')->orderBy('member_no')->select('members.*', 'owed.owed', 'owed.months', 'owed.since', 'paid.last_paid')
                 ->paginate(25)->withQueryString()->through(fn (Member $member): array => [
                     ...$member->summary(),
+                    'mobile' => $user->can(Ability::MembersView->value) ? $member->mobile : null,
                     'owed' => $member->getAttribute('owed') ?? '0.00',
                     'months' => (int) $member->getAttribute('months'),
                     'since' => $member->getAttribute('since'),

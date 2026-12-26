@@ -1,0 +1,34 @@
+/* Written as it stands at the end, so without the animation the tick is complete. */
+.round {
+    animation: pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+.tick {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    animation: draw 420ms ease-out 320ms both;
+}
+
+@keyframes pop {
+    from {
+        transform: scale(0.4);
+        opacity: 0;
+    }
+}
+
+@keyframes draw {
+    from {
+        stroke-dashoffset: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .round,
+    .tick {
+        animation: none;
+    }
+}

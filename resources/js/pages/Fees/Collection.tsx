@@ -2,18 +2,20 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
     Anchor,
+    Avatar,
     Box,
     Button,
     Grid,
     Group,
     Paper,
+    SegmentedControl,
     Select,
     SimpleGrid,
     Stack,
     Text,
     TextInput,
 } from '@mantine/core';
-import { IconSearch, IconUsers } from '@tabler/icons-react';
+import { IconCircleCheck, IconSearch, IconUsers } from '@tabler/icons-react';
 import { useState } from 'react';
 
 import { AmountInput } from '@/components/AmountInput';
@@ -32,6 +34,7 @@ import { fromPaisa, toPaisa } from '@/lib/money';
 import { useAuth } from '@/lib/useAuth';
 import type { Choice, Entry, FeeMonth, MemberSummary } from '@/types';
 
+import classes from './Collection.module.css';
 import { NotSetUp } from './NotSetUp';
 import { TakeFee } from './TakeFee';
 
@@ -86,7 +89,10 @@ export default function Collection(props: Props) {
     const [paying, setPaying] = useState<number | 'all' | null>(saved.length === 0 ? only : null);
     // Only right after saving, not when the address is opened again later.
     const [told, setTold] = useState(saved.length === 0 || flash.success === null);
-    const found = members.filter((member) => fits(member, search));
+    const owing = members.filter((member) => member.months > 0);
+    const [show, setShow] = useState(owing.length > 0 ? 'owing' : 'all');
+    // Someone who is looked for is found among all, because they may want to pay in advance.
+    const found = (show === 'owing' && search.trim() === '' ? owing : members).filter((member) => fits(member, search));
     const payer = members.find((member) => member.id === paying);
     const single = saved.length === 1 ? saved[0] : undefined;
 
@@ -115,21 +121,50 @@ export default function Collection(props: Props) {
                     <EmptyState text={t('No member has a monthly fee to pay.')} />
                 ) : (
                     <>
-                        <Box p="md">
+                        <Group p="md" className="filters">
                             <Search value={search} onChange={setSearch} />
-                        </Box>
+                            {owing.length > 0 && (
+                                <SegmentedControl
+                                    className="whole-line"
+                                    aria-label={t('Show')}
+                                    value={search.trim() === '' ? show : 'all'}
+                                    onChange={(value) => {
+                                        setSearch('');
+                                        setShow(value);
+                                    }}
+                                    data={[
+                                        { value: 'owing', label: `${t('Owes')} · ${formatNumber(owing.length)}` },
+                                        { value: 'all', label: `${t('All')} · ${formatNumber(members.length)}` },
+                                    ]}
+                                />
+                            )}
+                        </Group>
                         {found.length === 0 && <EmptyState text={t('Nobody was found.')} />}
                         {found.slice(0, limit).map((member) => (
-                            <Group key={member.id} justify="space-between" px="md" py="sm" style={LINE} wrap="nowrap">
-                                <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs" verticalSpacing={0} flex={1}>
+                            // The button takes a key press, and a tap anywhere in the line does the same.
+                            <Group
+                                key={member.id}
+                                px="md"
+                                py="sm"
+                                style={LINE}
+                                wrap="nowrap"
+                                className={classes.line}
+                                onClick={() => setPaying(member.id)}
+                            >
+                                <Avatar
+                                    className={classes.face}
+                                    src={member.photo}
+                                    name={nameOf(member)}
+                                    color="initials"
+                                    size={48}
+                                    radius="xl"
+                                    alt=""
+                                />
+                                <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs" verticalSpacing={0} flex={1}>
                                     <PayerName member={member} />
                                     <Owes member={member} />
                                 </SimpleGrid>
-                                <Button
-                                    style={{ flex: 'none' }}
-                                    aria-label={`${t('Take fee')}: ${nameOf(member)}`}
-                                    onClick={() => setPaying(member.id)}
-                                >
+                                <Button style={{ flex: 'none' }} aria-label={`${t('Take fee')}: ${nameOf(member)}`}>
                                     {t('Take fee')}
                                 </Button>
                             </Group>
@@ -348,13 +383,23 @@ function Owes({ member }: { member: Payer }) {
         <div>
             <Text fw={600}>{formatMoney(member.owed)}</Text>
             <Text size="sm" c="dimmed">
-                {first === last
-                    ? formatMonth(first)
-                    : `${formatMonth(first)} – ${formatMonth(last)} (${t(':count months', { count: formatNumber(member.months) })})`}
+                {first === last ? (
+                    formatMonth(first)
+                ) : (
+                    <>
+                        <span className="wide-only">
+                            {`${formatMonth(first)} – ${formatMonth(last)} (${t(':count months', { count: formatNumber(member.months) })})`}
+                        </span>
+                        <span className="phone-only">{t(':count months', { count: formatNumber(member.months) })}</span>
+                    </>
+                )}
             </Text>
         </div>
     ) : (
-        <Text c="dimmed">{t('Owes nothing')}</Text>
+        <Group gap={6} c="green" wrap="nowrap">
+            <IconCircleCheck size={20} aria-hidden />
+            <Text fw={600}>{t('Owes nothing')}</Text>
+        </Group>
     );
 }
 

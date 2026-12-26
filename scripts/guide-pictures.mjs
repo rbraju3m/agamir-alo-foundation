@@ -95,7 +95,8 @@ const pictures = (t) => {
     const inputs = (page) => page.locator('main input:visible');
     const summary = (page) => form(page).locator('dl').locator('..');
     const bar = (page) => page.getByRole('navigation', { name: t('Main pages') });
-    const rows = (page) => page.locator('main tbody tr');
+    // Lines of a table, or the short lines that stand there on a phone.
+    const rows = (page) => page.locator('main tbody tr:visible, main [data-row]:visible');
 
     return {
         'sign-in': { guest: true, url: '/login', height: 880, marks: (p) => [p.locator('[autocomplete=username]'), p.locator('[autocomplete=current-password]'), button(p, 'Show the password'), p.getByText(t('Stay signed in')), button(p, 'Sign in'), p.locator('a[href^="tel:"]')] },
@@ -115,11 +116,11 @@ const pictures = (t) => {
         'expense-check': { url: '/transactions?add=expense', height: 900, first: (p) => write(p, medical, 2, t.language === 'bn' ? 'সেবা ফার্মেসি' : 'Seba Pharmacy'), marks: (p) => [summary(p), button(p, 'More details (not required)'), submit(p)] },
         entries: { url: '/transactions', height: 900, marks: (p) => [p.getByPlaceholder(t('Search by name, number or description')), button(p, 'More filters'), rows(p).first()] },
         receipt: { url: '/transactions?type=income', height: 900, first: async (p) => { await rows(p).first().locator('a').first().click(); await link(p, 'Receipt').click(); await p.waitForURL('**/receipt'); }, marks: (p) => [button(p, 'Print'), link(p, 'Back')] },
-        fees: { url: '/fees', height: 900, marks: (p) => [card(p, 'Unpaid monthly fees'), p.getByPlaceholder(t('Search by name, number or mobile')), rows(p).first().locator('a').first()] },
+        fees: { url: '/fees', height: 900, marks: (p) => [card(p, 'Unpaid monthly fees'), p.getByPlaceholder(t('Search by name, number or mobile')), rows(p).first().locator('a').first(), rows(p).first().locator('a[href*="collection"]'), rows(p).first().locator('a[href^="tel:"]')] },
         'fee-member': { url: '/fees', height: 900, first: async (p) => { await rows(p).first().locator('a').first().click(); await p.waitForURL('**/fees/members/*'); }, marks: (p) => [card(p, 'Owes now'), rows(p).first()] },
         members: { url: '/members', height: 860, marks: (p) => [p.locator('main label', { hasText: t('Active') }).or(p.locator('main button', { hasText: t('Active') })).first(), p.getByPlaceholder(t('Search by name, number or mobile')), p.locator('main a[href*="/members/"]').first(), p.getByRole('button', { name: t.language === 'bn' ? /– মেনু$/ : /^Menu of/ }).first()] },
         'member-form': { url: '/members?add=1', height: 800, marks: (p) => [field(p, 'Name in Bangla').first(), field(p, 'Mobile number').first(), form(p).locator('label', { has: p.locator('input[type=radio]') }).first(), form(p).getByText(t('Take or choose a photo')), button(p, 'More details (not required)'), submit(p)] },
-        member: { url: '/members/1', height: 760, marks: (p) => [button(p, 'Print'), p.locator('main [class*=sky]').first(), link(p, 'Call').first()] },
+        member: { url: '/members/1', height: 760, marks: (p) => [link(p.locator('main'), 'Take fee'), link(p, 'Call'), link(p, 'Fee history'), button(p.locator('main'), 'More')] },
         'approve-expense': { url: '/transactions?type=expense', height: 760, first: async (p) => { await rows(p).first().locator('a').first().click(); await p.waitForURL(/transactions\/\d+$/); }, marks: (p) => [p.locator('main').getByText('৳').first(), button(p, 'Approve'), button(p, 'Return')] },
         'approve-member': { url: '/members/6', height: 700, marks: (p) => [button(p, 'Approve'), button(p, 'Reject')] },
         reversal: { url: '/transactions?type=income', height: 760, first: async (p) => { await rows(p).first().locator('a').first().click(); await p.waitForURL(/transactions\/\d+$/); }, marks: (p) => [button(p, 'Ask for a reversal')] },
@@ -127,7 +128,7 @@ const pictures = (t) => {
         compare: { url: '/accounts/1/statement', height: 640, first: (p) => button(p, 'Compare balance').click(), marks: (p) => [null, field(p, 'Statement or counted cash').first(), field(p, 'Reason').first()] },
         transfer: { url: '/transactions', height: 860, first: (p) => button(p, 'Move money').click(), marks: (p) => [field(p, 'From account').first(), field(p, 'To account').first(), field(p, 'Amount').first()] },
         people: { url: '/beneficiaries', height: 620, marks: (p) => [button(p, 'Add person'), p.getByPlaceholder(t('Type a name or mobile')), rows(p).first().locator('a').first()] },
-        report: { url: '/reports/finance', height: 860, marks: (p) => [button(p, 'Print or save as PDF'), p.locator('main button', { hasText: t('Download') }).first(), inputs(p).first()] },
+        report: { url: '/reports/finance', height: 860, marks: (p) => [button(p, 'This year'), inputs(p).first(), button(p, 'Print or save as PDF'), p.locator('main button', { hasText: t('Download') }).first()] },
         committee: { url: '/committees/1', height: 900, marks: (p) => [button(p, 'Add member'), inputs(p).first(), button(p, 'Start committee')] },
         advisors: { url: '/advisors', height: 640, marks: (p) => [p.getByRole('tab').last(), p.locator('main a[href*="/members/"]').first()] },
         team: { url: '/teams/1', height: 900, marks: (p) => [button(p, 'Add member'), button(p, 'Activate'), rows(p).first()] },

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import { FeeMonths } from '@/components/FeeMonths';
 import { Facts } from '@/components/Facts';
+import { Logo } from '@/components/Logo';
 import { PageHeader } from '@/components/PageHeader';
 import { PartyName } from '@/components/PartyName';
 import { formatDate, formatDigits, formatMoney, locale, nameOf, t } from '@/lib/i18n';
@@ -65,13 +66,7 @@ export default function Receipt({ entry, in_words, organization_details: details
             </div>
             <Paper p="xl" maw={760}>
                 <Group wrap="nowrap" align="flex-start">
-                    <img
-                        src={organization.logo ?? '/favicon.svg'}
-                        alt=""
-                        width={64}
-                        height={64}
-                        style={{ objectFit: 'contain' }}
-                    />
+                    <Logo size={96} />
                     <div>
                         <Title order={2} size="h3">
                             {nameOf({ name: organization.name_en, name_bn: organization.name_bn })}

@@ -65,6 +65,11 @@ body {
         box-shadow 140ms ease,
         border-color 140ms ease;
 
+    &:active:not(:has(button:active)) {
+        transform: scale(0.975);
+        border-color: var(--mantine-primary-color-filled);
+    }
+
     @media (hover: hover) {
         &:hover {
             transform: translateY(-2px);
@@ -76,8 +81,9 @@ body {
     @media (prefers-reduced-motion: reduce) {
         transition: none;
 
-        &:hover {
-            transform: none;
+        &:hover,
+        &:active {
+            transform: none !important;
         }
     }
 }
@@ -95,9 +101,46 @@ body {
 
         /* Mantine can put a <style> before the first field. */
         & > div:first-of-type,
-        & > button {
+        & > button,
+        & > .whole-line {
             grid-column: 1 / -1;
         }
+    }
+
+    /* Three figures: the first in a line of its own, so that the list below comes sooner. */
+    .figures > div:first-of-type {
+        grid-column: 1 / -1;
+    }
+}
+
+/* A line of a list that opens something: see lib/openRow.ts. */
+tbody tr:has(a[href]) {
+    cursor: pointer;
+
+    &:active:not(:has(button:active)) {
+        background: var(--mantine-primary-color-light);
+    }
+}
+
+/* Short lines for a phone, and a table for wide screens and paper. */
+.phone-only {
+    display: none;
+}
+
+@media screen and (max-width: 48em) {
+    .phone-only {
+        display: block;
+    }
+
+    .wide-only {
+        display: none !important;
+    }
+}
+
+/* Paper shows also what is empty. */
+@media screen {
+    .paper-only {
+        display: none !important;
     }
 }
 

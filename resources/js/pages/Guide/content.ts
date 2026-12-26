@@ -475,6 +475,8 @@ export const topics: Topic[] = [
                     w('All unpaid fees together.', 'সবার মোট বাকি চাঁদা।'),
                     w('Look for one person here.', 'একজনকে খুঁজতে এখানে নাম লিখুন।'),
                     w('Tap a name to see every month of that person.', 'নামে চাপলে তাঁর প্রতি মাসের হিসাব দেখা যায়।'),
+                    w('Take the fee from this person.', 'এই সদস্যের চাঁদা নিতে এখানে চাপুন।'),
+                    w('Call this person.', 'তাঁকে ফোন করতে এখানে চাপুন।'),
                 ],
             },
             {
@@ -543,16 +545,20 @@ export const topics: Topic[] = [
                 title: w('One member', 'একজন সদস্যের পাতা'),
                 picture: 'member',
                 steps: [
-                    w('Print the details.', 'তথ্য প্রিন্ট করতে এখানে চাপুন।'),
-                    w('What you see at the top: the name, number and type.', 'উপরে তাঁর নাম, নম্বর ও ধরন দেখা যায়।'),
+                    w('Take a fee from this member.', 'এই সদস্যের চাঁদা নিতে এখানে চাপুন।'),
                     w('Tap here to call.', 'ফোন করতে এখানে চাপুন।'),
+                    w('See which months are paid.', 'কোন কোন মাসের চাঁদা দেওয়া হয়েছে তা দেখুন।'),
+                    w('Print the details here, or change the status.', 'তথ্য প্রিন্ট করতে বা অবস্থা বদলাতে এখানে চাপুন।'),
                 ],
             },
             {
                 title: w('When someone leaves or stops', 'কেউ চলে গেলে বা বন্ধ থাকলে'),
                 abilities: ['members.change_status'],
                 steps: [
-                    w('Open the member and tap {Change status}.', 'সদস্যের পাতা খুলে {Change status} চাপুন।'),
+                    w(
+                        'Open the member, tap {More} and then {Change status}.',
+                        'সদস্যের পাতা খুলে {More} চাপুন, তারপর {Change status} চাপুন।',
+                    ),
                     w('Choose the new status and the day, and write why.', 'নতুন অবস্থা ও তারিখ বেছে নিন এবং কারণ লিখুন।'),
                     w('Members are never deleted. The history stays.', 'সদস্য কখনো মোছা হয় না। আগের সব তথ্য থেকে যায়।'),
                 ],
@@ -643,8 +649,8 @@ export const topics: Topic[] = [
         ],
         notes: [
             w(
-                'An entry that was not posted yet can simply be changed with {Edit}.',
-                'হিসাবে এখনো তোলা হয়নি এমন লেখা {Edit} চেপেই ঠিক করা যায়।',
+                'An entry that was not posted yet can simply be changed with {Edit}. It may be under {More}.',
+                'হিসাবে এখনো তোলা হয়নি এমন লেখা {Edit} চেপেই ঠিক করা যায়। এটি {More} বোতামের ভেতরেও থাকতে পারে।',
             ),
         ],
     },
@@ -757,9 +763,10 @@ export const topics: Topic[] = [
             {
                 picture: 'report',
                 steps: [
+                    w('Tap the time you want to see.', 'কোন সময়ের রিপোর্ট চান তাতে চাপুন।'),
+                    w('Tap here to choose another report.', 'অন্য রিপোর্ট দেখতে এখানে চাপুন।'),
                     w('Print it, or save it as a PDF.', 'প্রিন্ট করুন বা PDF হিসেবে সেভ করুন।'),
                     w('Get it as an Excel file.', 'এক্সেল ফাইল হিসেবে নামান।'),
-                    w('Tap here to choose another report.', 'অন্য রিপোর্ট দেখতে এখানে চাপুন।'),
                 ],
             },
         ],
