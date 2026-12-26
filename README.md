@@ -11,7 +11,7 @@ Needs PHP 8.2 or newer (with bcmath, gd, intl, mbstring, pdo_mysql, xml and zip)
 1. Create two MySQL databases, `agamir_alo` and `agamir_alo_test`, and a user who may use databases named `agamir_alo%`.
 2. Copy `.env.example` to `.env` and fill in `DB_PASSWORD`.
 3. Run `composer run setup`.
-4. Run `php artisan owner:password` to set the password of the owner's account, named in `config/foundation.php`.
+4. Run `php artisan owner:password` to set the password of the owner's account, named in `config/foundation.php`. Where nothing can be typed, as in the Commands panel of Laravel Forge, use `php artisan owner:password --temporary`: it shows a password that must be changed at the first sign-in.
 5. Run `composer run dev` and open http://localhost:8000.
 
 Serve it over HTTPS: a phone installs the app only then.

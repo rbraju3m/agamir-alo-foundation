@@ -26,7 +26,7 @@ Node comes from nvm: run `. ~/.nvm/nvm.sh` first if `npm` is missing. The produc
 | PHP style, analysis | `vendor/bin/pint`, `vendor/bin/phpstan analyse --memory-limit=1G` |
 | Interface checks | `npm run typecheck`, `npm run lint`, `npm run format` |
 | Build | `npm run build` |
-| Set the owner's password | `php artisan owner:password` (asks for it; run by the owner) |
+| Set the owner's password | `php artisan owner:password` (asks for it; run by the owner). `--temporary` shows a one-time password instead, for the Forge panel, which cannot ask |
 | End maintenance mode | `php artisan maintenance:off` |
 | Check the ledger | `php artisan ledger:check` |
 | Charge missing monthly fees | `php artisan fees:create-dues` (also scheduled nightly in `routes/console.php`) |

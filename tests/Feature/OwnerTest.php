@@ -5,6 +5,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\Maintenance;
 use App\Services\Owner;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
 function owner(): User
@@ -71,6 +72,18 @@ test('the owner sets the password on the command line, which ends other sessions
     expect(DB::table('sessions')->where('user_id', owner()->id)->count())->toBe(0);
     $this->post('/login', ['login' => owner()->email, 'password' => 'Made-up-12345'])->assertRedirect('/dashboard');
     $this->assertAuthenticatedAs(Owner::ensure());
+});
+
+test('where nothing can be typed, the owner gets a temporary password that must be changed', function () {
+    expect(Artisan::call('owner:password', ['--temporary' => true, '--no-interaction' => true]))->toBe(0);
+    preg_match('/Temporary password: (\S+)/', Artisan::output(), $found);
+
+    $this->post('/login', ['login' => owner()->email, 'password' => $found[1]]);
+    $this->assertAuthenticatedAs(Owner::ensure());
+    $this->get('/members')->assertRedirect('/account');
+
+    $this->put('/account/password', ['current_password' => $found[1], 'password' => 'Made-up-12345', 'password_confirmation' => 'Made-up-12345'])->assertSessionHasNoErrors();
+    $this->get('/members')->assertOk();
 });
 
 test('secrets of a user never reach a page', function () {
