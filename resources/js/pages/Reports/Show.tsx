@@ -182,7 +182,7 @@ export default function Report(props: Props) {
                     {filters.some((filter) => filter.name === 'from') && (
                         <Group gap={4}>
                             {periods().map(({ label, from, to }) => (
-                                <Button key={label} variant="subtle" size="xs" onClick={() => go(name, { from, to })}>
+                                <Button key={label} variant="subtle" size="sm" onClick={() => go(name, { from, to })}>
                                     {label}
                                 </Button>
                             ))}

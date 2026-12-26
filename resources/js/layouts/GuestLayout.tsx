@@ -1,43 +1,43 @@
 import { Head } from '@inertiajs/react';
-import { Alert, Box, Group, Text, Title } from '@mantine/core';
+import { Alert, Box, Button, Group, Text, Title } from '@mantine/core';
+import { IconPhoneCall } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 
 import { AppearanceButton } from '@/components/AppearancePicker';
 import { Brand } from '@/components/Brand';
+import { Dawn } from '@/components/Dawn';
 import { FlashMessages } from '@/components/FlashMessages';
 import { LanguageButton } from '@/components/LanguageButton';
 import { MaintenanceNotice } from '@/components/Maintenance';
-import { Sunrise } from '@/components/Sunrise';
-import { t } from '@/lib/i18n';
+import { formatDigits, t } from '@/lib/i18n';
 
 import classes from './GuestLayout.module.css';
 
-type Props = { title: string; text?: string; status?: string | null; children: ReactNode };
+type Props = {
+    title: string;
+    text?: string;
+    status?: string | null;
+    /** Whom to call for help. */
+    phone?: string | null;
+    children: ReactNode;
+};
 
 /** The pages people see before signing in. */
-export function GuestLayout({ title, text, status, children }: Props) {
+export function GuestLayout({ title, text, status, phone, children }: Props) {
     return (
         <div className={classes.page}>
             <Head title={title} />
             <FlashMessages />
-            <aside className={classes.side}>
-                <Brand size={48} color="white" />
-                <Text fz={28} fw={600} lh={1.6} maw={440} mb={300} pos="relative">
-                    {t('Not for ourselves, but for the good of humanity.')}
-                </Text>
-                <div className={classes.sun} aria-hidden />
-            </aside>
+            <Dawn className={classes.side}>
+                <Brand size={56} color="white" />
+                <Text className={classes.words}>{t('Not for ourselves, but for the good of humanity.')}</Text>
+            </Dawn>
             <main className={classes.form}>
                 <Group justify="flex-end" gap="xs">
                     <LanguageButton />
                     <AppearanceButton />
                 </Group>
                 <div className={classes.inner}>
-                    <Box hiddenFrom="md" mb="xl">
-                        <Sunrise p="lg" pb={56}>
-                            <Brand color="white" />
-                        </Sunrise>
-                    </Box>
                     <Title order={1} size="h2">
                         {title}
                     </Title>
@@ -54,7 +54,26 @@ export function GuestLayout({ title, text, status, children }: Props) {
                             {status}
                         </Alert>
                     )}
-                    <Box mt="xl">{children}</Box>
+                    <Box mt="lg">{children}</Box>
+                    {phone && (
+                        <Button
+                            component="a"
+                            href={`tel:${phone}`}
+                            variant="default"
+                            size="lg"
+                            fullWidth
+                            h="auto"
+                            py="xs"
+                            mt="xl"
+                            leftSection={<IconPhoneCall size={26} aria-hidden />}
+                        >
+                            <Text span inherit lh={1.6}>
+                                {t('Call us if you need help')}
+                                <br />
+                                {formatDigits(phone)}
+                            </Text>
+                        </Button>
+                    )}
                 </div>
             </main>
         </div>

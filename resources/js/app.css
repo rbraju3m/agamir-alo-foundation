@@ -24,8 +24,38 @@
     --mantine-color-default-border: #ddd0b8;
 }
 
+/* Darker than Mantine's grey, so that small hints can be read outdoors on a phone. */
+:root:root[data-mantine-color-scheme='light'] {
+    --mantine-color-dimmed: var(--mantine-color-gray-7);
+}
+
+:root:root[data-mantine-color-scheme='dark'] {
+    --mantine-color-dimmed: var(--mantine-color-dark-1);
+}
+
 body {
     background: var(--page);
+}
+
+/* What a finger has to hit is at least 48 pixels high. */
+@media (pointer: coarse) {
+    .mantine-Button-root:not([data-size^='compact']),
+    .mantine-Input-input,
+    .mantine-Menu-item,
+    .mantine-Tabs-tab,
+    .mantine-Pagination-control,
+    .mantine-Select-option,
+    .mantine-ActionIcon-root {
+        min-height: 48px;
+    }
+
+    .mantine-Button-root[data-size^='compact'] {
+        min-height: 40px;
+    }
+
+    .mantine-ActionIcon-root {
+        min-width: 44px;
+    }
 }
 
 /* What opens something answers to the pointer. */

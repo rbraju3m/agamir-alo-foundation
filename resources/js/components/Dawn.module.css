@@ -1,0 +1,125 @@
+/* Each part is written as it stands at the end. The animations only say where it comes from, so without them the
+   picture is complete. */
+.sky {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: var(--mantine-color-white);
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--mantine-primary-color-9) 70%, black) 0%,
+        var(--mantine-primary-color-9) 100%
+    );
+}
+
+.picture {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+}
+
+.light {
+    animation: brighten 3.4s ease-out both;
+}
+
+.sun {
+    animation: rise 3.2s cubic-bezier(0.22, 0.75, 0.3, 1) both;
+}
+
+.glow {
+    animation: breathe 7s ease-in-out 3.4s infinite alternate;
+}
+
+.ring {
+    fill: #fbbf24;
+    fill-opacity: 0.2;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: spread 2.4s ease-out 1.4s both;
+}
+
+.far {
+    fill: color-mix(in srgb, var(--mantine-primary-color-9) 78%, #fbbf24);
+}
+
+.near {
+    fill: color-mix(in srgb, var(--mantine-primary-color-9) 72%, black);
+}
+
+.birds {
+    animation: cross 13s linear 1.2s both;
+}
+
+.bird {
+    fill: none;
+    stroke: white;
+    stroke-width: 3;
+    stroke-linecap: round;
+    animation: flap 0.75s ease-in-out infinite alternate;
+}
+
+.birds g:nth-child(2) .bird {
+    animation-delay: -0.3s;
+}
+
+.birds g:nth-child(3) .bird {
+    animation-delay: -0.5s;
+}
+
+.sky[data-still] *,
+.sky[data-still] {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sky * {
+        animation: none;
+    }
+}
+
+@keyframes brighten {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes rise {
+    from {
+        transform: translateY(190px);
+    }
+}
+
+@keyframes breathe {
+    to {
+        opacity: 0.6;
+    }
+}
+
+@keyframes spread {
+    from {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+}
+
+@keyframes cross {
+    from {
+        transform: translate(-320px, 50px);
+    }
+
+    to {
+        transform: translate(560px, -60px);
+    }
+}
+
+@keyframes flap {
+    from {
+        transform: scaleY(1.15);
+    }
+
+    to {
+        transform: scaleY(0.25);
+    }
+}

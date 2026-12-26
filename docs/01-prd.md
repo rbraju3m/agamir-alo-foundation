@@ -115,10 +115,14 @@ Rates, exemptions, monthly dues, a collection page and fee history.
 
 - **Owner:** the account named in `config/foundation.php` always exists with full access. Nobody else can change it, and nobody can deactivate or delete it.
 - **Users from members:** any member can get a login account from their page, with roles. A role is a set of permissions, made on the Roles page.
-- **Forms** open in a pop-up over a blurred page, and ask before unsaved work is lost.
+- **Who uses it** (decided on 26 December 2026): the people who do the work, most of whom are not used to computers and have little education. There is one easy look for everyone, no simple mode to switch on, and no page for ordinary members.
+- **Easy screens:** large letters and buttons, pictures beside the words, and everyday Bangla. Receipts, vouchers and finance reports keep the formal words, because donors and auditors read them.
+- **Forms** open in a pop-up over a blurred page, and ask before unsaved work is lost. Taking a fee, income and expenses go one question at a time, and the last step repeats everything before it is saved. Then a window shows the amount and leads to the receipt. The account and method used last are chosen again in the same browser, and always shown before saving.
+- **Help:** the daily pages have a button with three or four short steps.
+- **Sign-in page:** the sun rises behind the hills, and stands still for people who chose less motion. The mobile number from Foundation details is shown there, to call for help.
 - **Maintenance mode:** a Super Admin closes the system to everyone else, with a message and an expected time.
 - **Colours and full screen:** six main colours and five backgrounds, kept per browser.
-- **Getting around:** Ctrl + K (or the search button) finds a member, a page or something to do. The dashboard greets with the money there is, what waits, and what this person does most. Members show as cards or as a table, and the menu can be made narrow.
+- **Getting around:** Ctrl + K (or the search button) finds a member, a page or something to do. The home page greets with the money there is, large buttons for the daily work, and what waits. Figures and charts are behind "See more". Daily work comes first in the menu, and the rest folds. Members show as cards or as a table, and the menu can be made narrow.
 - **Parts in use:** activities and meetings can be switched off under Foundation details, and are off at first (the owner did not need them, 25 December 2026). Everyone stops seeing them; nothing is deleted. While meetings are off, nobody is reminded of members who missed two in a row (D9).
 - **First steps:** the dashboard lists what a new foundation still has to do, until all of it is done.
 - **Phone address:** "Use on your phone" in the account menu shows a code to scan. `PHONE_URL` in `.env` is only for a computer at home.

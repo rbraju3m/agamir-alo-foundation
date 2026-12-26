@@ -15,11 +15,14 @@ import {
     UnstyledButton,
     VisuallyHidden,
 } from '@mantine/core';
+import { useLocalStorage } from '@mantine/hooks';
 import {
     IconAward,
-    IconCalendarDollar,
+    IconCalendarExclamation,
     IconCash,
+    IconChevronDown,
     IconChevronRight,
+    IconChevronUp,
     IconCircle,
     IconCircleCheckFilled,
     IconHeart,
@@ -30,10 +33,12 @@ import {
 } from '@tabler/icons-react';
 import { useState, type ReactNode } from 'react';
 
+import { BigButton, BigButtons } from '@/components/BigButton';
 import { Card } from '@/components/Card';
 import { BarList, ColumnChart } from '@/components/Chart';
 import { EntryTable } from '@/components/EntryTable';
 import { Figure } from '@/components/Figure';
+import { HelpButton } from '@/components/HelpButton';
 import { MemberName } from '@/components/MemberName';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Sunrise } from '@/components/Sunrise';
@@ -131,9 +136,14 @@ const bars = (items: ByCategory[]) => {
 };
 
 export default function Dashboard(props: Props) {
-    const { members, committee, advisors, teams, accounts, money, waiting, fees, activities, reminders } = props;
-    const { recent, changes, steps } = props;
+    const { members, committee, teams, accounts, money, waiting, fees, activities, reminders, steps } = props;
     const { can } = useAuth();
+    // Figures and charts are for those who look for them. Everyone else sees what to do.
+    const [more, setMore] = useLocalStorage({
+        key: 'dashboard-more',
+        defaultValue: false,
+        getInitialValueInEffect: false,
+    });
     const isEmpty = [members, committee, teams, accounts, money, fees, activities].every((part) => part === null);
 
     return (
@@ -141,214 +151,23 @@ export default function Dashboard(props: Props) {
             <Head title={t('Dashboard')} />
             <Stack gap="lg">
                 <Welcome total={accounts?.total} />
-                {steps && <Steps steps={steps} />}
+                <Daily />
                 <Waiting members={members} waiting={waiting} teams={teams} reminders={reminders} />
-                {(money || fees) && (
-                    <Section title={t('Money')}>
-                        {money && (
-                            <>
-                                <Figure
-                                    label={t('Income this month')}
-                                    value={formatMoney(money.month.income)}
-                                    note={t('So far: :amount', { amount: formatMoney(money.all.income) })}
-                                    icon={IconTrendingUp}
-                                    href="/transactions?type=income"
-                                />
-                                <Figure
-                                    label={t('Expenses this month')}
-                                    value={formatMoney(money.month.expense)}
-                                    note={t('So far: :amount', { amount: formatMoney(money.all.expense) })}
-                                    icon={IconTrendingDown}
-                                    color="orange"
-                                    href="/transactions?type=expense"
-                                />
-                            </>
-                        )}
-                        {fees && (
-                            <>
-                                <Figure
-                                    label={t('Fees taken this month')}
-                                    value={formatMoney(fees.month)}
-                                    icon={IconCash}
-                                />
-                                <Figure
-                                    label={t('Unpaid fees')}
-                                    value={formatMoney(fees.owed)}
-                                    note={t(':count members', { count: formatNumber(fees.members) })}
-                                    icon={IconCalendarDollar}
-                                    color="orange"
-                                    href="/fees"
-                                />
-                            </>
-                        )}
-                    </Section>
+                {steps && <Steps steps={steps} />}
+                {!isEmpty && (
+                    <Button
+                        variant="default"
+                        size="lg"
+                        fullWidth
+                        className="no-print"
+                        aria-expanded={more}
+                        rightSection={more ? <IconChevronUp size={22} /> : <IconChevronDown size={22} />}
+                        onClick={() => setMore(!more)}
+                    >
+                        {more ? t('See less') : t('See more')}
+                    </Button>
                 )}
-                {(members || teams || activities || advisors !== null) && (
-                    <Section title={activities ? t('People and work') : t('Organization')}>
-                        {members && (
-                            <Figure
-                                label={t('Active members')}
-                                value={members.active}
-                                note={[
-                                    t('Total: :count', { count: formatNumber(members.total) }),
-                                    members.inactive > 0 &&
-                                        `${t('Inactive members')}: ${formatNumber(members.inactive)}`,
-                                    members.suspended > 0 &&
-                                        `${t('Suspended members')}: ${formatNumber(members.suspended)}`,
-                                ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                                icon={IconUsers}
-                                href="/members"
-                            />
-                        )}
-                        {advisors !== null && (
-                            <Figure label={t('Advisors')} value={advisors} icon={IconAward} href="/advisors" />
-                        )}
-                        {teams && (
-                            <Figure
-                                label={t('Active teams')}
-                                value={teams.active}
-                                icon={IconUsersGroup}
-                                href="/teams"
-                            />
-                        )}
-                        {activities && (
-                            <Figure
-                                label={t('Ongoing activities')}
-                                value={activities.ongoing}
-                                note={`${t('Planned activities')}: ${formatNumber(activities.planned)}`}
-                                icon={IconHeart}
-                                href="/activities"
-                            />
-                        )}
-                    </Section>
-                )}
-                {money && money.years.length > 0 && <MoneyCharts money={money} />}
-                <div className={classes.columns}>
-                    {fees && fees.months.some(({ amount }) => toPaisa(amount) !== 0) && (
-                        <Card title={t('Monthly fees taken')}>
-                            <ColumnChart
-                                label={t('Monthly fees taken')}
-                                first={t('Month')}
-                                series={[{ name: t('Monthly fees'), color: IN }]}
-                                parts={fees.months.map(({ part, amount }) => ({
-                                    key: part,
-                                    title: formatMonth(part),
-                                    short: formatMonthShort(part),
-                                    amounts: [amount],
-                                }))}
-                            />
-                        </Card>
-                    )}
-                    {accounts && accounts.list.length > 0 && (
-                        <Card title={t('Balance of each account')}>
-                            <Lines>
-                                {accounts.list.map((account) => (
-                                    <Group key={account.id} justify="space-between" wrap="nowrap">
-                                        <Anchor component={Link} href={`/accounts/${account.id}/statement`}>
-                                            {nameOf(account)}
-                                        </Anchor>
-                                        <Text fw={600}>{formatMoney(account.amount)}</Text>
-                                    </Group>
-                                ))}
-                            </Lines>
-                        </Card>
-                    )}
-                    {members && members.active > 0 && (
-                        <Card title={t('Active members by type')}>
-                            <BarList
-                                color={MAIN}
-                                items={members.types.map((type) => ({
-                                    key: type.name,
-                                    name: nameOf(type),
-                                    value: type.count,
-                                    text: formatNumber(type.count),
-                                }))}
-                            />
-                        </Card>
-                    )}
-                    {committee && (
-                        <Card
-                            title={nameOf(committee)}
-                            action={
-                                committee.ends_on && (
-                                    <Text size="sm" c="dimmed">
-                                        {t('Until :date', { date: formatDate(committee.ends_on) })}
-                                    </Text>
-                                )
-                            }
-                        >
-                            <Lines>
-                                {committee.people.map(({ id, member, position }) => (
-                                    <Group key={id} justify="space-between" wrap="nowrap">
-                                        <MemberName member={member} />
-                                        <Text size="sm" ta="right">
-                                            {nameOf(position)}
-                                        </Text>
-                                    </Group>
-                                ))}
-                            </Lines>
-                        </Card>
-                    )}
-                    {activities && activities.recent.length > 0 && (
-                        <Card title={t('Latest activities')} action={<All href="/activities" />}>
-                            <Lines>
-                                {activities.recent.map((activity) => (
-                                    <Group key={activity.id} justify="space-between" wrap="nowrap">
-                                        <div>
-                                            <Anchor component={Link} href={`/activities/${activity.id}`}>
-                                                {activity.name}
-                                            </Anchor>
-                                            <Text size="sm" c="dimmed">
-                                                {formatDate(activity.starts_on)}
-                                            </Text>
-                                        </div>
-                                        <StatusBadge status={activity.status} />
-                                    </Group>
-                                ))}
-                            </Lines>
-                        </Card>
-                    )}
-                    {members && members.recent.length > 0 && (
-                        <Card title={t('Newest members')} action={<All href="/members" />}>
-                            <Lines>
-                                {members.recent.map((member) => (
-                                    <Group key={member.id} justify="space-between" wrap="nowrap">
-                                        <MemberName member={member} />
-                                        <Text size="sm" c="dimmed">
-                                            {formatDate(member.joined_on)}
-                                        </Text>
-                                    </Group>
-                                ))}
-                            </Lines>
-                        </Card>
-                    )}
-                    {changes && changes.length > 0 && (
-                        <Card title={t('Latest changes in the organization')}>
-                            <Lines>
-                                {changes.map((change) => (
-                                    <div key={change.id}>
-                                        <Text size="sm">
-                                            <Text span inherit fw={600}>
-                                                {change.label && formatDigits(change.label)}
-                                            </Text>{' '}
-                                            · {labelOf(eventLabels, change.event)}
-                                        </Text>
-                                        <Text size="sm" c="dimmed">
-                                            {labelOf(moduleLabels, change.module)} · {formatDateTime(change.at)}
-                                        </Text>
-                                    </div>
-                                ))}
-                            </Lines>
-                        </Card>
-                    )}
-                </div>
-                {recent && recent.length > 0 && (
-                    <Card title={t('Latest income and expenses')} action={<All href="/transactions" />}>
-                        <EntryTable entries={recent} hide={['stage']} />
-                    </Card>
-                )}
+                {more && <Details {...props} />}
                 {isEmpty && (
                     <Links
                         items={navigation
@@ -361,17 +180,255 @@ export default function Dashboard(props: Props) {
     );
 }
 
-/** The greeting, the money there is now, and what this person does most. */
+/** Every figure, chart and list that this person may see. */
+function Details({ members, committee, advisors, teams, accounts, money, fees, activities, recent, changes }: Props) {
+    return (
+        <>
+            {(money || fees) && (
+                <Section title={t('Money')}>
+                    {money && (
+                        <>
+                            <Figure
+                                label={t('Income this month')}
+                                value={formatMoney(money.month.income)}
+                                note={t('So far: :amount', { amount: formatMoney(money.all.income) })}
+                                icon={IconTrendingUp}
+                                href="/transactions?type=income"
+                            />
+                            <Figure
+                                label={t('Expenses this month')}
+                                value={formatMoney(money.month.expense)}
+                                note={t('So far: :amount', { amount: formatMoney(money.all.expense) })}
+                                icon={IconTrendingDown}
+                                color="orange"
+                                href="/transactions?type=expense"
+                            />
+                        </>
+                    )}
+                    {fees && (
+                        <>
+                            <Figure
+                                label={t('Fees taken this month')}
+                                value={formatMoney(fees.month)}
+                                icon={IconCash}
+                            />
+                            <Figure
+                                label={t('Unpaid fees')}
+                                value={formatMoney(fees.owed)}
+                                note={t(':count members', { count: formatNumber(fees.members) })}
+                                icon={IconCalendarExclamation}
+                                color="orange"
+                                href="/fees"
+                            />
+                        </>
+                    )}
+                </Section>
+            )}
+            {(members || teams || activities || advisors !== null) && (
+                <Section title={activities ? t('People and work') : t('Organization')}>
+                    {members && (
+                        <Figure
+                            label={t('Active members')}
+                            value={members.active}
+                            note={[
+                                t('Total: :count', { count: formatNumber(members.total) }),
+                                members.inactive > 0 && `${t('Inactive members')}: ${formatNumber(members.inactive)}`,
+                                members.suspended > 0 &&
+                                    `${t('Suspended members')}: ${formatNumber(members.suspended)}`,
+                            ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            icon={IconUsers}
+                            href="/members"
+                        />
+                    )}
+                    {advisors !== null && (
+                        <Figure label={t('Advisors')} value={advisors} icon={IconAward} href="/advisors" />
+                    )}
+                    {teams && (
+                        <Figure label={t('Active teams')} value={teams.active} icon={IconUsersGroup} href="/teams" />
+                    )}
+                    {activities && (
+                        <Figure
+                            label={t('Ongoing activities')}
+                            value={activities.ongoing}
+                            note={`${t('Planned activities')}: ${formatNumber(activities.planned)}`}
+                            icon={IconHeart}
+                            href="/activities"
+                        />
+                    )}
+                </Section>
+            )}
+            {money && money.years.length > 0 && <MoneyCharts money={money} />}
+            <div className={classes.columns}>
+                {fees && fees.months.some(({ amount }) => toPaisa(amount) !== 0) && (
+                    <Card title={t('Monthly fees taken')}>
+                        <ColumnChart
+                            label={t('Monthly fees taken')}
+                            first={t('Month')}
+                            series={[{ name: t('Monthly fees'), color: IN }]}
+                            parts={fees.months.map(({ part, amount }) => ({
+                                key: part,
+                                title: formatMonth(part),
+                                short: formatMonthShort(part),
+                                amounts: [amount],
+                            }))}
+                        />
+                    </Card>
+                )}
+                {accounts && accounts.list.length > 0 && (
+                    <Card title={t('Balance of each account')}>
+                        <Lines>
+                            {accounts.list.map((account) => (
+                                <Group key={account.id} justify="space-between" wrap="nowrap">
+                                    <Anchor component={Link} href={`/accounts/${account.id}/statement`}>
+                                        {nameOf(account)}
+                                    </Anchor>
+                                    <Text fw={600}>{formatMoney(account.amount)}</Text>
+                                </Group>
+                            ))}
+                        </Lines>
+                    </Card>
+                )}
+                {members && members.active > 0 && (
+                    <Card title={t('Active members by type')}>
+                        <BarList
+                            color={MAIN}
+                            items={members.types.map((type) => ({
+                                key: type.name,
+                                name: nameOf(type),
+                                value: type.count,
+                                text: formatNumber(type.count),
+                            }))}
+                        />
+                    </Card>
+                )}
+                {committee && (
+                    <Card
+                        title={nameOf(committee)}
+                        action={
+                            committee.ends_on && (
+                                <Text size="sm" c="dimmed">
+                                    {t('Until :date', { date: formatDate(committee.ends_on) })}
+                                </Text>
+                            )
+                        }
+                    >
+                        <Lines>
+                            {committee.people.map(({ id, member, position }) => (
+                                <Group key={id} justify="space-between" wrap="nowrap">
+                                    <MemberName member={member} />
+                                    <Text size="sm" ta="right">
+                                        {nameOf(position)}
+                                    </Text>
+                                </Group>
+                            ))}
+                        </Lines>
+                    </Card>
+                )}
+                {activities && activities.recent.length > 0 && (
+                    <Card title={t('Latest activities')} action={<All href="/activities" />}>
+                        <Lines>
+                            {activities.recent.map((activity) => (
+                                <Group key={activity.id} justify="space-between" wrap="nowrap">
+                                    <div>
+                                        <Anchor component={Link} href={`/activities/${activity.id}`}>
+                                            {activity.name}
+                                        </Anchor>
+                                        <Text size="sm" c="dimmed">
+                                            {formatDate(activity.starts_on)}
+                                        </Text>
+                                    </div>
+                                    <StatusBadge status={activity.status} />
+                                </Group>
+                            ))}
+                        </Lines>
+                    </Card>
+                )}
+                {members && members.recent.length > 0 && (
+                    <Card title={t('Newest members')} action={<All href="/members" />}>
+                        <Lines>
+                            {members.recent.map((member) => (
+                                <Group key={member.id} justify="space-between" wrap="nowrap">
+                                    <MemberName member={member} />
+                                    <Text size="sm" c="dimmed">
+                                        {formatDate(member.joined_on)}
+                                    </Text>
+                                </Group>
+                            ))}
+                        </Lines>
+                    </Card>
+                )}
+                {changes && changes.length > 0 && (
+                    <Card title={t('Latest changes in the organization')}>
+                        <Lines>
+                            {changes.map((change) => (
+                                <div key={change.id}>
+                                    <Text size="sm">
+                                        <Text span inherit fw={600}>
+                                            {change.label && formatDigits(change.label)}
+                                        </Text>{' '}
+                                        · {labelOf(eventLabels, change.event)}
+                                    </Text>
+                                    <Text size="sm" c="dimmed">
+                                        {labelOf(moduleLabels, change.module)} · {formatDateTime(change.at)}
+                                    </Text>
+                                </div>
+                            ))}
+                        </Lines>
+                    </Card>
+                )}
+            </div>
+            {recent && recent.length > 0 && (
+                <Card title={t('Latest income and expenses')} action={<All href="/transactions" />}>
+                    <EntryTable entries={recent} hide={['stage']} />
+                </Card>
+            )}
+        </>
+    );
+}
+
+/** What this person does here, as large pictures. */
+function Daily() {
+    const { can } = useAuth();
+    const pages = [
+        { label: t('Members'), href: '/members', icon: IconUsers, color: 'teal', abilities: ['members.view'] as const },
+        {
+            label: t('Who owes fees'),
+            href: '/fees',
+            icon: IconCalendarExclamation,
+            color: 'red',
+            abilities: ['fees.view'] as const,
+        },
+    ];
+    const mine = [...actions, ...pages].filter(({ abilities }) => abilities.every((ability) => can(ability)));
+
+    return (
+        mine.length > 0 && (
+            <section aria-label={t('What do you want to do?')}>
+                <BigButtons>
+                    {mine.map(({ label, href, icon, color }) => (
+                        <BigButton key={href} label={label} href={href} icon={icon} color={color} />
+                    ))}
+                </BigButtons>
+            </section>
+        )
+    );
+}
+
+/** The greeting, and the money there is now. */
 function Welcome({ total }: { total?: string }) {
-    const { user, can } = useAuth();
-    const mine = actions.filter(({ abilities }) => abilities.every((ability) => can(ability)));
+    const { user } = useAuth();
 
     return (
         <Sunrise p={{ base: 'md', sm: 'xl' }}>
-            <Text size="sm" opacity={0.85}>
-                {formatDay(today())}
-            </Text>
-            <Title order={1} size="h2" lh={1.4}>
+            <Group justify="space-between" wrap="nowrap" align="flex-start">
+                <Text size="sm" opacity={0.85}>
+                    {formatDay(today())}
+                </Text>
+                <HelpButton className="no-print" />
+            </Group>
+            <Title order={1} size="h2" lh={1.4} mt="xs">
                 {t('Welcome, :name', { name: user?.name ?? '' })}
             </Title>
             {total !== undefined && (
@@ -379,27 +436,10 @@ function Welcome({ total }: { total?: string }) {
                     <Text size="sm" opacity={0.85}>
                         {t('Money in all accounts')}
                     </Text>
-                    <Text fz={{ base: 30, sm: 40 }} fw={700} lh={1.3}>
+                    <Text fz={{ base: 30, sm: 40 }} fw={700} lh={1.5}>
                         {formatMoney(total)}
                     </Text>
                 </Anchor>
-            )}
-            {mine.length > 0 && (
-                <Group gap="xs" mt="lg" className="no-print" maw={{ md: '72%' }}>
-                    {mine.map((action, index) => (
-                        <Button
-                            key={action.href}
-                            component={Link}
-                            href={action.href}
-                            size="sm"
-                            variant={index === 0 ? 'white' : 'default'}
-                            className={index === 0 ? undefined : classes.glass}
-                            leftSection={<action.icon size={18} aria-hidden />}
-                        >
-                            {action.label}
-                        </Button>
-                    ))}
-                </Group>
             )}
         </Sunrise>
     );
@@ -528,7 +568,7 @@ function MoneyCharts({ money }: { money: NonNullable<Props['money']> }) {
                 title={t('Income and expenses')}
                 action={
                     <SegmentedControl
-                        size="xs"
+                        size="sm"
                         aria-label={t('Period')}
                         value={by}
                         onChange={(value) => setBy(value as typeof by)}
@@ -547,7 +587,7 @@ function MoneyCharts({ money }: { money: NonNullable<Props['money']> }) {
                         first={by === 'months' ? t('Month') : t('Year')}
                         series={[
                             { name: t('Income'), color: IN },
-                            { name: t('Expense'), color: OUT },
+                            { name: t('Money spent'), color: OUT },
                         ]}
                         parts={parts}
                     />

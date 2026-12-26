@@ -60,7 +60,7 @@ export function InstallBanner() {
                 <Text size="sm" flex={1}>
                     {t('Keep this on your phone like an app.')}
                 </Text>
-                <Button size="xs" onClick={() => (way === 'ask' ? void ask() : setExplaining(true))}>
+                <Button size="sm" onClick={() => (way === 'ask' ? void ask() : setExplaining(true))}>
                     {t('Install')}
                 </Button>
                 <CloseButton aria-label={t('Close')} onClick={() => setClosed(true)} />

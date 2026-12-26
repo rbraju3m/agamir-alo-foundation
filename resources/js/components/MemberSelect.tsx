@@ -17,13 +17,16 @@ type Props = {
     initial?: MemberSummary | null;
     /** Also gives the mobile number and email, to someone who may add users. */
     onFound?: (member: FoundMember) => void;
+    /** Only tells who was chosen. */
+    onChosen?: (member: FoundMember) => void;
 };
 
 /** Finds a member by name, number or mobile. */
-export function MemberSelect({ all = false, ...rest }: Props) {
+export function MemberSelect({ all = false, onChosen, ...rest }: Props) {
     return (
         <SearchSelect<FoundMember>
             {...rest}
+            onFound={rest.onFound ?? onChosen}
             url="/members/choices"
             params={{ ...(all && { all: '1' }), ...(rest.onFound && { contact: '1' }) }}
             placeholder={t('Type a name, number or mobile')}

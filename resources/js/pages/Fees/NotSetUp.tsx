@@ -12,7 +12,7 @@ export function NotSetUp() {
         <Alert color="yellow" mb="md" title={t('Monthly fees are not set up yet')}>
             <Text size="sm">{t('Choose the first month and the amount for each type of member.')}</Text>
             {can('setup.finance') && (
-                <Button component={Link} href="/setup/fees" size="xs" mt="sm">
+                <Button component={Link} href="/setup/fees" size="sm" mt="sm">
                     {t('Set up fees')}
                 </Button>
             )}

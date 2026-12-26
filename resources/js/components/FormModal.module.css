@@ -6,3 +6,18 @@
     padding-block: var(--mantine-spacing-xs);
     background: var(--mantine-color-body);
 }
+
+/* The rest of the line, on two lines when its words are long. */
+.main {
+    flex: 1;
+    height: auto;
+    min-height: 3.125rem;
+    padding-block: 0.4rem;
+
+    & :global(.mantine-Button-label) {
+        height: auto;
+        overflow: visible;
+        white-space: normal;
+        line-height: 1.3;
+    }
+}

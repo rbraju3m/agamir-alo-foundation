@@ -13,10 +13,13 @@ import {
     Textarea,
     TextInput,
 } from '@mantine/core';
+import { IconCamera } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 
+import { ChoiceTiles } from '@/components/ChoiceTiles';
 import { DateField } from '@/components/DateField';
 import { FormModal } from '@/components/FormModal';
+import { MoreDetails } from '@/components/MoreDetails';
 import { dateField, textField } from '@/lib/form';
 import { formatDigits, nameOf, t, today } from '@/lib/i18n';
 import { genderLabels } from '@/lib/labels';
@@ -33,6 +36,17 @@ type Props = {
     nextNumber?: number;
     onClose: () => void;
 };
+
+/** Asked at once. Everything else opens with "More details". */
+const FIRST = new Set([
+    'name_bn',
+    'father_name',
+    'mobile',
+    'member_type_id',
+    'photo',
+    'remove_photo',
+    'confirm_duplicate',
+]);
 
 /** Adds a member, or changes the details of one. */
 export function MemberForm({ member, types, nextNumber = 1, onClose }: Props) {
@@ -86,114 +100,115 @@ export function MemberForm({ member, types, nextNumber = 1, onClose }: Props) {
                 form.post(member ? `/members/${member.id}` : '/members', { preserveScroll: true, onSuccess: onClose })
             }
         >
-            <Section title={t('Person')}>
-                <SimpleGrid cols={{ base: 1, sm: 2 }}>
-                    <TextInput {...textField(form, 'name_bn', 'Name in Bangla')} required />
-                    <TextInput {...textField(form, 'name_en', 'Name in English')} />
-                    <TextInput {...textField(form, 'father_name', "Father's name")} />
-                    <TextInput {...textField(form, 'mother_name', "Mother's name")} />
-                    <DateField {...dateField(form, 'date_of_birth', 'Date of birth')} clearable maxDate={today()} />
-                    <Select
-                        label={t('Gender')}
-                        clearable
-                        data={Object.entries(genderLabels).map(([value, label]) => ({
-                            value,
-                            label: t(label),
-                        }))}
-                        value={form.data.gender}
-                        onChange={(gender) => form.setData('gender', gender)}
-                        error={form.errors.gender}
-                    />
-                    <TextInput {...textField(form, 'occupation', 'Occupation')} />
-                    {can('members.sensitive') && (
-                        <TextInput {...textField(form, 'nid', 'NID number')} inputMode="numeric" autoComplete="off" />
-                    )}
-                </SimpleGrid>
-                <Group align="flex-end">
-                    {member?.photo && <Avatar src={member.photo} size={64} radius="md" alt={t('Photo')} />}
-                    <FileInput
-                        flex={1}
-                        label={t('Photo')}
-                        description={t('PNG, JPG or WebP, up to 5 MB.')}
-                        placeholder={t('Choose a file')}
-                        accept="image/png,image/jpeg,image/webp"
-                        clearable
-                        value={form.data.photo}
-                        onChange={(photo) => form.setData('photo', photo)}
-                        error={form.errors.photo}
-                    />
-                </Group>
-                {member?.photo && (
-                    <Checkbox
-                        label={t('Remove the photo')}
-                        checked={form.data.remove_photo}
-                        onChange={(event) => form.setData('remove_photo', event.currentTarget.checked)}
-                    />
-                )}
-            </Section>
-            <Section title={t('Contact')}>
-                <SimpleGrid cols={{ base: 1, sm: 2 }}>
-                    <TextInput {...textField(form, 'mobile', 'Mobile number')} inputMode="tel" />
-                    <TextInput {...textField(form, 'alt_mobile', 'Second mobile number')} inputMode="tel" />
-                    <TextInput {...textField(form, 'email', 'Email')} type="email" />
-                    <span />
-                    <TextInput {...textField(form, 'emergency_name', 'Emergency contact')} />
-                    <TextInput
-                        {...textField(form, 'emergency_mobile', 'Mobile of emergency contact')}
-                        inputMode="tel"
-                    />
-                </SimpleGrid>
-            </Section>
-            <Section title={t('Present address')}>
-                <SimpleGrid cols={{ base: 1, sm: 2 }}>
-                    <TextInput {...textField(form, 'present_village', 'Village, house or road')} />
-                    <TextInput {...textField(form, 'present_post', 'Post office')} />
-                    <TextInput {...textField(form, 'present_thana', 'Thana or upazila')} />
-                    <TextInput {...textField(form, 'present_district', 'District')} />
-                </SimpleGrid>
-            </Section>
-            <Section
-                title={t('Permanent address')}
-                action={
-                    <Button variant="subtle" size="compact-sm" onClick={copyAddress}>
-                        {t('Same as present')}
-                    </Button>
-                }
-            >
-                <SimpleGrid cols={{ base: 1, sm: 2 }}>
-                    <TextInput {...textField(form, 'permanent_village', 'Village, house or road')} />
-                    <TextInput {...textField(form, 'permanent_post', 'Post office')} />
-                    <TextInput {...textField(form, 'permanent_thana', 'Thana or upazila')} />
-                    <TextInput {...textField(form, 'permanent_district', 'District')} />
-                </SimpleGrid>
-            </Section>
-            <Section title={t('Membership')}>
-                <SimpleGrid cols={{ base: 1, sm: 2 }}>
-                    <TextInput
-                        {...textField(form, 'member_no', 'Member number')}
-                        inputMode="numeric"
-                        {...(member
-                            ? { value: formatDigits(String(member.member_no)), disabled: true }
-                            : {
-                                  description: t('Leave empty to use the next number: :number', {
-                                      number: formatDigits(String(nextNumber)),
-                                  }),
-                              })}
-                    />
-                    <Select
-                        label={t('Member type')}
-                        description={member ? undefined : t('Decides whether monthly fees apply.')}
-                        required
-                        allowDeselect={false}
-                        data={types.map((type) => ({ value: String(type.id), label: nameOf(type) }))}
-                        value={form.data.member_type_id}
-                        onChange={(type) => form.setData('member_type_id', type ?? '')}
-                        error={form.errors.member_type_id}
-                    />
-                    <DateField {...dateField(form, 'joined_on', 'Joined on')} required maxDate={today()} />
-                </SimpleGrid>
-                <Textarea {...textField(form, 'notes', 'Notes')} autosize minRows={2} />
-            </Section>
+            <TextInput {...textField(form, 'name_bn', 'Name in Bangla')} required size="lg" data-autofocus />
+            <TextInput {...textField(form, 'father_name', "Father's name")} size="lg" />
+            <TextInput {...textField(form, 'mobile', 'Mobile number')} inputMode="tel" size="lg" />
+            <ChoiceTiles
+                label={t('Member type')}
+                items={types.map((type) => ({ value: String(type.id), label: nameOf(type) }))}
+                value={form.data.member_type_id}
+                onChange={(type) => form.setData('member_type_id', type)}
+                error={form.errors.member_type_id}
+            />
+            <Group align="flex-end">
+                {member?.photo && <Avatar src={member.photo} size={64} radius="md" alt={t('Photo')} />}
+                <FileInput
+                    flex={1}
+                    size="lg"
+                    label={t('Photo')}
+                    description={t('PNG, JPG or WebP, up to 5 MB.')}
+                    placeholder={t('Take or choose a photo')}
+                    leftSection={<IconCamera size={24} aria-hidden />}
+                    accept="image/png,image/jpeg,image/webp"
+                    clearable
+                    value={form.data.photo}
+                    onChange={(photo) => form.setData('photo', photo)}
+                    error={form.errors.photo}
+                />
+            </Group>
+            {member?.photo && (
+                <Checkbox
+                    label={t('Remove the photo')}
+                    checked={form.data.remove_photo}
+                    onChange={(event) => form.setData('remove_photo', event.currentTarget.checked)}
+                />
+            )}
+            <MoreDetails opened={member !== null} hasError={Object.keys(form.errors).some((name) => !FIRST.has(name))}>
+                <Section title={t('Person')}>
+                    <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                        <TextInput {...textField(form, 'name_en', 'Name in English')} />
+                        <TextInput {...textField(form, 'mother_name', "Mother's name")} />
+                        <DateField {...dateField(form, 'date_of_birth', 'Date of birth')} clearable maxDate={today()} />
+                        <Select
+                            label={t('Gender')}
+                            clearable
+                            data={Object.entries(genderLabels).map(([value, label]) => ({ value, label: t(label) }))}
+                            value={form.data.gender}
+                            onChange={(gender) => form.setData('gender', gender)}
+                            error={form.errors.gender}
+                        />
+                        <TextInput {...textField(form, 'occupation', 'Occupation')} />
+                        {can('members.sensitive') && (
+                            <TextInput
+                                {...textField(form, 'nid', 'NID number')}
+                                inputMode="numeric"
+                                autoComplete="off"
+                            />
+                        )}
+                    </SimpleGrid>
+                </Section>
+                <Section title={t('Contact')}>
+                    <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                        <TextInput {...textField(form, 'alt_mobile', 'Second mobile number')} inputMode="tel" />
+                        <TextInput {...textField(form, 'email', 'Email')} type="email" />
+                        <TextInput {...textField(form, 'emergency_name', 'Emergency contact')} />
+                        <TextInput
+                            {...textField(form, 'emergency_mobile', 'Mobile of emergency contact')}
+                            inputMode="tel"
+                        />
+                    </SimpleGrid>
+                </Section>
+                <Section title={t('Present address')}>
+                    <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                        <TextInput {...textField(form, 'present_village', 'Village, house or road')} />
+                        <TextInput {...textField(form, 'present_post', 'Post office')} />
+                        <TextInput {...textField(form, 'present_thana', 'Thana or upazila')} />
+                        <TextInput {...textField(form, 'present_district', 'District')} />
+                    </SimpleGrid>
+                </Section>
+                <Section
+                    title={t('Permanent address')}
+                    action={
+                        <Button variant="subtle" size="compact-sm" onClick={copyAddress}>
+                            {t('Same as present')}
+                        </Button>
+                    }
+                >
+                    <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                        <TextInput {...textField(form, 'permanent_village', 'Village, house or road')} />
+                        <TextInput {...textField(form, 'permanent_post', 'Post office')} />
+                        <TextInput {...textField(form, 'permanent_thana', 'Thana or upazila')} />
+                        <TextInput {...textField(form, 'permanent_district', 'District')} />
+                    </SimpleGrid>
+                </Section>
+                <Section title={t('Membership')}>
+                    <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                        <TextInput
+                            {...textField(form, 'member_no', 'Member number')}
+                            inputMode="numeric"
+                            {...(member
+                                ? { value: formatDigits(String(member.member_no)), disabled: true }
+                                : {
+                                      description: t('Leave empty to use the next number: :number', {
+                                          number: formatDigits(String(nextNumber)),
+                                      }),
+                                  })}
+                        />
+                        <DateField {...dateField(form, 'joined_on', 'Joined on')} required maxDate={today()} />
+                    </SimpleGrid>
+                    <Textarea {...textField(form, 'notes', 'Notes')} autosize minRows={2} />
+                </Section>
+            </MoreDetails>
             {form.errors.confirm_duplicate && (
                 <Alert color="orange" title={form.errors.confirm_duplicate}>
                     <Checkbox

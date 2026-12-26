@@ -250,17 +250,17 @@ class Fees
         $rates = $this->rates();
         $start = $this->settings->get(Settings::FEES)['start_month'];
         $next = CarbonImmutable::parse(self::thisMonth())->addMonth()->toDateString();
-        /** @var array<int, array{paisa: int, months: int, first: string, last: string}> $owed */
+        /** @var array<int, array{paisa: int, months: int, first: string, last: string, one: string}> $owed */
         $owed = [];
 
-        foreach (self::owed()->groupBy('member_id')->selectRaw('member_id, sum(unpaid) as unpaid, count(*) as months, min(month) as first, max(month) as last')->get() as $due) {
-            $owed[(int) $due->member_id] = ['paisa' => Money::toPaisa($due->unpaid), 'months' => (int) $due->months, 'first' => $due->first, 'last' => $due->last];
+        foreach (self::owed()->groupBy('member_id')->selectRaw("member_id, sum(unpaid) as unpaid, count(*) as months, min(month) as first, max(month) as last, substring_index(group_concat(unpaid order by month), ',', 1) as one")->get() as $due) {
+            $owed[(int) $due->member_id] = ['paisa' => Money::toPaisa($due->unpaid), 'months' => (int) $due->months, 'first' => $due->first, 'last' => $due->last, 'one' => $due->one];
         }
 
         // Also what is not charged yet, because taking a payment charges it first.
         foreach ($this->missing() as ['member_id' => $id, 'month' => $month, 'rate' => $rate]) {
-            $before = $owed[$id] ?? ['paisa' => 0, 'months' => 0, 'first' => $month, 'last' => $month];
-            $owed[$id] = ['paisa' => $before['paisa'] + Money::toPaisa($rate->amount), 'months' => $before['months'] + 1, 'first' => min($before['first'], $month), 'last' => max($before['last'], $month)];
+            $before = $owed[$id] ?? ['paisa' => 0, 'months' => 0, 'first' => $month, 'last' => $month, 'one' => $rate->amount];
+            $owed[$id] = ['paisa' => $before['paisa'] + Money::toPaisa($rate->amount), 'months' => $before['months'] + 1, 'first' => min($before['first'], $month), 'last' => max($before['last'], $month), 'one' => $month < $before['first'] ? $rate->amount : $before['one']];
         }
 
         return array_values($this->withHistory()->where(fn (Query $query) => $query->where('status', MemberStatus::Active)->orWhereIn('members.id', array_keys($owed)))->orderBy('member_no')->get()
@@ -270,7 +270,9 @@ class Fees
                 'months' => $owed[$member->id]['months'] ?? 0,
                 'first' => $owed[$member->id]['first'] ?? null,
                 'last' => $owed[$member->id]['last'] ?? null,
-                'fee' => $start === null ? null : $this->rateFor($member, max($start, $next), $rates)?->amount,
+                'fee' => $fee = $start === null ? null : $this->rateFor($member, max($start, $next), $rates)?->amount,
+                // What is unpaid of the oldest month, or else what the next one costs.
+                'one' => $owed[$member->id]['one'] ?? $fee,
             ])
             ->filter(fn (array $member): bool => $member['months'] > 0 || $member['fee'] !== null)->all());
     }

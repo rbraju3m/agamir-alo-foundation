@@ -130,7 +130,7 @@ export const moduleLabels: Record<string, Text> = {
     reports: 'Reports',
     finance: 'Income and expenses',
     fees: 'Monthly fees',
-    accounts: 'Accounts',
+    accounts: 'Account',
     beneficiaries: 'People we help',
     finance_setup: 'Categories and funds',
     imports: 'Import members',
@@ -172,7 +172,7 @@ export const eventLabels: Record<string, Text> = {
     transferred: 'Money moved',
     reversal_requested: 'Reversal asked for',
     reversal_refused: 'Reversal refused',
-    reversed: 'Reversed',
+    reversed: 'Cancelled as wrong',
     opening_changed: 'Opening balance changed',
     identifier_seen: 'Account number seen',
     reconciled: 'Compared with a statement',
@@ -256,7 +256,7 @@ export const fieldLabels: Record<string, Text> = {
     payment_method: 'Payment method',
     beneficiary: 'Person who received help',
     party_name: 'From or to',
-    reference_no: 'Reference number',
+    reference_no: 'bKash, cheque or bill number',
     document_no: 'Receipt or voucher',
     provider: 'Bank or service',
     identifier_encrypted: 'Account number',
@@ -344,7 +344,7 @@ export const genderLabels: Record<string, Text> = { male: 'Male', female: 'Femal
 
 export const entryTypeLabels: Record<string, Text> = {
     income: 'Income',
-    expense: 'Expense',
+    expense: 'Money spent',
     transfer_in: 'Transfer in',
     transfer_out: 'Transfer out',
 };
@@ -354,7 +354,7 @@ export const stageLabels: Record<string, Text> = {
     waiting: 'Waiting for approval',
     approved: 'Approved',
     posted: 'Posted',
-    reversed: 'Reversed',
+    reversed: 'Cancelled as wrong',
     cancelled: 'Cancelled',
     reversal_waiting: 'Reversal waiting',
     refused: 'Refused',
@@ -364,7 +364,7 @@ export const dueLabels: Record<string, Text> = {
     paid: 'Paid',
     partial: 'Partly paid',
     unpaid: 'Unpaid',
-    waived: 'Waived',
+    waived: 'Fee waived',
 };
 
 export const accountTypeLabels: Record<string, Text> = { cash: 'Cash', bank: 'Bank account', mobile: 'Mobile banking' };

@@ -6,6 +6,8 @@ import type { ReactNode } from 'react';
 import { t } from '@/lib/i18n';
 import { placeOf } from '@/lib/nav';
 
+import { HelpButton } from './HelpButton';
+
 type Props = { title: string; section?: string; children?: ReactNode };
 
 /** The title of a page, where it belongs, and its main buttons. A page inside another one leads back to it. */
@@ -33,7 +35,7 @@ export function PageHeader({ title, section, children }: Props) {
                     </Tooltip>
                 ) : (
                     place && (
-                        <ThemeIcon size={44} radius="md" variant="light" className="no-print">
+                        <ThemeIcon size={44} radius="md" variant="light" className="no-print" visibleFrom="xs">
                             <place.icon size={24} stroke={1.7} aria-hidden />
                         </ThemeIcon>
                     )
@@ -48,6 +50,7 @@ export function PageHeader({ title, section, children }: Props) {
                         {title}
                     </Title>
                 </div>
+                <HelpButton className="no-print" />
             </Group>
             <Group gap="sm" className="no-print">
                 {children}

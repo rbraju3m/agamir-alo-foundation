@@ -64,7 +64,7 @@ export function TransferForm({ accounts, funds, requestKey, onClose }: Props) {
                     onChange={(id) => form.setData('fund_id', id)}
                     error={form.errors.fund_id}
                 />
-                <TextInput {...textField(form, 'reference_no', 'Reference number')} />
+                <TextInput {...textField(form, 'reference_no', 'bKash, cheque or bill number')} />
             </SimpleGrid>
             <Textarea {...textField(form, 'description', 'Description')} autosize minRows={2} maxLength={500} />
         </FormModal>

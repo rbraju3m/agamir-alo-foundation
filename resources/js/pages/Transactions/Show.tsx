@@ -209,13 +209,13 @@ export default function EntryPage(props: Props) {
                         </Text>
                         {can('reversals.approve') && (
                             <Group mt="sm">
-                                <Button size="xs" variant="outline" color="red" onClick={() => setAsking('refuse')}>
+                                <Button size="sm" variant="outline" color="red" onClick={() => setAsking('refuse')}>
                                     {t('Refuse')}
                                 </Button>
                                 {waiting.is_mine ? (
                                     <Text size="sm">{t('Someone else must approve what you asked for.')}</Text>
                                 ) : (
-                                    <Button size="xs" onClick={() => setStep('reverse')}>
+                                    <Button size="sm" onClick={() => setStep('reverse')}>
                                         {t('Approve reversal')}
                                     </Button>
                                 )}
@@ -238,7 +238,7 @@ export default function EntryPage(props: Props) {
                         <div>
                             <Text c="dimmed">
                                 {labelOf(entryTypeLabels, entry.type)}
-                                {entry.is_reversal && ` · ${t('Reversal')}`}
+                                {entry.is_reversal && ` · ${t('Correction')}`}
                             </Text>
                             <Text fz={34} lh={1.3}>
                                 <Effect entry={entry} />
@@ -304,7 +304,7 @@ export default function EntryPage(props: Props) {
                                           ],
                                       ] as [string, ReactNode][])
                                     : []),
-                                [t('Reference number'), entry.reference_no],
+                                [t('bKash, cheque or bill number'), entry.reference_no],
                                 [t('Description'), entry.description],
                                 ...(entry.approved_by
                                     ? [[t('Approved by'), entry.approved_by] as [string, string]]

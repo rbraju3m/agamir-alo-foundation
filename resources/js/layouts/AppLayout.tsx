@@ -77,7 +77,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <AppShell
             header={{ height: 64 }}
             navbar={{ width: narrow ? 76 : 272, breakpoint: 'md', collapsed: { mobile: !opened } }}
-            footer={{ height: { base: 'calc(3.75rem + env(safe-area-inset-bottom))', md: 0 } }}
+            footer={{ height: { base: 'calc(4.5rem + env(safe-area-inset-bottom))', md: 0 } }}
             padding={{ base: 'md', md: 'xl' }}
             layout="alt"
         >
@@ -235,7 +235,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                                                         label={item.label}
                                                         active={active}
                                                         aria-current={active ? 'page' : undefined}
-                                                        leftSection={<item.icon size={20} stroke={1.7} aria-hidden />}
+                                                        leftSection={<item.icon size={24} stroke={1.7} aria-hidden />}
                                                         aria-label={item.label}
                                                         classNames={{
                                                             root: classes.link,

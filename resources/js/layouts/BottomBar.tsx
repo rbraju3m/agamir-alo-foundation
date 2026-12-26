@@ -19,6 +19,9 @@ const FIRST = [
     '/meetings',
 ];
 
+/** What the work is mostly about stands out. */
+const MAIN = '/fees/collection';
+
 type Props = { items: NavItem[]; current?: string; onMore: () => void; isOpen: boolean };
 
 /** The menu of a phone, under the thumb: four pages, and the whole menu behind "More". */
@@ -36,15 +39,21 @@ export function BottomBar({ items, current, onMore, isOpen }: Props) {
                     data-active={item.href === current || undefined}
                     aria-current={item.href === current ? 'page' : undefined}
                 >
-                    <item.icon size={22} stroke={1.7} aria-hidden />
-                    <Text fz={11} fw="inherit" truncate maw="100%">
+                    <span className={item.href === MAIN ? classes.main : undefined}>
+                        <item.icon size={26} stroke={1.7} aria-hidden />
+                    </span>
+                    <Text fz={14} fw="inherit" lh={1.3} truncate maw="100%">
                         {item.short ?? item.label}
                     </Text>
                 </UnstyledButton>
             ))}
             <UnstyledButton className={classes.item} aria-expanded={isOpen} onClick={onMore}>
-                <IconMenu2 size={22} stroke={1.7} aria-hidden />
-                <Text fz={11}>{t('More')}</Text>
+                <span>
+                    <IconMenu2 size={26} stroke={1.7} aria-hidden />
+                </span>
+                <Text fz={14} lh={1.3}>
+                    {t('More')}
+                </Text>
             </UnstyledButton>
         </AppShell.Footer>
     );

@@ -16,7 +16,7 @@
     right: calc(100% + 0.5rem);
     transform: translateY(-50%);
     white-space: nowrap;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--mantine-color-dimmed);
 }
 
@@ -52,19 +52,20 @@
 .names {
     display: flex;
     margin: 6px 0 0 3.4rem;
+    container-type: inline-size;
 }
 
 .name {
     flex: 1 1 0;
     min-width: 0;
     text-align: center;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--mantine-color-dimmed);
     white-space: nowrap;
 }
 
-/* Twelve names do not fit on a phone, so every second one is left out. */
-@media (max-width: 48em) {
+/* Twelve names do not fit in a narrow chart, so every second one is left out. */
+@container (max-width: 40rem) {
     .names[data-many] .name:nth-child(odd) {
         visibility: hidden;
     }

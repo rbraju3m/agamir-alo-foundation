@@ -17,6 +17,12 @@ type Props = {
     extra?: ReactNode;
     /** Keeps the button from being pressed, such as before a file is chosen. */
     disabled?: boolean;
+    /** Goes back one step. It takes the place of "Cancel", and the cross still closes the window. */
+    onBack?: () => void;
+    /** Why it cannot go on. It stands with the buttons, so that it is seen however long the form is. */
+    notice?: ReactNode;
+    /** Large buttons that share the whole width. */
+    large?: boolean;
     children: ReactNode;
 };
 
@@ -28,7 +34,20 @@ const PICKED = '[role="option"], [class*="-day"], [class*="ListControl"], input[
  * It asks before closing once something was changed.
  */
 export function FormModal(props: Props) {
-    const { title, onClose, onSubmit, busy, button = t('Save'), size = 'lg', extra, disabled, children } = props;
+    const {
+        title,
+        onClose,
+        onSubmit,
+        busy,
+        button = t('Save'),
+        size = 'lg',
+        extra,
+        disabled,
+        onBack,
+        notice,
+        large,
+        children,
+    } = props;
     const isPhone = useMediaQuery('(max-width: 36em)');
     const changed = useRef(false);
     const [leaving, setLeaving] = useState(false);
@@ -38,7 +57,14 @@ export function FormModal(props: Props) {
     const close = () => (changed.current ? setLeaving(true) : onClose());
 
     return (
-        <Modal opened onClose={close} title={title} size={size} fullScreen={isPhone}>
+        <Modal
+            opened
+            onClose={close}
+            title={title}
+            size={size}
+            fullScreen={isPhone}
+            styles={{ title: { lineHeight: 1.5 } }}
+        >
             <form
                 onInput={note}
                 onClick={(event: SyntheticEvent) => {
@@ -55,15 +81,31 @@ export function FormModal(props: Props) {
             >
                 <Stack>
                     {children}
-                    <Group justify="flex-end" className={classes.buttons}>
-                        <Button variant="default" onClick={close}>
-                            {t('Cancel')}
-                        </Button>
-                        {extra}
-                        <Button type="submit" loading={busy} disabled={disabled}>
-                            {button}
-                        </Button>
-                    </Group>
+                    <div className={classes.buttons}>
+                        {notice}
+                        <Group justify="flex-end" wrap={large ? 'nowrap' : undefined} align="stretch">
+                            <Button
+                                variant="default"
+                                size={large ? 'lg' : undefined}
+                                px={large ? 'md' : undefined}
+                                style={large ? { flex: 'none' } : undefined}
+                                onClick={onBack ?? close}
+                            >
+                                {onBack ? t('Previous step') : t('Cancel')}
+                            </Button>
+                            {extra}
+                            <Button
+                                type="submit"
+                                size={large ? 'lg' : undefined}
+                                px={large ? 'md' : undefined}
+                                className={large ? classes.main : undefined}
+                                loading={busy}
+                                disabled={disabled}
+                            >
+                                {button}
+                            </Button>
+                        </Group>
+                    </div>
                 </Stack>
             </form>
             <Modal

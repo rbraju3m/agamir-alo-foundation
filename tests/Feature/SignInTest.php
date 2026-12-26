@@ -2,6 +2,7 @@
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\Settings;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -9,6 +10,17 @@ use Illuminate\Support\Facades\Password;
 test('guests are sent to the sign-in page', function () {
     $this->get('/dashboard')->assertRedirect('/login');
     $this->get('/login')->assertOk()->assertInertia(fn ($page) => $page->component('Auth/Login'));
+});
+
+test('people who cannot sign in see whom to call, and no other detail of the foundation', function () {
+    foreach (['/login' => 'Auth/Login', '/forgot-password' => 'Auth/ForgotPassword'] as $url => $name) {
+        app(Settings::class)->put(Settings::ORGANIZATION, ['mobile' => null, 'email' => 'office@example.org', 'registration_no' => 'S-12345', 'address_bn' => 'ঢাকা']);
+        $this->get($url)->assertInertia(fn ($page) => $page->component($name)->where('phone', null));
+
+        app(Settings::class)->put(Settings::ORGANIZATION, ['mobile' => '01712345678']);
+        $this->get($url)->assertInertia(fn ($page) => $page->where('phone', '01712345678'))
+            ->assertDontSee('office@example.org')->assertDontSee('S-12345')->assertDontSee('ঢাকা');
+    }
 });
 
 test('a user signs in with an email address or a mobile number', function (string $typed) {

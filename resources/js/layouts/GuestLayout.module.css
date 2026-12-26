@@ -1,51 +1,59 @@
 .page {
     display: grid;
+    grid-template-rows: auto 1fr;
     min-height: 100dvh;
 
     @media (min-width: $mantine-breakpoint-md) {
-        grid-template-columns: 5fr 6fr;
+        grid-template: 1fr / 5fr 6fr;
     }
 }
 
+/* A band above the form on a phone, and beside it on a wide screen. */
 .side {
-    display: none;
-    position: relative;
-    overflow: hidden;
-    padding: 3rem;
-    color: var(--mantine-color-white);
-    background: linear-gradient(180deg, #0d472a 0%, #17603a 62%, #2f8a53 100%);
+    height: 14.5rem;
+    padding: 1.25rem;
 
     @media (min-width: $mantine-breakpoint-md) {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
+        height: auto;
+        padding: 3rem;
     }
 }
 
-.sun {
-    position: absolute;
-    left: 50%;
-    bottom: -13rem;
-    width: 26rem;
-    height: 26rem;
-    border-radius: 50%;
-    transform: translateX(-50%);
-    background: #fbbf24;
-    box-shadow:
-        0 0 0 3.5rem rgb(251 191 36 / 22%),
-        0 0 0 8rem rgb(251 191 36 / 12%),
-        0 0 0 13.5rem rgb(251 191 36 / 6%);
+.words {
+    display: none;
+
+    @media (min-width: $mantine-breakpoint-md) {
+        display: block;
+        max-width: 27rem;
+        margin-top: 14vh;
+        font-size: 1.75rem;
+        font-weight: 600;
+        line-height: 1.6;
+    }
 }
 
 .form {
     display: flex;
     flex-direction: column;
-    padding: 1.5rem;
+    padding: 1rem 1.25rem 1.5rem;
     background: var(--mantine-color-body);
 }
 
+/* It can be used from the first moment. */
 .inner {
     width: 100%;
-    max-width: 24rem;
+    max-width: 25rem;
     margin: auto;
+    animation: appear 900ms ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
 }

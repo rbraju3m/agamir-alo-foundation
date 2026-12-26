@@ -1,0 +1,65 @@
+import { Link } from '@inertiajs/react';
+import { Button, Modal, Stack, Text, ThemeIcon } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
+import { IconCheck, IconReceipt } from '@tabler/icons-react';
+import { useEffect } from 'react';
+
+import { t } from '@/lib/i18n';
+
+import { SAVED } from './FlashMessages';
+
+type Props = {
+    /** What happened, in a few words. */
+    title: string;
+    amount: string;
+    /** From or to whom, and what for. */
+    text?: string;
+    link?: { label: string; href: string } | null;
+    again?: { label: string; onClick: () => void };
+    onClose: () => void;
+};
+
+/** Says that money was saved, so large that nobody has to wonder and write it twice. */
+export function DoneWindow({ title, amount, text, link, again, onClose }: Props) {
+    // The small message says the same.
+    useEffect(() => {
+        notifications.hide(SAVED);
+    }, []);
+
+    return (
+        <Modal opened onClose={onClose} size="sm" aria-label={title}>
+            <Stack align="center" gap="xs" ta="center" pb="xs" role="status">
+                <ThemeIcon size={88} radius={44} color="green" aria-hidden>
+                    <IconCheck size={60} stroke={2.4} />
+                </ThemeIcon>
+                <Text fz="xl" fw={700} mt="xs">
+                    {title}
+                </Text>
+                <Text fz={34} fw={700} lh={1.3}>
+                    {amount}
+                </Text>
+                {text && <Text>{text}</Text>}
+            </Stack>
+            <Stack gap="sm" mt="md">
+                {link && (
+                    <Button
+                        component={Link}
+                        href={link.href}
+                        size="lg"
+                        leftSection={<IconReceipt size={24} aria-hidden />}
+                    >
+                        {link.label}
+                    </Button>
+                )}
+                {again && (
+                    <Button size="lg" variant="light" onClick={again.onClick}>
+                        {again.label}
+                    </Button>
+                )}
+                <Button size="lg" variant="default" onClick={onClose}>
+                    {t('Close')}
+                </Button>
+            </Stack>
+        </Modal>
+    );
+}

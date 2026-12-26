@@ -54,10 +54,10 @@ export function MaintenanceBanner() {
                         {maintenance.until && ` ${t('Expected back: :time', { time: untilText(maintenance.until) })}`}
                     </Text>
                     <Group gap="xs">
-                        <Button size="xs" variant="default" onClick={() => setOpen('change')}>
+                        <Button size="sm" variant="default" onClick={() => setOpen('change')}>
                             {t('Change')}
                         </Button>
-                        <Button size="xs" color="red" onClick={() => setOpen('stop')}>
+                        <Button size="sm" color="red" onClick={() => setOpen('stop')}>
                             {t('Turn off')}
                         </Button>
                     </Group>

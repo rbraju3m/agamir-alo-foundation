@@ -52,7 +52,7 @@ export default function Fees({ members, filters, totals, is_set_up, missing }: P
 
     return (
         <>
-            <PageHeader title={t('Monthly fees')} section={t('Accounts and finance')}>
+            <PageHeader title={t('Who owes fees')} section={t('Accounts and finance')}>
                 {can('fees.collect') && (
                     <Button component={Link} href="/fees/collection" leftSection={<IconCash size={18} aria-hidden />}>
                         {t('Take fees')}

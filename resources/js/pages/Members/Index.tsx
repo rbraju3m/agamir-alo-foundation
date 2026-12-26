@@ -17,7 +17,7 @@ import {
 } from '@mantine/core';
 import { useDebouncedCallback, useLocalStorage } from '@mantine/hooks';
 import {
-    IconCalendarDollar,
+    IconCalendarExclamation,
     IconCheck,
     IconDots,
     IconDownload,
@@ -266,7 +266,7 @@ function MemberMenu({ member, onDecide }: { member: Row; onDecide: (deciding: De
                     <Menu.Item
                         component={Link}
                         href={`/fees/members/${member.id}`}
-                        leftSection={<IconCalendarDollar size={18} />}
+                        leftSection={<IconCalendarExclamation size={18} />}
                     >
                         {t('Monthly fees')}
                     </Menu.Item>

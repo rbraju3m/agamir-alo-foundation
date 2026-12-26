@@ -5,6 +5,9 @@ import { useEffect } from 'react';
 
 import { t } from '@/lib/i18n';
 
+/** The message that something was saved, which DoneWindow replaces. */
+export const SAVED = 'saved';
+
 /** Shows the message a redirect came with. */
 export function FlashMessages() {
     const { flash } = usePage().props;
@@ -12,7 +15,10 @@ export function FlashMessages() {
     useEffect(() => {
         if (flash.success) {
             const { link } = flash;
+            // One with the same id would keep the new one from showing.
+            notifications.hide(SAVED);
             notifications.show({
+                id: SAVED,
                 color: 'green',
                 message: (
                     <>
@@ -29,7 +35,8 @@ export function FlashMessages() {
         }
 
         if (flash.error) {
-            notifications.show({ message: flash.error, color: 'red', autoClose: 8000 });
+            // It stays until it is closed: not everyone reads quickly.
+            notifications.show({ message: flash.error, color: 'red', autoClose: false });
         }
     }, [flash]);
 

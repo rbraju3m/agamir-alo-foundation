@@ -172,7 +172,7 @@ function AttendanceForm({ meeting, people, onClose }: { meeting: Meeting; people
                 <Text size="sm" c="dimmed">
                     {t('Mark everyone. It can be corrected later.')}
                 </Text>
-                <Button variant="light" size="xs" onClick={() => mark('present')}>
+                <Button variant="light" size="sm" onClick={() => mark('present')}>
                     {t('Everyone was present')}
                 </Button>
             </Group>

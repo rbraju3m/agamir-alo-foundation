@@ -13,6 +13,21 @@ import {
 
 import { DIM, type Appearance } from './lib/appearance';
 
+const FIELDS = [
+    'TextInput',
+    'PasswordInput',
+    'NumberInput',
+    'Textarea',
+    'Select',
+    'MultiSelect',
+    'FileInput',
+    'DateInput',
+    'MonthPickerInput',
+    'TimeInput',
+    'Checkbox',
+    'Switch',
+];
+
 /** Deep green with the gold of first light, after the foundation's name. */
 const base = createTheme({
     colors: {
@@ -42,9 +57,12 @@ const base = createTheme({
         ],
     },
     defaultRadius: 'md',
+    // Larger than usual: many of the people who work here read slowly or on a small phone.
+    fontSizes: { xs: '0.875rem', sm: '0.9375rem', md: '1.0625rem', lg: '1.1875rem', xl: '1.375rem' },
     fontFamily: "Bangla, 'Noto Sans Bengali Variable', 'Noto Sans', system-ui, sans-serif",
     headings: { fontWeight: '650' },
     components: {
+        ...Object.fromEntries(FIELDS.map((name) => [name, { defaultProps: { size: 'md' } }])),
         // The hint comes below the box, so boxes beside each other stay level.
         InputWrapper: InputWrapper.extend({
             defaultProps: { inputWrapperOrder: ['label', 'input', 'description', 'error'] },
@@ -62,8 +80,8 @@ const base = createTheme({
             styles: { title: { fontWeight: 650, fontSize: '1.15rem' } },
         }),
         Badge: Badge.extend({ defaultProps: { variant: 'light', tt: 'none', fw: 600, miw: 'max-content' } }),
-        Button: Button.extend({ defaultProps: { fw: 600 } }),
-        Table: Table.extend({ defaultProps: { verticalSpacing: 'sm', horizontalSpacing: 'md' } }),
+        Button: Button.extend({ defaultProps: { fw: 600, size: 'md' } }),
+        Table: Table.extend({ defaultProps: { verticalSpacing: 'sm', horizontalSpacing: 'md', fz: 16 } }),
     },
 });
 

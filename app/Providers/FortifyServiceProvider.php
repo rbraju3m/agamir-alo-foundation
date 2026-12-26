@@ -6,6 +6,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
 use App\Services\Maintenance;
 use App\Services\Owner;
+use App\Services\Settings;
 use App\Support\Digits;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -27,12 +28,12 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(function (): Response {
             Owner::ensure();
 
-            return Inertia::render('Auth/Login', ['status' => session('status')]);
+            return Inertia::render('Auth/Login', ['status' => session('status'), 'phone' => self::phone()]);
         });
         Fortify::requestPasswordResetLinkView(function (): Response {
             Owner::ensure();
 
-            return Inertia::render('Auth/ForgotPassword', ['status' => session('status')]);
+            return Inertia::render('Auth/ForgotPassword', ['status' => session('status'), 'phone' => self::phone()]);
         });
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('Auth/ResetPassword', [
             'email' => $request->string('email')->toString(),
@@ -62,6 +63,12 @@ class FortifyServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by(self::typedLogin($request).'|'.$request->ip()),
             Limit::perMinute(30)->by($request->ip()),
         ]);
+    }
+
+    /** Whom to call for help. It is the only detail of the foundation that these pages get. */
+    private static function phone(): ?string
+    {
+        return app(Settings::class)->get(Settings::ORGANIZATION)['mobile'];
     }
 
     /** An email address in small letters, or a mobile number as it is saved. */

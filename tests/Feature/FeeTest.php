@@ -61,6 +61,17 @@ function reverseEntry(Transaction $entry): void
     app(Transactions::class)->approveReversal(ReversalRequest::query()->latest('id')->firstOrFail(), User::factory()->create());
 }
 
+test('the collection page knows what the oldest unpaid month costs', function () {
+    feesFrom();
+    [$owing, $clear] = [payer(), payer()];
+    $one = fn (Member $member) => collect(app(Fees::class)->payers())->firstWhere('id', $member->id)['one'];
+
+    // Not charged yet, partly paid, and nothing left but the coming month.
+    expect($one($owing))->toBe('300.00');
+    $this->post('/fees/collection', feeForm([$owing->id => '400', $clear->id => '900']))->assertSessionHasNoErrors();
+    expect($one($owing))->toBe('200.00')->and($one($clear))->toBe('300.00');
+});
+
 test('months are charged once, from the first month or the month after joining', function () {
     feesFrom();
     $old = payer();

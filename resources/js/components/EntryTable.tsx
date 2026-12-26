@@ -56,7 +56,7 @@ export function EntryTable({ entries, hide = [], withBalance = false }: Props) {
                                     <Anchor component={Link} href={`/transactions/${entry.id}`} fw={600} c="inherit">
                                         {entry.category ? nameOf(entry.category) : labelOf(entryTypeLabels, entry.type)}
                                     </Anchor>
-                                    {entry.is_reversal && <Badge color="gray">{t('Reversal')}</Badge>}
+                                    {entry.is_reversal && <Badge color="gray">{t('Correction')}</Badge>}
                                 </Group>
                                 <Text size="sm" c="dimmed">
                                     {formatDigits(entry.document ?? entry.code)}

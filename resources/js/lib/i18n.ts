@@ -77,6 +77,10 @@ export const formatPeriod = (from: string, to: string | null, open?: string) =>
 /** Today in Bangladesh, as 2026-12-25. */
 export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Dhaka' }).format(new Date());
 
+/** The day before today in Bangladesh, which has no summer time. */
+export const yesterday = () =>
+    new Date(new Date(`${today()}T00:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
+
 /** Mobile numbers and the like: the digits only, without grouping. */
 export const formatDigits = (value: string) =>
     locale === 'bn' ? value.replace(/\d/g, (digit) => '০১২৩৪৫৬৭৮৯'[Number(digit)] ?? digit) : value;

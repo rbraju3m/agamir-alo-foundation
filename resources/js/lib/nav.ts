@@ -3,7 +3,7 @@ import {
     IconAward,
     IconBuildingBank,
     IconBuildingCommunity,
-    IconCalendarDollar,
+    IconCalendarExclamation,
     IconCalendarEvent,
     IconCash,
     IconCategory,
@@ -17,8 +17,8 @@ import {
     IconTrendingDown,
     IconCalendarPlus,
     IconHeartPlus,
-    IconLayoutDashboard,
-    IconReceipt2,
+    IconHome,
+    IconReceipt,
     IconReport,
     IconReportAnalytics,
     IconReportMoney,
@@ -37,32 +37,28 @@ import { t } from './i18n';
 
 export type NavItem = { label: string; href: string; icon: Icon; ability?: Ability; short?: string };
 
-/** The sidebar. An item shows only to those with its ability. What is not needed every day folds away. */
+/** The sidebar. An item shows only to those with its ability. Daily work comes first, and the rest folds away. */
 export const navigation: { title: string | null; folds?: boolean; items: NavItem[] }[] = [
-    { title: null, items: [{ label: t('Dashboard'), href: '/dashboard', icon: IconLayoutDashboard }] },
     {
-        title: t('Organization'),
+        title: null,
         items: [
-            { label: t('Members'), href: '/members', icon: IconUsers, ability: 'members.view' },
-            { label: t('Committees'), href: '/committees', icon: IconSitemap, ability: 'committees.view' },
-            { label: t('Advisory council'), href: '/advisors', icon: IconAward, ability: 'advisors.view' },
-            { label: t('Teams'), href: '/teams', icon: IconUsersGroup, ability: 'teams.view' },
-            { label: t('Meetings'), href: '/meetings', icon: IconCalendarEvent, ability: 'meetings.view' },
-            { label: t('Activities'), href: '/activities', icon: IconHeart, ability: 'activities.view' },
-        ],
-    },
-    {
-        title: t('Accounts and finance'),
-        items: [
+            { label: t('Dashboard'), href: '/dashboard', icon: IconHome },
+            { label: t('Take fees'), href: '/fees/collection', icon: IconCash, ability: 'fees.collect' },
             {
                 label: t('Income and expenses'),
                 short: t('Money'),
                 href: '/transactions',
-                icon: IconReceipt2,
+                icon: IconReceipt,
                 ability: 'transactions.view',
             },
-            { label: t('Monthly fees'), href: '/fees', icon: IconCalendarDollar, ability: 'fees.view' },
-            { label: t('Take fees'), href: '/fees/collection', icon: IconCash, ability: 'fees.collect' },
+            { label: t('Members'), href: '/members', icon: IconUsers, ability: 'members.view' },
+            { label: t('Who owes fees'), href: '/fees', icon: IconCalendarExclamation, ability: 'fees.view' },
+        ],
+    },
+    {
+        title: t('Accounts and finance'),
+        folds: true,
+        items: [
             { label: t('Accounts'), href: '/accounts', icon: IconBuildingBank, ability: 'accounts.view' },
             {
                 label: t('People we help'),
@@ -70,6 +66,17 @@ export const navigation: { title: string | null; folds?: boolean; items: NavItem
                 icon: IconHeartHandshake,
                 ability: 'beneficiaries.view',
             },
+        ],
+    },
+    {
+        title: t('Organization'),
+        folds: true,
+        items: [
+            { label: t('Committees'), href: '/committees', icon: IconSitemap, ability: 'committees.view' },
+            { label: t('Advisory council'), href: '/advisors', icon: IconAward, ability: 'advisors.view' },
+            { label: t('Teams'), href: '/teams', icon: IconUsersGroup, ability: 'teams.view' },
+            { label: t('Meetings'), href: '/meetings', icon: IconCalendarEvent, ability: 'meetings.view' },
+            { label: t('Activities'), href: '/activities', icon: IconHeart, ability: 'activities.view' },
         ],
     },
     {
@@ -142,36 +149,41 @@ export const placeOf = (path: string): NavItem | undefined =>
         .sort((a, b) => b.href.length - a.href.length)[0];
 
 /** What people do most. Each opens the form at once (see useAsked). */
-export const actions: { label: string; href: string; icon: Icon; abilities: Ability[] }[] = [
-    { label: t('Take fees'), href: '/fees/collection', icon: IconCash, abilities: ['fees.collect'] },
+export const actions: { label: string; href: string; icon: Icon; color: string; abilities: Ability[] }[] = [
+    { label: t('Take fees'), href: '/fees/collection', icon: IconCash, color: 'green', abilities: ['fees.collect'] },
     {
         label: t('Add income'),
         href: '/transactions?add=income',
         icon: IconTrendingUp,
+        color: 'blue',
         abilities: ['transactions.view', 'income.create'],
     },
     {
         label: t('Add expense'),
         href: '/transactions?add=expense',
         icon: IconTrendingDown,
+        color: 'orange',
         abilities: ['transactions.view', 'expenses.create'],
     },
     {
         label: t('Add member'),
         href: '/members?add=1',
         icon: IconUserPlus,
+        color: 'grape',
         abilities: ['members.view', 'members.create'],
     },
     {
         label: t('Add activity'),
         href: '/activities?add=1',
         icon: IconHeartPlus,
+        color: 'pink',
         abilities: ['activities.view', 'activities.manage'],
     },
     {
         label: t('Add meeting'),
         href: '/meetings?add=1',
         icon: IconCalendarPlus,
+        color: 'indigo',
         abilities: ['meetings.view', 'meetings.manage'],
     },
 ];
