@@ -31,6 +31,7 @@ Node comes from nvm: run `. ~/.nvm/nvm.sh` first if `npm` is missing. The produc
 | Check the ledger | `php artisan ledger:check` |
 | Charge missing monthly fees | `php artisan fees:create-dues` (also scheduled nightly in `routes/console.php`) |
 | After adding permissions | `php artisan db:seed` (safe to repeat) |
+| Take the pictures of the user guide again | `npm run build`, then `PLAYWRIGHT=/path/to/playwright-core/index.mjs node scripts/guide-pictures.mjs` (names of pictures after it take only those). Playwright is not a package of this project |
 
 Tests use the MySQL database `agamir_alo_test`, never SQLite, because the money rules depend on MySQL locking. It is emptied by the tests.
 
@@ -54,6 +55,7 @@ Tests use the MySQL database `agamir_alo_test`, never SQLite, because the money 
 - **Users from members:** `Members/LoginCard.tsx` opens the same `UserForm` as the Users page. Users get roles, never direct permissions. Send users and roles to a page with `Access::describe()` and `roleChoices()`.
 - **Forms** open in `FormModal`, which blurs the page and asks before unsaved work is lost; there are no pages for adding or editing. Controllers answer with `back()`, and `flash.link` leads to the new record. Keep the submit button inside the `<form>`. Mantine's `Affix` and `Portal` draw it elsewhere, and then it does nothing.
 - **Easy screens:** most users read little. Ask one thing at a time with `StepForm` (which opens the step an error belongs to), offer choices as `ChoiceTiles`, put what is optional in `MoreDetails`, and show `DoneWindow` after money is saved. Steps of the help button are in `lib/help.ts`, pictures of choices in `lib/pictures.ts`. Do not make text smaller than the theme's `xs` or a button lower than 48 pixels on a phone.
+- **User guide:** `pages/Guide/content.ts` holds the topics in both languages, not `lang/bn.json`, which every page loads. Write the name of a button as `{Take fees}`, a key of `bn.json`. When a screen changes, correct its steps and take its pictures again; the marks are in `scripts/guide-pictures.mjs` in the order of the steps. That script fills the test database with `GuideSeeder`, which refuses any other, and hides the owner's name and email. A new page in the menu needs a topic, and its address in `guide` of `lib/help.ts`.
 - **Sign-in page:** `Dawn.tsx` draws the sunrise with SVG and CSS. The guest pages get the foundation's phone number from `FortifyServiceProvider`, and no other setting.
 - **Lists** go in `PhoneTable`, which turns rows into cards on a phone, with the title of each column beside its value. Check new pages at 390 and 320 pixels.
 - **Parts that are off:** `app/Services/Parts.php` lists the abilities of activities and meetings. A `Gate::before` in `AppServiceProvider::register()` refuses them to everyone while the part is off (the default), Super Admins included, so always ask `can()`. `tests/Pest.php` switches the parts on for the tests.

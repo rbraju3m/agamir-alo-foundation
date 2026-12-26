@@ -118,7 +118,8 @@ Rates, exemptions, monthly dues, a collection page and fee history.
 - **Who uses it** (decided on 26 December 2026): the people who do the work, most of whom are not used to computers and have little education. There is one easy look for everyone, no simple mode to switch on, and no page for ordinary members.
 - **Easy screens:** large letters and buttons, pictures beside the words, and everyday Bangla. Receipts, vouchers and finance reports keep the formal words, because donors and auditors read them.
 - **Forms** open in a pop-up over a blurred page, and ask before unsaved work is lost. Taking a fee, income and expenses go one question at a time, and the last step repeats everything before it is saved. Then a window shows the amount and leads to the receipt. The account and method used last are chosen again in the same browser, and always shown before saving.
-- **Help:** the daily pages have a button with three or four short steps.
+- **Help:** the daily pages have a button with three or four short steps, which leads to the same work in the user guide. Other pages in the menu lead to the guide at once.
+- **User guide** (added on 26 December 2026): "ব্যবহার শিখুন" in the menu, for everyone who signs in. It has a search, one topic at a time, and pictures of the real screens with numbers that match the steps, in Bangla and English. People see only the topics about their own work. The names, numbers and money in the pictures are made up.
 - **Sign-in page:** the sun rises behind the hills, and stands still for people who chose less motion. The mobile number from Foundation details is shown there, to call for help.
 - **Maintenance mode:** a Super Admin closes the system to everyone else, with a message and an expected time.
 - **Colours and full screen:** six main colours and five backgrounds, kept per browser.

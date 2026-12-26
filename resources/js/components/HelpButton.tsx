@@ -1,29 +1,37 @@
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Button, Group, Modal, Stack, Text, ThemeIcon } from '@mantine/core';
 import { IconHelpCircle } from '@tabler/icons-react';
 import { useState } from 'react';
 
-import { help } from '@/lib/help';
+import { guide, help } from '@/lib/help';
 import { formatNumber, t } from '@/lib/i18n';
 
-/** Shows how the work of this page is done. Pages that are not for every day have no help. */
+/** Shows how the work of this page is done. Pages that are not for every day lead to the user guide at once. */
 export function HelpButton({ className }: { className?: string }) {
     const [opened, setOpened] = useState(false);
-    const steps = help[usePage().url.split('?')[0] ?? ''];
+    const path = usePage().url.split('?')[0] ?? '';
+    const steps = help[path];
+    const topic = guide[path] && `/guide/${guide[path]}`;
+    const look = {
+        variant: 'default',
+        className,
+        style: { flex: 'none' },
+        leftSection: <IconHelpCircle size={22} aria-hidden />,
+    };
 
     if (!steps) {
-        return null;
+        return (
+            topic && (
+                <Button component={Link} href={topic} {...look}>
+                    {t('Help')}
+                </Button>
+            )
+        );
     }
 
     return (
         <>
-            <Button
-                variant="default"
-                className={className}
-                style={{ flex: 'none' }}
-                leftSection={<IconHelpCircle size={22} aria-hidden />}
-                onClick={() => setOpened(true)}
-            >
+            <Button {...look} onClick={() => setOpened(true)}>
                 {t('Help')}
             </Button>
             <Modal opened={opened} onClose={() => setOpened(false)} title={t('How it is done')}>
@@ -45,6 +53,11 @@ export function HelpButton({ className }: { className?: string }) {
                 <Button size="lg" fullWidth mt="xl" onClick={() => setOpened(false)}>
                     {t('I understand')}
                 </Button>
+                {topic && (
+                    <Button component={Link} href={topic} size="lg" variant="light" fullWidth mt="sm">
+                        {t('See it with pictures')}
+                    </Button>
+                )}
             </Modal>
         </>
     );

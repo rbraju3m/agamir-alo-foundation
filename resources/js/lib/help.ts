@@ -21,6 +21,31 @@ import {
 
 import { t } from './i18n';
 
+/** The topic of the user guide (pages/Guide/content.ts) about a page, by its address. */
+export const guide: Record<string, string> = {
+    '/dashboard': 'home',
+    '/account': 'account',
+    '/fees/collection': 'take-fee',
+    '/fees': 'who-owes',
+    '/transactions': 'entries',
+    '/members': 'members',
+    '/accounts': 'accounts',
+    '/beneficiaries': 'people-we-help',
+    '/committees': 'committees',
+    '/advisors': 'advisors',
+    '/teams': 'teams',
+    '/meetings': 'meetings',
+    '/activities': 'activities',
+    '/users': 'users',
+    '/roles': 'roles',
+    '/imports/members': 'import',
+    '/audit-log': 'log',
+    '/setup/fees': 'setup',
+    '/setup/finance': 'setup',
+    '/setup/organization': 'setup',
+    '/settings': 'foundation',
+};
+
 /** How to do the daily work, in a few steps with a picture each. By the address of the page. */
 export const help: Record<string, [icon: Icon, text: string][]> = {
     '/dashboard': [

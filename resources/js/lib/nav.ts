@@ -1,6 +1,7 @@
 import {
     IconAdjustments,
     IconAward,
+    IconBook2,
     IconBuildingBank,
     IconBuildingCommunity,
     IconCalendarExclamation,
@@ -139,6 +140,7 @@ export const navigation: { title: string | null; folds?: boolean; items: NavItem
             },
         ],
     },
+    { title: null, items: [{ label: t('User guide'), href: '/guide', icon: IconBook2 }] },
 ];
 
 /** The page of the menu that an address belongs to: the longest one that fits, as one page can lie under another. */

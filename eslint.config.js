@@ -14,4 +14,6 @@ export default tseslint.config(
         rules: reactHooks.configs.recommended.rules,
     },
     { files: ['*.js'], languageOptions: { globals: globals.node } },
+    // Part of this script runs inside the pages that it takes pictures of.
+    { files: ['scripts/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
 );

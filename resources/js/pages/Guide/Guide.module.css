@@ -1,0 +1,48 @@
+/* The picture beside its steps, and above them on a phone. */
+.part {
+    display: flex;
+    gap: var(--mantine-spacing-xl);
+    align-items: flex-start;
+
+    @media (max-width: $mantine-breakpoint-sm) {
+        flex-direction: column;
+        gap: var(--mantine-spacing-lg);
+    }
+}
+
+.picture,
+.wide {
+    height: auto;
+    border: 1px solid var(--mantine-color-default-border);
+}
+
+.picture {
+    width: 100%;
+    max-width: 320px;
+    flex: none;
+
+    @media (max-width: $mantine-breakpoint-sm) {
+        max-width: 390px;
+        margin-inline: auto;
+    }
+}
+
+.wide {
+    width: 100%;
+}
+
+.steps {
+    list-style: none;
+}
+
+.button {
+    white-space: normal;
+    color: var(--mantine-primary-color-light-color);
+}
+
+.neighbour {
+    padding: var(--mantine-spacing-md);
+    border: 1px solid var(--mantine-color-default-border);
+    border-radius: var(--mantine-radius-lg);
+    background: var(--mantine-color-body);
+}
