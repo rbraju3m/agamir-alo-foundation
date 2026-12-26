@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { Alert, Box, Button, Group, Text, Title } from '@mantine/core';
 import { IconPhoneCall } from '@tabler/icons-react';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 import { AppearanceButton } from '@/components/AppearancePicker';
 import { Brand } from '@/components/Brand';
@@ -29,8 +29,18 @@ export function GuestLayout({ title, text, status, phone, children }: Props) {
             <Head title={title} />
             <FlashMessages />
             <Dawn className={classes.side}>
-                <Brand size={96} color="white" />
-                <Text className={classes.words}>{t('Not for ourselves, but for the good of humanity.')}</Text>
+                <div className={classes.brand}>
+                    <Brand size={96} color="white" />
+                </div>
+                <Text className={classes.words}>
+                    {t('Not for ourselves, but for the good of humanity.')
+                        .split(' ')
+                        .map((word, index) => (
+                            <Fragment key={index}>
+                                <span style={{ animationDelay: `${1.6 + index * 0.16}s` }}>{word}</span>{' '}
+                            </Fragment>
+                        ))}
+                </Text>
             </Dawn>
             <main className={classes.form}>
                 <Group justify="flex-end" gap="xs">
