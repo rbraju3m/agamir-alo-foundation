@@ -16,12 +16,14 @@ type Props = {
     /** From or to whom, and what for. */
     text?: string;
     link?: { label: string; href: string } | null;
+    /** When two receipts were made at once. */
+    second?: { label: string; href: string };
     again?: { label: string; onClick: () => void };
     onClose: () => void;
 };
 
 /** Says that money was saved, so large that nobody has to wonder and write it twice. */
-export function DoneWindow({ title, amount, text, link, again, onClose }: Props) {
+export function DoneWindow({ title, amount, text, link, second, again, onClose }: Props) {
     // The small message says the same.
     useEffect(() => {
         notifications.hide(SAVED);
@@ -44,15 +46,19 @@ export function DoneWindow({ title, amount, text, link, again, onClose }: Props)
                 {text && <Text>{text}</Text>}
             </Stack>
             <Stack gap="sm" mt="md">
-                {link && (
-                    <Button
-                        component={Link}
-                        href={link.href}
-                        size="lg"
-                        leftSection={<IconReceipt size={24} aria-hidden />}
-                    >
-                        {link.label}
-                    </Button>
+                {[link, second].map(
+                    (receipt) =>
+                        receipt && (
+                            <Button
+                                key={receipt.href}
+                                component={Link}
+                                href={receipt.href}
+                                size="lg"
+                                leftSection={<IconReceipt size={24} aria-hidden />}
+                            >
+                                {receipt.label}
+                            </Button>
+                        ),
                 )}
                 {again && (
                     <Button size="lg" variant="light" onClick={again.onClick}>

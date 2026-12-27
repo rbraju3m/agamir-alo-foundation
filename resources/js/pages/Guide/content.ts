@@ -266,6 +266,21 @@ export const topics: Topic[] = [
                 ],
             },
             {
+                title: w('When they give more than the fee', 'চাঁদার চেয়ে বেশি দিলে'),
+                abilities: ['income.post'],
+                steps: [
+                    w(
+                        'Tap {Another amount} and write all the money, such as 1000.',
+                        '{Another amount} চেপে পুরো টাকাটাই লিখুন, যেমন ১০০০।',
+                    ),
+                    w(
+                        'Then choose what the extra money is for: a donation, or the fees of coming months.',
+                        'তারপর বেশি টাকাটা কীসের জন্য তা বেছে নিন: অনুদান, নাকি আগামী মাসের চাঁদা।',
+                    ),
+                    w('The fee and the donation each get their own receipt.', 'চাঁদা ও অনুদানের আলাদা দুটি রসিদ হবে।'),
+                ],
+            },
+            {
                 title: w('How did the money come?', 'টাকা কীভাবে এলো?'),
                 picture: 'fee-place',
                 steps: [

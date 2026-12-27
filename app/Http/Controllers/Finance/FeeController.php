@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Finance;
 use App\Enums\Ability;
 use App\Enums\MemberStatus;
 use App\Enums\TransactionStatus;
+use App\Enums\TransactionType;
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\FeeExemption;
 use App\Models\FinancialAccount;
 use App\Models\Member;
@@ -20,6 +22,7 @@ use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -113,7 +116,7 @@ class FeeController extends Controller
         ]);
     }
 
-    public function collection(Request $request): Response
+    public function collection(Request $request, #[CurrentUser] User $user): Response
     {
         $input = $request->validate(['saved' => ['nullable', 'uuid'], 'member' => ['nullable', 'integer']]);
         $saved = isset($input['saved']) ? Transaction::query()->where('collection_batch', $input['saved'])->where('is_reversal', false)->with([...Transaction::NAMES, 'allocations.due'])->orderBy('id')->get() : collect();
@@ -127,6 +130,8 @@ class FeeController extends Controller
             ],
             'accounts' => FinancialAccount::query()->where('is_active', true)->orderBy('id')->get()->map(fn (FinancialAccount $account): array => ['id' => $account->id, ...$account->named()]),
             'methods' => PaymentMethod::query()->where('is_active', true)->inOrder()->get()->map(fn (PaymentMethod $method): array => ['id' => $method->id, ...$method->named()]),
+            // What the money beyond a fee can be. Empty for someone who may not write income.
+            'gifts' => $this->mayTakeDonations($user) ? Category::query()->where('type', TransactionType::Income)->where('is_active', true)->whereNull('system_key')->inOrder()->get()->map(fn (Category $category): array => ['id' => $category->id, ...$category->named()]) : [],
             'request_key' => (string) Str::uuid(),
             'is_set_up' => $this->fees->isSetUp(),
         ]);
@@ -135,7 +140,7 @@ class FeeController extends Controller
     public function collect(Request $request, #[CurrentUser] User $user): RedirectResponse
     {
         $request->merge(['payments' => array_map(
-            fn (mixed $payment): mixed => is_array($payment) && is_string($payment['amount'] ?? null) ? [...$payment, 'amount' => Money::clean($payment['amount'])] : $payment,
+            fn (mixed $payment): mixed => is_array($payment) ? [...$payment, ...array_map(fn (mixed $amount): mixed => is_string($amount) ? Money::clean($amount) : $amount, Arr::only($payment, ['amount', 'donation']))] : $payment,
             array_values($request->array('payments')),
         )]);
         $input = $request->validate([
@@ -147,16 +152,32 @@ class FeeController extends Controller
             'payments.*.member_id' => ['required', 'integer', 'distinct', 'exists:members,id'],
             'payments.*.amount' => ['required', 'string', 'regex:'.Money::ABOVE_ZERO],
             'payments.*.reference_no' => ['nullable', 'string', 'max:100'],
-        ], ['payments.required' => __('Write an amount for at least one member.'), 'payments.*.amount.regex' => __('Write an amount above zero, with at most two decimals.')]);
+            'payments.*.donation' => ['nullable', 'string', 'regex:'.Money::ABOVE_ZERO],
+            'payments.*.donation_category_id' => ['nullable', 'required_with:payments.*.donation', 'integer', 'exists:categories,id'],
+        ], [
+            'payments.required' => __('Write an amount for at least one member.'),
+            'payments.*.amount.regex' => __('Write an amount above zero, with at most two decimals.'), 'payments.*.donation.regex' => __('Write an amount above zero, with at most two decimals.'),
+        ]);
+        $payments = array_map(fn (array $payment): array => [
+            'member_id' => (int) $payment['member_id'], 'amount' => $payment['amount'], 'reference_no' => $payment['reference_no'] ?? null,
+            'donation' => $payment['donation'] ?? null, 'donation_category_id' => isset($payment['donation_category_id']) ? (int) $payment['donation_category_id'] : null,
+        ], array_values($input['payments']));
+        // A donation is income like any other, so it needs the same permissions.
+        abort_if(array_filter(array_column($payments, 'donation')) !== [] && ! $this->mayTakeDonations($user), 403);
 
         $this->fees->collect(
-            array_map(fn (array $payment): array => ['member_id' => (int) $payment['member_id'], 'amount' => $payment['amount'], 'reference_no' => $payment['reference_no'] ?? null], array_values($input['payments'])),
+            $payments,
             ['transaction_date' => $input['transaction_date'], 'financial_account_id' => (int) $input['financial_account_id'], 'payment_method_id' => (int) $input['payment_method_id']],
             $input['request_key'], $user,
         );
 
         return to_route('fees.collection', ['saved' => $input['request_key']])
             ->with('success', __(':count payments have been saved.', ['count' => Digits::show(count($input['payments']))]));
+    }
+
+    private function mayTakeDonations(User $user): bool
+    {
+        return $user->can(Ability::IncomeCreate->value) && $user->can(Ability::IncomePost->value);
     }
 
     /** From which month each of these members pays. */

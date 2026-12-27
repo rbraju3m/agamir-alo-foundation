@@ -182,18 +182,31 @@ class Transactions
      */
     public function takeFee(array $details, string $key, User $by): Transaction
     {
-        return $this->ledger->change(function () use ($details, $key, $by): Transaction {
-            $details['category_id'] = Category::query()->where('system_key', Category::MEMBERSHIP_FEE)->sole()->id;
-            $details['fund_id'] = Fund::query()->where('system_key', Fund::GENERAL)->sole()->id;
-            $this->check(TransactionType::Income, $details, isFee: true);
-            $entry = Transaction::create([
-                ...$details, 'type' => TransactionType::Income, 'status' => TransactionStatus::Posted, 'request_key' => $key, 'number' => $this->ledger->next('transactions'),
-                'document_no' => $this->ledger->next('receipts'), 'posted_at' => now(), 'posted_by' => $by->id,
-            ]);
-            $this->log('posted', $entry->refresh(), null, ['document_no' => $entry->documentCode(), ...$this->describe($entry)]);
+        return $this->ledger->change(fn (): Transaction => $this->receive([...$details, 'category_id' => Category::query()->where('system_key', Category::MEMBERSHIP_FEE)->sole()->id], $key, $by, isFee: true));
+    }
 
-            return $entry;
-        });
+    /**
+     * What a member gave on top of a fee, posted at once with its own receipt (rule S23). Only App\Services\Fees calls this.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    public function takeDonation(array $details, string $key, User $by): Transaction
+    {
+        return $this->ledger->change(fn (): Transaction => $this->receive($details, $key, $by, isFee: false));
+    }
+
+    /** @param  array<string, mixed>  $details */
+    private function receive(array $details, string $key, User $by, bool $isFee): Transaction
+    {
+        $details['fund_id'] = Fund::query()->where('system_key', Fund::GENERAL)->sole()->id;
+        $this->check(TransactionType::Income, $details, isFee: $isFee);
+        $entry = Transaction::create([
+            ...$details, 'type' => TransactionType::Income, 'status' => TransactionStatus::Posted, 'request_key' => $key, 'number' => $this->ledger->next('transactions'),
+            'document_no' => $this->ledger->next('receipts'), 'posted_at' => now(), 'posted_by' => $by->id,
+        ]);
+        $this->log('posted', $entry->refresh(), null, ['document_no' => $entry->documentCode(), ...$this->describe($entry)]);
+
+        return $entry;
     }
 
     /** For a transfer, the request is kept with the side that went out. */

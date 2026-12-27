@@ -155,6 +155,7 @@ Total income is ৳50. The new entry may be dated 5 March if that month is not l
 ### Payments
 
 - **S11.** One payment is one income transaction and one receipt, however many months it covers.
+- **S23.** What a member gives on top of the fee can be a donation. The person who takes the money says how much is the fee: one month, or all that is unpaid. The rest is a second income transaction in a category they choose, with its own receipt. Both are saved together or not at all, and are reversed separately. This needs the permissions to write and post income.
 - **S12.** Money fills the oldest unpaid month first.
 - **S13.** Partial payments are allowed. The month shows as Partial. **[D6]**
 - **S14.** Money beyond current dues pays future months, up to 12 months ahead. The limit is a setting. **[D6]**

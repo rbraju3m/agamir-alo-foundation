@@ -2,6 +2,7 @@
 
 use App\Enums\MemberStatus;
 use App\Models\AuditLog;
+use App\Models\Category;
 use App\Models\FeeAllocation;
 use App\Models\FeeExemption;
 use App\Models\FeeRate;
@@ -444,4 +445,58 @@ test('a new first month for everyone moves all members except those with their o
     $this->post('/fees/collection', feeForm([$late->id => '300']))->assertSessionHasNoErrors();
     $set('2026-04-01', true)->assertSessionHasErrors('start_month');
     expect($late->fresh()->fee_from->toDateString())->toBe('2026-03-01')->and(unpaidOf($older))->toHaveCount(1);
+});
+
+test('what is given on top of a fee can be a donation with its own receipt', function () {
+    feesFrom();
+    $member = payer();
+    $gift = Category::query()->where('type', 'income')->whereNull('system_key')->inOrder()->firstOrFail();
+    $this->get('/fees/collection')->assertInertia(fn (Page $page) => $page->where('gifts.0.id', $gift->id)->where('gifts', fn ($gifts) => ! collect($gifts)->pluck('name')->contains('Monthly Membership Fee')));
+    $form = feeForm([$member->id => '300']);
+    $form['payments'][0] += ['donation' => '৭০০', 'donation_category_id' => $gift->id];
+
+    // Sent twice, it is saved once.
+    $this->post('/fees/collection', $form)->assertSessionHasNoErrors();
+    $this->post('/fees/collection', $form)->assertSessionHasNoErrors();
+    [$fee, $donation] = Transaction::query()->with('category', 'account')->orderBy('id')->get()->all();
+    expect(Transaction::query()->count())->toBe(2)
+        ->and([$fee->amount, $fee->document_no, $fee->category->system_key])->toBe(['300.00', 1, 'membership_fee'])
+        ->and([$donation->amount, $donation->document_no, $donation->category_id, $donation->member_id, $donation->collection_batch])->toBe(['700.00', 2, $gift->id, $member->id, $fee->collection_batch])
+        ->and($donation->allocations()->count())->toBe(0)
+        // Only the oldest month is paid, and nothing ahead.
+        ->and(unpaidOf($member))->toBe(['2026-01-01' => '0.00', '2026-02-01' => '300.00', '2026-03-01' => '300.00'])
+        ->and(balanceOf($fee->account))->toBe('1000.00')
+        ->and(app(Ledger::class)->problems())->toBe([]);
+    $this->get('/fees/collection?saved='.$form['request_key'])->assertInertia(fn (Page $page) => $page->has('saved', 2)->has('saved.0.months', 1)->has('saved.1.months', 0));
+
+    // The same form with another donation is not a second click.
+    $form['payments'][0]['donation'] = '800';
+    $this->post('/fees/collection', $form)->assertSessionHasErrors('transaction_date');
+
+    // Taking back the donation leaves the fee as it is.
+    reverseEntry($donation);
+    expect(unpaidOf($member)['2026-01-01'])->toBe('0.00')->and(balanceOf($fee->account))->toBe('300.00');
+});
+
+test('a donation with a fee is refused as a whole, and only for those who may write income', function () {
+    feesFrom();
+    $member = payer();
+    $fees = Category::query()->where('system_key', Category::MEMBERSHIP_FEE)->sole();
+    $gift = Category::query()->where('type', 'income')->whereNull('system_key')->inOrder()->firstOrFail();
+    $form = function (array $changes) use ($member): array {
+        $form = feeForm([$member->id => '300']);
+        $form['payments'][0] = [...$form['payments'][0], ...$changes];
+
+        return $form;
+    };
+    $this->post('/fees/collection', $form(['donation' => '700', 'donation_category_id' => $fees->id]))->assertSessionHasErrors('category_id');
+    $this->post('/fees/collection', $form(['donation' => '700']))->assertSessionHasErrors('payments.0.donation_category_id');
+    $this->post('/fees/collection', $form(['donation' => '0', 'donation_category_id' => $gift->id]))->assertSessionHasErrors('payments.0.donation');
+    expect(Transaction::query()->count())->toBe(0);
+
+    $this->actingAs(userWith('fees.collect'));
+    $this->get('/fees/collection')->assertInertia(fn (Page $page) => $page->has('gifts', 0));
+    $this->post('/fees/collection', $form(['donation' => '700', 'donation_category_id' => $gift->id]))->assertForbidden();
+    $this->post('/fees/collection', $form([]))->assertSessionHasNoErrors();
+    expect(Transaction::query()->count())->toBe(1);
 });

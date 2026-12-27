@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\MemberStatus;
+use App\Models\Category;
 use App\Models\FeeExemption;
 use App\Models\FeeRate;
 use App\Models\Member;
@@ -130,9 +131,10 @@ class Fees
 
     /**
      * Take the payments of one or more members, with one receipt for each (rule S11). All are saved, or none.
+     * What someone gives on top of the fee can be a donation, with a receipt of its own (rule S23).
      * The key belongs to one form, so sending it twice saves it once.
      *
-     * @param  list<array{member_id: int, amount: string, reference_no: string|null}>  $payments
+     * @param  list<array{member_id: int, amount: string, reference_no: string|null, donation?: string|null, donation_category_id?: int|null}>  $payments
      * @param  array{transaction_date: string, financial_account_id: int, payment_method_id: int}  $details
      */
     public function collect(array $payments, array $details, string $key, User $by): void
@@ -158,6 +160,13 @@ class Fees
                         ['amount' => $part['rate']?->amount, 'fee_rate_id' => $part['rate']?->id, 'source' => MembershipDue::ADVANCE],
                     )->id;
                     $entry->allocations()->create(['membership_due_id' => $dueId, 'amount' => Money::fromPaisa($part['paisa'])]);
+                }
+
+                if (isset($payment['donation'], $payment['donation_category_id'])) {
+                    $this->transactions->takeDonation(
+                        [...$details, 'member_id' => $member->id, 'amount' => $payment['donation'], 'category_id' => $payment['donation_category_id'], 'reference_no' => $payment['reference_no'], 'collection_batch' => $key],
+                        Uuid::uuid5($key, "{$member->id}-donation")->toString(), $by,
+                    );
                 }
             }
         });
@@ -454,20 +463,24 @@ class Fees
     }
 
     /**
-     * @param  list<array{member_id: int, amount: string, reference_no: string|null}>  $payments
+     * @param  list<array{member_id: int, amount: string, reference_no: string|null, donation?: string|null, donation_category_id?: int|null}>  $payments
      * @param  array{transaction_date: string, financial_account_id: int, payment_method_id: int}  $details
      */
     private function savedBefore(array $payments, array $details, string $key, User $by): bool
     {
-        $saved = Transaction::query()->where('collection_batch', $key)->where('is_reversal', false)->get();
+        $saved = Transaction::query()->where('collection_batch', $key)->where('is_reversal', false)->with('category')->get();
 
         if ($saved->isEmpty()) {
             return false;
         }
 
         $line = fn (int|string|null ...$values): string => json_encode(array_map(strval(...), $values), JSON_THROW_ON_ERROR);
-        $was = $saved->map(fn (Transaction $entry): string => $line($entry->member_id, Money::toPaisa($entry->amount), $entry->reference_no, $entry->transaction_date->toDateString(), $entry->financial_account_id, $entry->payment_method_id, $entry->created_by));
-        $is = collect($payments)->map(fn (array $payment): string => $line($payment['member_id'], Money::toPaisa($payment['amount']), $payment['reference_no'], $details['transaction_date'], $details['financial_account_id'], $details['payment_method_id'], $by->id));
+        $was = $saved->map(fn (Transaction $entry): string => $line($entry->member_id, $entry->category?->system_key === Category::MEMBERSHIP_FEE ? null : $entry->category_id, Money::toPaisa($entry->amount), $entry->reference_no, $entry->transaction_date->toDateString(), $entry->financial_account_id, $entry->payment_method_id, $entry->created_by));
+        $sent = fn (array $payment, ?int $category, string $amount): string => $line($payment['member_id'], $category, Money::toPaisa($amount), $payment['reference_no'], $details['transaction_date'], $details['financial_account_id'], $details['payment_method_id'], $by->id);
+        $is = collect($payments)->flatMap(fn (array $payment): array => [
+            $sent($payment, null, $payment['amount']),
+            ...(isset($payment['donation'], $payment['donation_category_id']) ? [$sent($payment, $payment['donation_category_id'], $payment['donation'])] : []),
+        ]);
         Refuse::when($was->sort()->values()->all() !== $is->sort()->values()->all(), 'transaction_date', __('These payments were already saved. Open the page again for new ones.'));
 
         return true;

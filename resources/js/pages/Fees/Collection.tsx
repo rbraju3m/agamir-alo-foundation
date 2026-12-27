@@ -57,6 +57,7 @@ type Props = {
     last: { transaction_date: string; financial_account_id: number; payment_method_id: number } | null;
     accounts: Choice[];
     methods: Choice[];
+    gifts: Choice[];
     request_key: string;
     is_set_up: boolean;
 };
@@ -80,7 +81,7 @@ const fits = (member: Payer, search: string) =>
 const idOf = (items: Choice[], id: number | undefined) => (items.some((item) => item.id === id) ? String(id) : null);
 
 export default function Collection(props: Props) {
-    const { members, only, saved, last, accounts, methods, request_key, is_set_up } = props;
+    const { members, only, saved, last, accounts, methods, gifts, request_key, is_set_up } = props;
     const { flash } = usePage().props;
     const { can } = useAuth();
     const [search, setSearch] = useState('');
@@ -95,6 +96,9 @@ export default function Collection(props: Props) {
     const found = (show === 'owing' && search.trim() === '' ? owing : members).filter((member) => fits(member, search));
     const payer = members.find((member) => member.id === paying);
     const single = saved.length === 1 ? saved[0] : undefined;
+    /** One person, who gave a donation with the fee. */
+    const donation = saved.length === 2 ? saved.find((entry) => entry.months.length === 0) : undefined;
+    const fee = donation ? saved.find((entry) => entry.months.length > 0) : single;
 
     return (
         <>
@@ -173,9 +177,13 @@ export default function Collection(props: Props) {
                     </>
                 )}
             </Paper>
-            {can('income.create') && (
+            {(gifts.length > 0 || can('income.create')) && (
                 <Text size="sm" c="dimmed" mt="md">
-                    {t('Write a donation as separate income. It gets its own receipt.')}
+                    {gifts.length > 0
+                        ? t(
+                              'When someone gives more than the fee, write the whole amount. Then choose whether the extra is a donation.',
+                          )
+                        : t('Write a donation as separate income. It gets its own receipt.')}
                 </Text>
             )}
             {paying !== null && accounts.length === 0 && <NoAccount onClose={() => setPaying(null)} />}
@@ -185,6 +193,7 @@ export default function Collection(props: Props) {
                     member={payer}
                     accounts={accounts}
                     methods={methods}
+                    gifts={gifts}
                     day={last?.transaction_date}
                     requestKey={request_key}
                     onClose={() => setPaying(null)}
@@ -193,13 +202,28 @@ export default function Collection(props: Props) {
             {!told && (
                 <DoneWindow
                     title={
-                        single
-                            ? t('The fee has been taken')
+                        fee
+                            ? donation
+                                ? t('The fee and the donation have been taken')
+                                : t('The fee has been taken')
                             : t(':count payments have been saved.', { count: formatNumber(saved.length) })
                     }
                     amount={formatMoney(fromPaisa(saved.reduce((sum, entry) => sum + (toPaisa(entry.amount) ?? 0), 0)))}
-                    text={single?.party?.kind === 'member' ? nameOf(single.party) : undefined}
-                    link={single && { label: t('See the receipt'), href: `/transactions/${single.id}/receipt` }}
+                    text={fee?.party?.kind === 'member' ? nameOf(fee.party) : undefined}
+                    link={
+                        fee && {
+                            label: donation
+                                ? `${t('Receipt of the fee')}: ${formatMoney(fee.amount)}`
+                                : t('See the receipt'),
+                            href: `/transactions/${fee.id}/receipt`,
+                        }
+                    }
+                    second={
+                        donation && {
+                            label: `${t('Receipt of the donation')}: ${formatMoney(donation.amount)}`,
+                            href: `/transactions/${donation.id}/receipt`,
+                        }
+                    }
                     again={{ label: t('Take from someone else'), onClick: () => setTold(true) }}
                     onClose={() => setTold(true)}
                 />
@@ -481,7 +505,11 @@ function Saved({ entries }: { entries: Props['saved'] }) {
                                     <PartyName party={entry.party} />
                                 </Text>
                                 <Text size="sm" c="dimmed">
-                                    <FeeMonths months={entry.months} />
+                                    {entry.months.length > 0 ? (
+                                        <FeeMonths months={entry.months} />
+                                    ) : (
+                                        entry.category && nameOf(entry.category)
+                                    )}
                                 </Text>
                             </div>
                             <Group gap="md">
