@@ -57,7 +57,7 @@
 | **Fees** | | | | | | |
 | `fees.view` | Dues and payment history | ✓ | – | ✓ | ✓ | ○ |
 | `fees.collect` | Take payments | ✓ | – | ✓ | – | – |
-| `fees.exempt` | Give exemptions and waive dues | ✓ | – | – | ✓ | – |
+| `fees.exempt` | Give exemptions, waive dues and choose the first month of fees | ✓ | – | – | ✓ | – |
 | **Reports** | | | | | | |
 | `reports.members` | Member, committee and team reports | ✓ | ✓ | – | ✓ | ○ |
 | `reports.activities` | Activity reports | ✓ | ✓ | – | ✓ | ○ |
@@ -144,6 +144,7 @@ The foundation therefore needs **at least two people** with finance access.
 | `GET /fees`, `GET /fees/members/{id}` | `fees.view` |
 | `GET /fees/collection`, `POST /fees/collection` | `fees.collect` |
 | `POST /fees/dues` (charge missing months) | `fees.collect` |
+| `PUT /fees/start-months` (first month of fees, for one or many members) | `fees.exempt` |
 | `POST /fees/members/{id}/exemptions`, `POST /fees/exemptions/{id}/end` | `fees.exempt` |
 | `POST /fees/dues/{id}/waive`, `/restore` | `fees.exempt` |
 

@@ -129,7 +129,7 @@ Total income is ৳50. The new entry may be dated 5 March if that month is not l
   - the member is Active;
   - fees apply to their type in that month;
   - they are not exempt for that month;
-  - the month is after the month they joined **[D5]**;
+  - the month is after the month they joined **[D5]**, or not before the first month chosen for them (S22);
   - the month is not before the system's fee start month **[D8]**.
 - **S2.** Dues are created automatically each month. Running it again never creates a second due, and missed months are filled in.
 - **S3.** The amount is copied from the rate for that month and never changes afterwards.
@@ -149,6 +149,8 @@ Total income is ৳50. The new entry may be dated 5 March if that month is not l
 - **S19.** A wrong rate or first month can be corrected until one of its months was paid or waived. The months it charged are taken back and charged again correctly.
 - **S20.** A change of status that is written down late does not remove months that were already charged. Waive them. Months that are missing are charged on the next run.
 - **S21.** A waived month can be charged again, and an exemption can be ended earlier. Months it already waived stay waived.
+
+- **S22.** Each member can have their own first month of fees, chosen with a permission, one by one or for many at once. It takes the place of the month after joining and may lie before the joining date, because older members were entered late. In months before their history begins they count as Active, with their first type. The unpaid months are charged at once. A later first month takes back what was charged before it, unless one of those months was paid or waived. Months whose money is already in an opening balance must not be chosen.
 
 ### Payments
 

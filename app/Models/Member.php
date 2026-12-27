@@ -43,6 +43,7 @@ class Member extends Model
         return [
             'date_of_birth' => 'immutable_date',
             'joined_on' => 'immutable_date',
+            'fee_from' => 'immutable_date',
             'approved_at' => 'datetime',
             'gender' => Gender::class,
             'status' => MemberStatus::class,

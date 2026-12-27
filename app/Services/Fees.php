@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Ramsey\Uuid\Uuid;
 
 /**
- * Monthly membership fees (rules S1 to S21). A month is always its first day, such as "2026-01-01".
+ * Monthly membership fees (rules S1 to S22). A month is always its first day, such as "2026-01-01".
  * Every change runs inside Ledger::change(), so a month is never charged or paid twice.
  */
 class Fees
@@ -159,6 +159,46 @@ class Fees
                 }
             }
         });
+    }
+
+    /**
+     * The first month each member pays for, or null for the month after they joined. Months before it are taken back,
+     * and months that are now owed are charged at once (rule S22). All are saved, or none.
+     *
+     * @param  list<array{member_id: int, fee_from: string|null}>  $starts
+     * @return int How many months were charged
+     */
+    public function startFrom(array $starts): int
+    {
+        return $this->ledger->change(function () use ($starts): int {
+            foreach ($starts as $index => $start) {
+                $member = Member::query()->lockForUpdate()->findOrFail($start['member_id']);
+                $member->update(['fee_from' => $start['fee_from']]);
+                $this->takeBack(MembershipDue::query()->where('member_id', $member->id)->where('source', MembershipDue::SYSTEM)->where('month', '<', self::firstMonth($member)), "members.{$index}.fee_from");
+            }
+
+            return $this->createDues(count($starts) === 1 ? Member::query()->findOrFail($starts[0]['member_id']) : null);
+        });
+    }
+
+    /** The first month this member pays for, before the first month of the system and the rates are looked at. */
+    public static function firstMonth(Member $member): string
+    {
+        return $member->fee_from?->toDateString() ?? self::monthAfterJoining($member);
+    }
+
+    public static function monthAfterJoining(Member $member): string
+    {
+        return $member->joined_on->startOfMonth()->addMonth()->toDateString();
+    }
+
+    /** Nothing can be charged before this month, whatever is chosen for a member. */
+    public function earliest(): ?string
+    {
+        $start = $this->settings->get(Settings::FEES)['start_month'];
+        $rate = FeeRate::query()->where('is_applicable', true)->min('effective_from');
+
+        return $start === null || $rate === null ? null : max($start, substr((string) $rate, 0, 10));
     }
 
     /** The months of this time are not charged, and unpaid ones that were charged are waived (rules S8 and S9). */
@@ -335,20 +375,28 @@ class Fees
     }
 
     /**
-     * What the member owes for a month, by their status, type and exemptions on its first day (rule S1). Null means nothing.
+     * What the member owes for a month, by their status, type and exemptions on its first day (rules S1 and S22). Null means nothing.
      *
      * @param  Items<int, Collection<int, FeeRate>>  $rates
      */
     private function rateFor(Member $member, string $month, Items $rates): ?FeeRate
     {
-        if ($month <= $member->joined_on->startOfMonth()->toDateString() || $member->feeExemptions->contains(fn (FeeExemption $exemption): bool => $exemption->covers($month))) {
+        if ($month < self::firstMonth($member) || $member->feeExemptions->contains(fn (FeeExemption $exemption): bool => $exemption->covers($month))) {
             return null;
         }
 
         $status = $member->statusHistory->last(fn ($change): bool => $change->effective_on->toDateString() <= $month);
         $type = $member->typeHistory->last(fn ($change): bool => $change->effective_on->toDateString() <= $month);
 
-        if ($type === null || $status?->to_status !== MemberStatus::Active) {
+        if ($member->fee_from !== null && ! in_array($member->status, [MemberStatus::Pending, MemberStatus::Rejected], true)) {
+            // Chosen by a person, who knows more than a history that starts when the member was entered (rule S22).
+            $type ??= $member->typeHistory->first();
+            $isActive = in_array($status?->to_status, [null, MemberStatus::Pending, MemberStatus::Active], true);
+        } else {
+            $isActive = $status?->to_status === MemberStatus::Active;
+        }
+
+        if ($type === null || ! $isActive) {
             return null;
         }
 

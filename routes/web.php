@@ -197,6 +197,7 @@ Route::middleware(['auth', 'ready', 'tracked'])->group(function () {
         Route::get('/collection', 'collection')->name('collection')->can(Ability::FeesCollect);
         Route::post('/collection', 'collect')->name('collect')->can(Ability::FeesCollect);
         Route::post('/dues', 'createDues')->name('create-dues')->can(Ability::FeesCollect);
+        Route::put('/start-months', 'start')->name('start')->can(Ability::FeesExempt);
         Route::post('/members/{member}/exemptions', 'exempt')->name('exempt')->can(Ability::FeesExempt);
         Route::post('/exemptions/{exemption}/end', 'endExemption')->name('end-exemption')->can(Ability::FeesExempt);
         Route::post('/dues/{due}/waive', 'waive')->name('waive')->can(Ability::FeesExempt);

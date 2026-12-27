@@ -13,7 +13,7 @@ import {
     Text,
     Textarea,
 } from '@mantine/core';
-import { IconCalendarOff, IconCash, IconPrinter } from '@tabler/icons-react';
+import { IconCalendarOff, IconCalendarPlus, IconCash, IconPrinter } from '@tabler/icons-react';
 import { useState } from 'react';
 
 import { PhoneTable } from '@/components/PhoneTable';
@@ -33,7 +33,9 @@ import { dateField, textField } from '@/lib/form';
 import { formatDate, formatDigits, formatMoney, formatMonth, formatNumber, nameOf, t } from '@/lib/i18n';
 import { dueLabels, stageLabels } from '@/lib/labels';
 import { useAuth } from '@/lib/useAuth';
-import type { Entry, FeeMonth, MemberSummary } from '@/types';
+import type { Entry, FeeMonth } from '@/types';
+
+import { StartMonths, type Start } from './StartMonths';
 
 type Due = {
     id: number;
@@ -46,7 +48,9 @@ type Due = {
 };
 type Exemption = { id: number; from: string; to: string | null; reason: string; by: string | null };
 type Props = {
-    member: MemberSummary;
+    member: Start;
+    first_month: string;
+    earliest: string | null;
     owed: string;
     paid: string;
     not_charged: number;
@@ -55,8 +59,10 @@ type Props = {
     exemptions: Exemption[];
 };
 
-export default function MemberFees({ member, owed, paid, not_charged, dues, payments, exemptions }: Props) {
+export default function MemberFees(props: Props) {
+    const { member, first_month, earliest, owed, paid, not_charged, dues, payments, exemptions } = props;
     const { can } = useAuth();
+    const [starting, setStarting] = useState(false);
     const [exempting, setExempting] = useState(false);
     const [ending, setEnding] = useState<Exemption | null>(null);
     const [opened, setOpened] = useState<Due | null>(null);
@@ -80,6 +86,11 @@ export default function MemberFees({ member, owed, paid, not_charged, dues, paym
                     <Menu.Item leftSection={<IconPrinter size={18} />} onClick={() => window.print()}>
                         {t('Print')}
                     </Menu.Item>
+                    {can('fees.exempt') && (
+                        <Menu.Item leftSection={<IconCalendarPlus size={18} />} onClick={() => setStarting(true)}>
+                            {t('First month of fees')}
+                        </Menu.Item>
+                    )}
                     {can('fees.exempt') && (
                         <Menu.Item leftSection={<IconCalendarOff size={18} />} onClick={() => setExempting(true)}>
                             {t('Exempt from fees')}
@@ -109,6 +120,7 @@ export default function MemberFees({ member, owed, paid, not_charged, dues, paym
                     </Alert>
                 )}
                 <Card title={t('Months')}>
+                    <Text mb="md">{t('Fees start in :month.', { month: formatMonth(first_month) })}</Text>
                     {dues.length === 0 ? (
                         <Text c="dimmed">{t('No month has been charged yet.')}</Text>
                     ) : (
@@ -229,6 +241,7 @@ export default function MemberFees({ member, owed, paid, not_charged, dues, paym
                     </Card>
                 )}
             </Stack>
+            {starting && <StartMonths members={[member]} earliest={earliest} onClose={() => setStarting(false)} />}
             {opened && (
                 <Modal opened onClose={() => setOpened(null)} size="sm" title={formatMonth(opened.month)}>
                     <Stack>

@@ -95,6 +95,8 @@ return [
         'identifier' => 'অ্যাকাউন্ট নম্বর',
         'is_exclusive' => 'একসঙ্গে একজন',
         'joined_on' => 'যোগদানের তারিখ',
+        'fee_from' => 'চাঁদা শুরুর মাস',
+        'members.*.fee_from' => 'চাঁদা শুরুর মাস',
         'locale' => 'ভাষা',
         'location' => 'স্থান',
         'locked_until' => 'তারিখ',

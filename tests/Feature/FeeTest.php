@@ -366,3 +366,48 @@ test('a coming month that is partly paid is not called unpaid', function () {
     $this->travelTo('2026-04-02');
     $this->get('/fees/collection')->assertInertia(fn (Page $page) => $page->where('members.0.owed', '200.00')->where('members.0.first', '2026-04-01'));
 });
+
+test('the first month chosen for a member counts instead of the month after joining', function () {
+    feesFrom();
+    $late = payer(['joined_on' => '2026-03-10']);
+    $waited = payer(['joined_on' => '2026-03-10'], MemberStatus::Pending);
+    app(MemberRegister::class)->decide($waited, true, '2026-03-12', null, $this->me);
+    $other = payer(['joined_on' => '2026-03-10']);
+    $start = fn (Member $member, ?string $month) => $this->put('/fees/start-months', ['members' => [['member_id' => $member->id, 'fee_from' => $month]]]);
+    $this->get('/fees')->assertInertia(fn (Page $page) => $page->where('totals.owed', '0.00')->where('earliest', '2026-01-01')->missing('starts')
+        ->reloadOnly('starts', fn (Page $page) => $page->has('starts', 3)->where('starts.0.fee_from', null)->where('starts.0.usual', '2026-04-01')));
+
+    // Any day of the month will do, and months before the first rate are not charged.
+    $this->put('/fees/start-months', ['members' => [['member_id' => $late->id, 'fee_from' => '2026-02-17'], ['member_id' => $waited->id, 'fee_from' => '2025-06-01']]])->assertSessionHasNoErrors();
+    expect(array_keys(unpaidOf($late)))->toBe(['2026-02-01', '2026-03-01'])
+        ->and(array_keys(unpaidOf($waited)))->toBe(['2026-01-01', '2026-02-01', '2026-03-01'])
+        ->and(unpaidOf($other))->toBe([])
+        ->and(AuditLog::query()->where('module', 'members')->where('event', 'updated')->where('subject_id', $late->id)->latest('id')->firstOrFail()->new_values)->toHaveKey('fee_from');
+    $this->get("/fees/members/{$late->id}")->assertInertia(fn (Page $page) => $page->where('owed', '600.00')->where('first_month', '2026-02-01')->where('member.usual', '2026-04-01'));
+
+    $this->get("/fees/members/{$waited->id}")->assertInertia(fn (Page $page) => $page->where('member.fee_from', '2025-06-01')->where('first_month', '2026-01-01'));
+
+    // Later takes back what was charged, and empty is the month after joining again.
+    $start($late, '2026-03-01')->assertSessionHasNoErrors();
+    expect(array_keys(unpaidOf($late)))->toBe(['2026-03-01']);
+    $start($late, null)->assertSessionHasNoErrors();
+    expect(unpaidOf($late))->toBe([]);
+});
+
+test('a first month cannot move past a month that was paid, and then nothing is saved', function () {
+    feesFrom();
+    [$paid, $other] = [payer(), payer()];
+    $this->post('/fees/collection', feeForm([$paid->id => '300']))->assertSessionHasNoErrors();
+    $this->put('/fees/start-months', ['members' => [['member_id' => $other->id, 'fee_from' => '2026-03-01'], ['member_id' => $paid->id, 'fee_from' => '2026-03-01']]])->assertSessionHasErrors('members.1.fee_from');
+    expect($other->fresh()->fee_from)->toBeNull()->and($paid->fresh()->fee_from)->toBeNull()->and(array_keys(unpaidOf($paid)))->toBe(['2026-01-01', '2026-02-01', '2026-03-01']);
+});
+
+test('a first month charges nobody who left, is silent or still waits', function () {
+    feesFrom();
+    $silent = payer(['member_type_id' => MemberType::query()->orderByDesc('id')->firstOrFail()->id]);
+    $waiting = payer(['joined_on' => '2026-03-10'], MemberStatus::Pending);
+    $left = payer(['joined_on' => '2026-01-20']);
+    app(MemberRegister::class)->changeStatus($left, MemberStatus::Inactive, '2026-02-10', null, null, $this->me);
+    $this->put('/fees/start-months', ['members' => array_map(fn (Member $member): array => ['member_id' => $member->id, 'fee_from' => '2026-01-01'], [$silent, $waiting, $left])])->assertSessionHasNoErrors();
+    expect(unpaidOf($silent))->toBe([])->and(unpaidOf($waiting))->toBe([])->and(array_keys(unpaidOf($left)))->toBe(['2026-01-01', '2026-02-01']);
+});

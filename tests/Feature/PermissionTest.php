@@ -126,6 +126,7 @@ dataset('protected', [
     'fees.collection' => ['GET', '/fees/collection', Ability::FeesCollect],
     'fees.collect' => ['POST', '/fees/collection', Ability::FeesCollect],
     'fees.create-dues' => ['POST', '/fees/dues', Ability::FeesCollect],
+    'fees.start' => ['PUT', '/fees/start-months', Ability::FeesExempt],
     'fees.exempt' => ['POST', '/fees/members/{member}/exemptions', Ability::FeesExempt],
     'fees.end-exemption' => ['POST', '/fees/exemptions/{exemption}/end', Ability::FeesExempt],
     'fees.waive' => ['POST', '/fees/dues/{due}/waive', Ability::FeesExempt],

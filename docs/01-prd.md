@@ -179,7 +179,7 @@ The working answers below were accepted on 25 December 2026. For D2, nobody has 
 | D2 | Reuse general parts of Togor code | Only if you confirm you own the rights; until then, all new | Affects Phase 2 effort only |
 | D3 | Transfers between accounts | Allowed; neither income nor expense | Cash deposits to the bank cannot be recorded |
 | D4 | Expense approval | Always, by someone other than the creator | Approver role may be dropped |
-| D5 | Fee start and stop | Starts the month after joining; stops when not Active | Changes how dues are created |
+| D5 | Fee start and stop | Starts the month after joining, or in the month chosen for the member; stops when not Active | Changes how dues are created |
 | D6 | Partial and advance payments | Both allowed | Changes the collection page and allocation |
 | D7 | Historical start | Earliest reliable date, with the opening balance just before it | Changes opening balances and import |
 | D8 | Old unpaid dues | Import only those you still intend to collect | More or fewer arrears at the start |

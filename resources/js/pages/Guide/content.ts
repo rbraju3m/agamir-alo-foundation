@@ -491,6 +491,24 @@ export const topics: Topic[] = [
                 ],
             },
             {
+                title: w('From which month someone pays', 'কার চাঁদা কোন মাস থেকে শুরু'),
+                abilities: ['fees.exempt'],
+                steps: [
+                    w(
+                        'Tap {First month of fees} above the list. For one member it is under {More} on their page.',
+                        'তালিকার ওপরে {First month of fees} চাপুন। একজনের জন্য তাঁর পাতায় {More} বোতামের ভেতরে পাবেন।',
+                    ),
+                    w(
+                        'Choose the first month that is not paid yet, for one person or for many.',
+                        'যে মাস থেকে চাঁদা বাকি সেই মাস বেছে নিন, একজনের বা একসঙ্গে অনেকের।',
+                    ),
+                    w(
+                        'Save. The unpaid fees are calculated by themselves.',
+                        'সেভ করুন। কত বাকি তা নিজে থেকেই হিসাব হবে।',
+                    ),
+                ],
+            },
+            {
                 title: w('When someone need not pay', 'কারও চাঁদা মাফ করতে'),
                 abilities: ['fees.exempt'],
                 steps: [

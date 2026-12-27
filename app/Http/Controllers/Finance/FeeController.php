@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Finance;
 
 use App\Enums\Ability;
+use App\Enums\MemberStatus;
 use App\Enums\TransactionStatus;
 use App\Http\Controllers\Controller;
 use App\Models\FeeExemption;
@@ -61,6 +62,9 @@ class FeeController extends Controller
                 'collected' => (string) $this->payments()->where('transaction_date', '>=', Fees::thisMonth())->toBase()->selectRaw('coalesce(sum(effect), 0) as total')->value('total'),
             ],
             'is_set_up' => $this->fees->isSetUp(),
+            'earliest' => $this->fees->earliest(),
+            // Asked for when the window is opened.
+            'starts' => Inertia::optional(fn (): array => $user->can(Ability::FeesExempt->value) ? Member::query()->where('status', MemberStatus::Active)->orderBy('member_no')->get()->map(self::withStart(...))->all() : []),
             'missing' => $missing === [] ? null : [
                 'months' => count($missing),
                 'members' => count(array_unique(array_column($missing, 'member_id'))),
@@ -76,10 +80,14 @@ class FeeController extends Controller
 
     public function show(Member $member): Response
     {
+        $earliest = $this->fees->earliest();
         $payments = Transaction::query()->where('member_id', $member->id)->fees()->inLedger()->where('is_reversal', false)->with([...Transaction::NAMES, 'allocations.due'])->latest('transaction_date')->latest('id')->get();
 
         return Inertia::render('Fees/Member', [
-            'member' => $member->summary(),
+            'member' => self::withStart($member),
+            // Nothing is charged before the first month of the system, whatever is chosen.
+            'first_month' => max(Fees::firstMonth($member), $earliest ?? ''),
+            'earliest' => $earliest,
             'owed' => (string) Fees::owed()->where('member_id', $member->id)->selectRaw('coalesce(sum(unpaid), 0) as total')->value('total'),
             'paid' => (string) $this->payments()->where('member_id', $member->id)->toBase()->selectRaw('coalesce(sum(effect), 0) as total')->value('total'),
             'not_charged' => count($this->fees->missing($member->id)),
@@ -153,6 +161,22 @@ class FeeController extends Controller
             ->with('success', __(':count payments have been saved.', ['count' => Digits::show(count($input['payments']))]));
     }
 
+    /** From which month each of these members pays. */
+    public function start(Request $request): RedirectResponse
+    {
+        $input = $request->validate([
+            'members' => ['required', 'array', 'max:2000'],
+            'members.*.member_id' => ['required', 'integer', 'distinct', 'exists:members,id'],
+            'members.*.fee_from' => ['nullable', 'date_format:Y-m-d', 'after:1999-12-31', 'before:2100-01-01'],
+        ]);
+        $charged = $this->fees->startFrom(array_map(
+            fn (array $start): array => ['member_id' => (int) $start['member_id'], 'fee_from' => isset($start['fee_from']) ? self::month($start['fee_from']) : null],
+            array_values($input['members']),
+        ));
+
+        return back()->with('success', __('Saved. :count months have been charged.', ['count' => Digits::show($charged)]));
+    }
+
     public function exempt(Request $request, Member $member, #[CurrentUser] User $user): RedirectResponse
     {
         $input = $request->validate([
@@ -184,6 +208,12 @@ class FeeController extends Controller
         $this->fees->restore($due);
 
         return back()->with('success', __('The month is due again.'));
+    }
+
+    /** @return array<string, mixed> */
+    private static function withStart(Member $member): array
+    {
+        return [...$member->summary(), 'fee_from' => $member->fee_from?->toDateString(), 'usual' => Fees::monthAfterJoining($member)];
     }
 
     /** The first day of the month of a date. */

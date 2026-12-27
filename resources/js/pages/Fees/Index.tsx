@@ -15,7 +15,7 @@ import {
     Tooltip,
 } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
-import { IconCash, IconPhone, IconSearch } from '@tabler/icons-react';
+import { IconCalendarPlus, IconCash, IconPhone, IconSearch } from '@tabler/icons-react';
 import { useState } from 'react';
 
 import { PhoneTable } from '@/components/PhoneTable';
@@ -30,6 +30,7 @@ import { useAuth } from '@/lib/useAuth';
 import type { MemberSummary, Paginated } from '@/types';
 
 import { NotSetUp } from './NotSetUp';
+import { StartMonths, type Start } from './StartMonths';
 
 type Filters = { search: string; show: string };
 type Debtor = MemberSummary & {
@@ -45,13 +46,24 @@ type Props = {
     filters: Filters;
     totals: { owed: string; members: number; collected: string };
     is_set_up: boolean;
+    earliest: string | null;
+    /** Only after the window was asked for. */
+    starts?: Start[];
     missing: { months: number; members: number; amount: string } | null;
 };
 
-export default function Fees({ members, filters, totals, is_set_up, missing }: Props) {
+export default function Fees({ members, filters, totals, is_set_up, earliest, starts, missing }: Props) {
     const { can } = useAuth();
     const [search, setSearch] = useState(filters.search);
     const [busy, setBusy] = useState(false);
+    const [starting, setStarting] = useState<'asked' | 'open' | null>(null);
+    const start = () =>
+        router.reload({
+            only: ['starts'],
+            onStart: () => setStarting('asked'),
+            onSuccess: () => setStarting('open'),
+            onFinish: () => setStarting((now) => (now === 'asked' ? null : now)),
+        });
     const show = (changes: Partial<Filters>) =>
         router.get(
             '/fees',
@@ -68,7 +80,20 @@ export default function Fees({ members, filters, totals, is_set_up, missing }: P
                         {t('Take fees')}
                     </Button>
                 )}
+                {can('fees.exempt') && is_set_up && (
+                    <Button
+                        variant="default"
+                        leftSection={<IconCalendarPlus size={18} aria-hidden />}
+                        loading={starting === 'asked'}
+                        onClick={start}
+                    >
+                        {t('First month of fees')}
+                    </Button>
+                )}
             </PageHeader>
+            {starting === 'open' && starts && (
+                <StartMonths members={starts} earliest={earliest} onClose={() => setStarting(null)} />
+            )}
             {!is_set_up && <NotSetUp />}
             {missing && (
                 <Alert color="yellow" mb="md" title={t('Some months are not charged yet')}>
@@ -103,7 +128,11 @@ export default function Fees({ members, filters, totals, is_set_up, missing }: P
                 </Alert>
             )}
             <SimpleGrid cols={{ base: 2, xs: 3 }} spacing={{ base: 'xs', xs: 'md' }} mb="lg" className="figures">
-                <Figure label={t('Unpaid monthly fees')} value={formatMoney(totals.owed)} tone="red" />
+                <Figure
+                    label={t('Unpaid monthly fees')}
+                    value={formatMoney(totals.owed)}
+                    tone={totals.members === 0 ? 'green' : 'red'}
+                />
                 <Figure label={t('Members who owe fees')} value={totals.members} />
                 <Figure label={t('Fees taken this month')} value={formatMoney(totals.collected)} tone="green" />
             </SimpleGrid>
@@ -133,9 +162,18 @@ export default function Fees({ members, filters, totals, is_set_up, missing }: P
                     />
                 </Group>
                 {members.data.length === 0 ? (
-                    <EmptyState
-                        text={filters.show === 'owing' ? t('Nobody owes a monthly fee.') : t('Nobody was found.')}
-                    />
+                    <>
+                        <EmptyState
+                            text={filters.show === 'owing' ? t('Nobody owes a monthly fee.') : t('Nobody was found.')}
+                        />
+                        {totals.members === 0 && is_set_up && can('fees.exempt') && (
+                            <Text ta="center" px="md" pb="xl" c="dimmed">
+                                {t(
+                                    'A fee starts in the month after joining. If someone should pay from an earlier month, press “First month of fees” above.',
+                                )}
+                            </Text>
+                        )}
+                    </>
                 ) : (
                     <>
                         <div className="phone-only">

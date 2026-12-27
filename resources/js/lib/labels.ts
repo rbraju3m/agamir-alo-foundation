@@ -223,6 +223,7 @@ export const fieldLabels: Record<string, Text> = {
     emergency_name: 'Emergency contact',
     emergency_mobile: 'Mobile of emergency contact',
     joined_on: 'Joined on',
+    fee_from: 'First month of fees',
     member_type: 'Member type',
     status: 'Status',
     notes: 'Notes',

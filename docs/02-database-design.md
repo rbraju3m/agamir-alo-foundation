@@ -131,6 +131,7 @@ Whether fees apply is in `fee_rates`, because it can change over time.
 | occupation | varchar(100)? | |
 | emergency_name, emergency_mobile | varchar? | |
 | joined_on | date | |
+| fee_from | date? | First month of the monthly fee. Empty means the month after joining (S22) |
 | member_type_id | FK | Current type |
 | status | varchar(15) | `pending`, `active`, `inactive`, `suspended`, `resigned`, `rejected`, `deceased` |
 | approved_by, approved_at | FK?, datetime? | |
