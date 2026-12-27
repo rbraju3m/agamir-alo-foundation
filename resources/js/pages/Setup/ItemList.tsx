@@ -10,6 +10,7 @@ import {
     Switch,
     Table,
     Text,
+    Textarea,
     TextInput,
     Title,
     Tooltip,
@@ -33,14 +34,24 @@ export type Item = {
     sort_order: number;
     is_active: boolean;
     is_used: boolean;
+    /** What the holder of a position does. */
+    duty?: string | null;
     /** The system needs it, so it stays active. */
     is_fixed?: boolean;
 } & Partial<Record<FlagName, boolean>>;
 
-type ListProps = { title: string; text: string; items: Item[]; url: string; flags?: Flag[]; type?: string };
+type ListProps = {
+    title: string;
+    text: string;
+    items: Item[];
+    url: string;
+    flags?: Flag[];
+    type?: string;
+    withDuty?: boolean;
+};
 
 /** A list that people set up: names, order, active or not, and some yes-or-no choices. */
-export function ItemList({ title, text, items, url, flags = [], type }: ListProps) {
+export function ItemList({ title, text, items, url, flags = [], type, withDuty = false }: ListProps) {
     const [editing, setEditing] = useState<Item | 'new' | null>(null);
     const [deleting, setDeleting] = useState<Item | null>(null);
 
@@ -76,6 +87,7 @@ export function ItemList({ title, text, items, url, flags = [], type }: ListProp
                                             {item.name_en}
                                         </Text>
                                     )}
+                                    {item.duty && <Text size="sm">{item.duty}</Text>}
                                 </Table.Td>
                                 <Table.Td>
                                     <Group gap={6}>
@@ -127,6 +139,7 @@ export function ItemList({ title, text, items, url, flags = [], type }: ListProp
                     url={url}
                     flags={flags}
                     type={type}
+                    withDuty={withDuty}
                     onClose={() => setEditing(null)}
                 />
             )}
@@ -148,10 +161,11 @@ type FormProps = {
     url: string;
     flags: Flag[];
     type?: string;
+    withDuty: boolean;
     onClose: () => void;
 };
 
-function ItemForm({ item, next, title, url, flags, type, onClose }: FormProps) {
+function ItemForm({ item, next, title, url, flags, type, withDuty, onClose }: FormProps) {
     const form = useForm({
         name_bn: item?.name_bn ?? '',
         name_en: item?.name_en ?? '',
@@ -160,6 +174,7 @@ function ItemForm({ item, next, title, url, flags, type, onClose }: FormProps) {
         is_exclusive: item?.is_exclusive ?? false,
         can_combine: item?.can_combine ?? false,
         is_restricted: item?.is_restricted ?? false,
+        duty: item?.duty ?? '',
         ...(type && { type }),
     });
 
@@ -178,6 +193,7 @@ function ItemForm({ item, next, title, url, flags, type, onClose }: FormProps) {
         >
             <TextInput {...textField(form, 'name_bn', 'Name in Bangla')} required data-autofocus />
             <TextInput {...textField(form, 'name_en', 'Name in English')} />
+            {withDuty && <Textarea {...textField(form, 'duty', 'Duty')} autosize minRows={2} maxLength={500} />}
             <NumberInput
                 label={t('Order')}
                 required

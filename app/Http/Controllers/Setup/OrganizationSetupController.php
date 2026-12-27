@@ -28,7 +28,7 @@ class OrganizationSetupController extends Controller
         return Inertia::render('Setup/Organization', [
             'types' => MemberType::query()->orderBy('sort_order')->orderBy('id')->get()->map(fn (MemberType $type): array => [...$type->only($common), 'is_used' => $type->isUsed()]),
             'positions' => Position::query()->orderBy('sort_order')->orderBy('id')->get()
-                ->map(fn (Position $position): array => [...$position->only([...$common, 'is_exclusive', 'can_combine']), 'is_used' => $position->isUsed()]),
+                ->map(fn (Position $position): array => [...$position->only([...$common, 'duty', 'is_exclusive', 'can_combine']), 'is_used' => $position->isUsed()]),
             'activity_types' => ActivityType::query()->inOrder()->get()->map(fn (ActivityType $type): array => [...$type->only($common), 'is_used' => $type->isUsed()]),
             'teams' => $this->settings->get(Settings::TEAMS),
         ]);
@@ -109,6 +109,7 @@ class OrganizationSetupController extends Controller
     {
         return [
             ...$this->input($request, 'positions', $id),
+            ...$request->validate(['duty' => ['nullable', 'string', 'max:500']]),
             ...array_map(boolval(...), $request->validate(['is_exclusive' => ['required', 'boolean'], 'can_combine' => ['required', 'boolean']])),
         ];
     }

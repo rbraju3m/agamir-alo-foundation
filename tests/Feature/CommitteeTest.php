@@ -190,3 +190,17 @@ test('a position is corrected in a draft, but not after the start', function () 
     $change('Executive Member')->assertSessionHasErrors('position_id');
     expect($place->fresh()->position->name_en)->toBe('General Secretary');
 });
+
+test('the duty of a position is shown on the committee page', function () {
+    $committee = committee();
+    $this->post("/committees/{$committee->id}/assign", seat(Member::factory()->create(), 'President'))->assertSessionHasNoErrors();
+    $values = ['name_bn' => 'সভাপতি', 'name_en' => 'President', 'sort_order' => 1, 'is_active' => true, 'is_exclusive' => true, 'can_combine' => false];
+    $save = fn (string $duty) => $this->put('/setup/positions/'.position('President')->id, [...$values, 'duty' => $duty]);
+
+    $save(str_repeat('ক', 501))->assertSessionHasErrors('duty');
+    $save('পুরো সংগঠন পরিচালনা')->assertSessionHasNoErrors();
+    $this->get("/committees/{$committee->id}")->assertInertia(fn ($page) => $page->where('places.0.position.duty', 'পুরো সংগঠন পরিচালনা'));
+
+    $save('')->assertSessionHasNoErrors();
+    expect(position('President')->duty)->toBeNull();
+});

@@ -1102,6 +1102,10 @@ export const topics: Topic[] = [
                         'মেনুর {Settings} থেকে {Types, positions and teams} খুলুন।',
                     ),
                     w('Tap {Add} to add one, or {Edit} to change it.', 'নতুন যোগ করতে {Add}, বদলাতে {Edit} চাপুন।'),
+                    w(
+                        'Under {Duty}, write what the holder of a position does. The committee page shows it.',
+                        '{Duty} ঘরে লিখুন এই পদে থাকলে কী কাজ করতে হয়। কমিটির পাতায় তা দেখা যাবে।',
+                    ),
                 ],
             },
         ],

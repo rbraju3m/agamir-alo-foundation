@@ -154,6 +154,7 @@ Whether fees apply is in `fee_rates`, because it can change over time.
 | Column | Type | Notes |
 |---|---|---|
 | name_bn, name_en | varchar(100) | |
+| duty | varchar(500)? | What the holder does; shown on the committee page |
 | is_exclusive | boolean | Only one holder at a time per committee |
 | can_combine | boolean | Holder may also have another position in the committee |
 | sort_order, is_active | int, boolean | |

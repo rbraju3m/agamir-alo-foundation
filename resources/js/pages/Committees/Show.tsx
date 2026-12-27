@@ -37,7 +37,7 @@ import type { MemberSummary, Named } from '@/types';
 
 import { CommitteeForm, type Committee } from './CommitteeForm';
 
-type Position = Named & { id: number; is_exclusive: boolean };
+type Position = Named & { id: number; duty: string | null; is_exclusive: boolean };
 type Place = {
     id: number;
     member: MemberSummary;
@@ -160,6 +160,11 @@ export default function CommitteePage({ committee, places, positions, will_end }
                                         <Badge mt="sm" size="lg">
                                             {nameOf(place.position)}
                                         </Badge>
+                                    )}
+                                    {place.position.duty && (
+                                        <Text size="sm" mt="xs">
+                                            {place.position.duty}
+                                        </Text>
                                     )}
                                     <Text size="sm" c="dimmed" mt="xs">
                                         {formatPeriod(place.started_on, place.ended_on, draft ? undefined : t('now'))}

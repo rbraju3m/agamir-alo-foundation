@@ -176,9 +176,12 @@ class CommitteeController extends Controller
         ];
     }
 
-    /** @return array{id: int, name: string, name_bn: string, is_exclusive: bool} */
+    /** @return array{id: int, name: string, name_bn: string, duty: string|null, is_exclusive: bool} */
     private function position(Position $position): array
     {
-        return ['id' => $position->id, 'name' => $position->name_en ?? $position->name_bn, 'name_bn' => $position->name_bn, 'is_exclusive' => $position->is_exclusive];
+        return [
+            'id' => $position->id, 'name' => $position->name_en ?? $position->name_bn, 'name_bn' => $position->name_bn,
+            'duty' => $position->duty, 'is_exclusive' => $position->is_exclusive,
+        ];
     }
 }

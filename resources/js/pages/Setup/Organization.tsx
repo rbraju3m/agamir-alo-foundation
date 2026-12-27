@@ -37,6 +37,7 @@ export default function OrganizationSetup({ types, positions, activity_types, te
                     text={t('A position never gives access to the system by itself.')}
                     items={positions}
                     url="/setup/positions"
+                    withDuty
                     flags={[
                         {
                             name: 'is_exclusive',
