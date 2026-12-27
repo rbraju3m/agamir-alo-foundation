@@ -15,6 +15,8 @@ class SecurityHeaders
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'SAMEORIGIN',
             'Referrer-Policy' => 'same-origin',
+            // Asks Chrome for the model of a phone, for the list of sign-ins.
+            'Accept-CH' => 'Sec-CH-UA-Model, Sec-CH-UA-Platform-Version',
         ]);
 
         return $response;

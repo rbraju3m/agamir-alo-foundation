@@ -203,6 +203,10 @@ One transaction and one receipt of ৳900.
 - **L2.** Each line has the user, action, record, old and new values, time, and reason where one is needed.
 - **L3.** Nobody can edit or delete the log in the application.
 - **L4.** Passwords are never logged. NID and account numbers are masked.
+- **L5.** Each sign-in is kept with its device, IP address and times. What a browser says about its device can be made up, so it helps to recognise a device but proves nothing.
+- **L6.** Each page and file that is opened is kept for a year, without what was searched or filtered. The same page again within ten minutes counts once. Sign-ins and changes are kept for good.
+- **L7.** The name of a person who received help is not kept among the opened pages.
+- **L8.** Only those who may read the audit log see sign-ins and opened pages. The people who use the system should be told that this is recorded.
 
 ## 10. Checks that must always hold
 

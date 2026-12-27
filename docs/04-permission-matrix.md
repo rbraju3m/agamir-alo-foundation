@@ -171,7 +171,7 @@ Without `beneficiaries.view`, a user sees that an expense helped a person, but n
 | `GET /users` | `users.view` |
 | `POST /users`, `PUT /users/{id}`, `POST /users/{id}/deactivate`, `/activate` | `users.manage` |
 | `GET /roles`, `POST /roles`, `PUT /roles/{id}`, `DELETE /roles/{id}` (unused, not built-in) | `roles.manage` |
-| `GET /audit-log` | `audit.view` |
+| `GET /audit-log`, `GET /sign-ins`, `GET /sign-ins/{id}` | `audit.view` |
 | `PUT /maintenance`, `DELETE /maintenance` | Super Admin only; no role can be given this |
 | `GET /account`, `PUT /account/password` | Signed in; own account only |
 | `GET /manifest.webmanifest`, `GET /logo`, `PUT /locale` | Everyone |

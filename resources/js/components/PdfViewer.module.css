@@ -1,0 +1,96 @@
+.window {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding: 0;
+    background: var(--mantine-color-default-hover);
+}
+
+.bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--mantine-spacing-sm);
+    padding: 8px max(12px, env(safe-area-inset-left));
+    color: var(--mantine-color-text);
+    background: var(--mantine-color-body);
+    border-bottom: 1px solid var(--mantine-color-default-border);
+    box-shadow: var(--mantine-shadow-xs);
+    z-index: 1;
+}
+
+.title {
+    flex: 1;
+    min-width: 0;
+}
+
+.pages {
+    flex: 1;
+    overflow: auto;
+    padding: 16px 12px 24px;
+    overscroll-behavior: contain;
+}
+
+.page {
+    position: relative;
+    margin: 0 auto 16px;
+    background: #fff;
+    border-radius: 3px;
+    box-shadow:
+        0 1px 3px rgb(0 0 0 / 18%),
+        0 8px 24px rgb(0 0 0 / 12%);
+    overflow: hidden;
+}
+
+.page canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.middle {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--mantine-spacing-md);
+    padding: var(--mantine-spacing-lg);
+    text-align: center;
+}
+
+/* On a phone the buttons are where the thumb is. */
+.tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.save {
+    margin-left: 6px;
+}
+
+@media (max-width: 48em) {
+    .tools {
+        order: 3;
+        flex: none;
+        gap: 4px;
+        justify-content: space-between;
+        padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+        background: var(--mantine-color-body);
+        border-top: 1px solid var(--mantine-color-default-border);
+    }
+
+    .save {
+        flex: 1;
+        max-width: 220px;
+        padding-inline: 4px;
+    }
+}
+
+/* The smallest phones have room for the word or the picture, and the word says more. */
+@media (max-width: 22em) {
+    .save [data-position='left'] {
+        display: none;
+    }
+}

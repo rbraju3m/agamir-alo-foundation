@@ -128,7 +128,7 @@ const pictures = (t) => {
         compare: { url: '/accounts/1/statement', height: 640, first: (p) => button(p, 'Compare balance').click(), marks: (p) => [null, field(p, 'Statement or counted cash').first(), field(p, 'Reason').first()] },
         transfer: { url: '/transactions', height: 860, first: (p) => button(p, 'Move money').click(), marks: (p) => [field(p, 'From account').first(), field(p, 'To account').first(), field(p, 'Amount').first()] },
         people: { url: '/beneficiaries', height: 620, marks: (p) => [button(p, 'Add person'), p.getByPlaceholder(t('Type a name or mobile')), rows(p).first().locator('a').first()] },
-        report: { url: '/reports/finance', height: 860, marks: (p) => [button(p, 'This year'), inputs(p).first(), button(p, 'Print or save as PDF'), p.locator('main button', { hasText: t('Download') }).first()] },
+        report: { url: '/reports/finance', height: 860, marks: (p) => [button(p, 'This year'), inputs(p).first(), button(p, 'View PDF'), p.locator('main button', { hasText: t('Download') }).first()] },
         committee: { url: '/committees/1', height: 900, marks: (p) => [button(p, 'Add member'), inputs(p).first(), button(p, 'Start committee')] },
         advisors: { url: '/advisors', height: 640, marks: (p) => [p.getByRole('tab').last(), p.locator('main a[href*="/members/"]').first()] },
         team: { url: '/teams/1', height: 900, marks: (p) => [button(p, 'Add member'), button(p, 'Activate'), rows(p).first()] },
@@ -138,6 +138,7 @@ const pictures = (t) => {
         import: { url: '/imports/members', height: 860, marks: (p) => [link(p, 'Empty Excel file'), button(p, 'Upload')] },
         'fee-rates': { url: '/setup/fees', height: 900, marks: (p) => [card(p, 'When fees are charged'), button(p, 'Add rate'), p.locator('main').getByText('৳').first()] },
         foundation: { url: '/settings', height: 1000, marks: (p) => [button(p, 'Edit').first(), p.getByText(t.language === 'bn' ? '০১৭০০০০০০০০' : '01700000000').first(), card(p, 'Parts in use')] },
+        'sign-ins': { url: '/sign-ins', height: 760, marks: (p) => [inputs(p).first(), rows(p).first().locator('td').nth(1), rows(p).first().locator('a').first()] },
         log: { url: '/audit-log', height: 860, marks: (p) => [inputs(p).first(), inputs(p).nth(3), rows(p).first()] },
     };
 };

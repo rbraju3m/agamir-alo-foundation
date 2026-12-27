@@ -14,6 +14,8 @@
         "laravel/fortify": "^1.45",
         "laravel/framework": "^12.78",
         "laravel/tinker": "^3.2",
+        "matomo/device-detector": "^6.5",
+        "mpdf/mpdf": "^8.3",
         "openspout/openspout": "^4.28",
         "spatie/laravel-permission": "^6.25"
     },

@@ -1,43 +1,19 @@
 import { router } from '@inertiajs/react';
-import { Badge, Button, Group, Modal, Paper, Select, Stack, Table, Text } from '@mantine/core';
+import { Badge, Button, Group, Modal, Paper, Select, Table, Text } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { useState } from 'react';
 
+import { AuditDetails, eventColors, subjectOf, type Log } from '@/components/AuditDetails';
 import { PhoneTable } from '@/components/PhoneTable';
 import { EmptyState } from '@/components/EmptyState';
 import { ListFooter } from '@/components/ListFooter';
 import { PageHeader } from '@/components/PageHeader';
-import { formatDateTime, t, type Text as Label } from '@/lib/i18n';
-import { eventLabels, fieldLabels, labelOf, moduleLabels, showValue } from '@/lib/labels';
+import { formatDateTime, t } from '@/lib/i18n';
+import { eventLabels, labelOf, moduleLabels } from '@/lib/labels';
 import type { Paginated } from '@/types';
 
-type Values = Record<string, unknown> | null;
-type Log = {
-    id: number;
-    at: string;
-    user: string | null;
-    event: string;
-    module: string;
-    subject: string | null;
-    old: Values;
-    new: Values;
-    reason: string | null;
-    ip: string | null;
-};
 type Filters = { from: string | null; to: string | null; module: string | null; user: string | null };
 type Props = { logs: Paginated<Log>; filters: Filters; modules: string[]; users: { id: number; name: string }[] };
-
-const colors: Record<string, string> = { created: 'green', deleted: 'red', sign_in_failed: 'red' };
-
-/** Settings are logged under their key rather than a name. */
-const settingLabels: Record<string, Label> = {
-    organization: 'Foundation details',
-    teams: 'Teams',
-    books: 'Finished months',
-    fees: 'Fee rates',
-};
-const subjectOf = (log: Log) =>
-    log.module === 'settings' ? labelOf(settingLabels, log.subject ?? '') : (log.subject ?? '–');
 
 export default function AuditLog({ logs, filters, modules, users }: Props) {
     const [open, setOpen] = useState<Log | null>(null);
@@ -105,7 +81,7 @@ export default function AuditLog({ logs, filters, modules, users }: Props) {
                                         <Table.Td>{formatDateTime(log.at)}</Table.Td>
                                         <Table.Td>{log.user ?? t('System')}</Table.Td>
                                         <Table.Td>
-                                            <Badge color={colors[log.event] ?? 'blue'}>
+                                            <Badge color={eventColors[log.event] ?? 'blue'}>
                                                 {labelOf(eventLabels, log.event)}
                                             </Badge>
                                         </Table.Td>
@@ -139,42 +115,8 @@ export default function AuditLog({ logs, filters, modules, users }: Props) {
                 title={open ? labelOf(eventLabels, open.event) : ''}
                 size="lg"
             >
-                {open && <Details log={open} />}
+                {open && <AuditDetails log={open} />}
             </Modal>
         </>
-    );
-}
-
-function Details({ log }: { log: Log }) {
-    const fields = [...new Set([...Object.keys(log.old ?? {}), ...Object.keys(log.new ?? {})])];
-
-    return (
-        <Stack>
-            <Text>
-                {subjectOf(log)} · {log.user ?? t('System')} · {formatDateTime(log.at)}
-                {log.ip && ` · ${log.ip}`}
-            </Text>
-            {log.reason && <Text>{t('Reason: :reason', { reason: log.reason })}</Text>}
-            {fields.length > 0 && (
-                <Table withTableBorder>
-                    <Table.Thead>
-                        <Table.Tr>
-                            <Table.Th>{t('Field')}</Table.Th>
-                            <Table.Th>{t('Before')}</Table.Th>
-                            <Table.Th>{t('After')}</Table.Th>
-                        </Table.Tr>
-                    </Table.Thead>
-                    <Table.Tbody>
-                        {fields.map((field) => (
-                            <Table.Tr key={field}>
-                                <Table.Td>{labelOf(fieldLabels, field)}</Table.Td>
-                                <Table.Td>{showValue(log.old?.[field], field)}</Table.Td>
-                                <Table.Td>{showValue(log.new?.[field], field)}</Table.Td>
-                            </Table.Tr>
-                        ))}
-                    </Table.Tbody>
-                </Table>
-            )}
-        </Stack>
     );
 }

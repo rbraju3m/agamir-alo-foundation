@@ -305,6 +305,7 @@ export const fieldLabels: Record<string, Text> = {
     until: 'Expected back on',
     report: 'Report',
     format: 'Kind of file',
+    device: 'Device',
     from: 'From',
     to: 'To',
 };

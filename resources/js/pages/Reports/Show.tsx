@@ -1,12 +1,14 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Alert, Anchor, Button, Group, Menu, Paper, Select, SimpleGrid, Table, Text } from '@mantine/core';
-import { IconDownload, IconPrinter } from '@tabler/icons-react';
+import { IconDownload, IconFileTypePdf, IconPrinter } from '@tabler/icons-react';
 import { useState } from 'react';
 
 import { DateField } from '@/components/DateField';
 import { EmptyState } from '@/components/EmptyState';
+import { Figure } from '@/components/Figure';
 import { MemberSelect } from '@/components/MemberSelect';
 import { PageHeader } from '@/components/PageHeader';
+import { PdfViewer } from '@/components/PdfViewer';
 import {
     formatDate,
     formatDateTime,
@@ -21,7 +23,7 @@ import {
 import { openRow } from '@/lib/openRow';
 import type { MemberSummary } from '@/types';
 
-type Kind = 'text' | 'code' | 'number' | 'money' | 'date' | 'month';
+type Kind = 'text' | 'code' | 'number' | 'money' | 'date' | 'month' | 'fee';
 type Cell = string | number | null;
 type Filter = { name: string; label: string; value: string } & (
     | { kind: 'date' }
@@ -37,6 +39,7 @@ type Props = {
     rows: { cells: Cell[]; href?: string | null; style?: 'heading' | 'total' }[];
     total: Cell[] | null;
     note: string | null;
+    figures: { label: string; value: string | number; kind: Kind }[];
     has_more: boolean;
     may_export: boolean;
 };
@@ -53,11 +56,19 @@ const show = (value: Cell, kind: Kind): string => {
         return '';
     }
 
+    // The word "Total" stands in the first column, which can be one of months.
+    if ((kind === 'date' || kind === 'month') && !/^\d{4}-/.test(String(value))) {
+        return String(value);
+    }
+
     switch (kind) {
         case 'money':
             return formatMoney(String(value));
         case 'number':
             return formatNumber(Number(value));
+        // Below zero is still unpaid, and nothing at all was waived.
+        case 'fee':
+            return Number(value) === 0 ? '–' : formatMoney(String(value)).replace('৳', '');
         case 'date':
             return formatDate(String(value));
         case 'month':
@@ -83,7 +94,7 @@ const periods = () => {
 };
 
 export default function Report(props: Props) {
-    const { group, name, reports, filters, columns, rows, total, note, has_more, may_export } = props;
+    const { group, name, reports, filters, columns, rows, total, note, figures, has_more, may_export } = props;
     const { organization } = usePage().props;
     const title = reports.find((report) => report.name === name)?.title ?? '';
     const values = (changes: Record<string, string> = {}) => ({
@@ -96,16 +107,30 @@ export default function Report(props: Props) {
     const isUsual = periods().some(({ from, to }) => from === values().from && to === values().to);
     /** Someone wants to write the dates. */
     const [choosing, setChoosing] = useState(false);
-    const isRight = (kind: Kind | undefined) => kind === 'money' || kind === 'number';
+    const [viewing, setViewing] = useState(false);
+    // Twelve months beside each other need every bit of room.
+    const isWide = columns.length > 8;
+    const isRight = (kind: Kind | undefined) => kind === 'money' || kind === 'number' || kind === 'fee';
+    const file = (format: string) => `/reports/${group}/${name}?${new URLSearchParams(values({ format }))}`;
+    // The name of a row opens its record. A row without a name opens from its first cell.
+    const opener = Math.max(
+        0,
+        columns.findIndex(({ kind }) => kind === 'text'),
+    );
     const line = (cells: Cell[], href?: string | null) =>
         cells.map((cell, index) => {
             const kind = columns[index]?.kind ?? 'text';
             const text = show(cell, kind);
-            // The name of the row, or its number when it has none, opens the record.
-            const opens = href && text !== '' && index === cells.findIndex((_, at) => columns[at]?.kind === 'text');
+            const opens = href && text !== '' && index === opener;
+            const isOwed = kind === 'fee' && String(cell).startsWith('-');
 
             return (
-                <Table.Td key={index} ta={isRight(kind) ? 'right' : undefined}>
+                <Table.Td
+                    key={index}
+                    ta={isRight(kind) ? 'right' : undefined}
+                    c={isOwed ? 'red' : undefined}
+                    fw={isOwed ? 600 : undefined}
+                >
                     {opens ? (
                         <Anchor component={Link} href={href} c="inherit" fw={600}>
                             {text}
@@ -120,12 +145,17 @@ export default function Report(props: Props) {
     return (
         <>
             <PageHeader title={title} section={titles[group]}>
+                {may_export && (
+                    <Button leftSection={<IconFileTypePdf size={20} aria-hidden />} onClick={() => setViewing(true)}>
+                        {t('View PDF')}
+                    </Button>
+                )}
                 <Button
                     variant="default"
                     leftSection={<IconPrinter size={18} aria-hidden />}
                     onClick={() => window.print()}
                 >
-                    {t('Print or save as PDF')}
+                    {t('Print')}
                 </Button>
                 {may_export && (
                     <Menu>
@@ -135,13 +165,9 @@ export default function Report(props: Props) {
                             </Button>
                         </Menu.Target>
                         <Menu.Dropdown>
-                            {(['xlsx', 'csv'] as const).map((format) => (
-                                <Menu.Item
-                                    key={format}
-                                    component="a"
-                                    href={`/reports/${group}/${name}?${new URLSearchParams(values({ format }))}`}
-                                >
-                                    {format === 'xlsx' ? 'Excel' : 'CSV'}
+                            {(['pdf', 'xlsx', 'csv'] as const).map((format) => (
+                                <Menu.Item key={format} component="a" href={file(format)}>
+                                    {{ pdf: 'PDF', xlsx: 'Excel', csv: 'CSV' }[format]}
                                 </Menu.Item>
                             ))}
                         </Menu.Dropdown>
@@ -159,6 +185,21 @@ export default function Report(props: Props) {
                     ))}
                 <Text size="sm">{t('Printed: :time', { time: formatDateTime(new Date().toISOString()) })}</Text>
             </div>
+            {viewing && (
+                <PdfViewer
+                    url={file('pdf')}
+                    title={title}
+                    fileName={`${group}-${name}-${today()}.pdf`}
+                    onClose={() => setViewing(false)}
+                />
+            )}
+            {figures.length > 0 && (
+                <SimpleGrid cols={{ base: 2, md: figures.length }} spacing="sm" mb="md">
+                    {figures.map(({ label, value, kind }) => (
+                        <Figure key={label} label={label} value={show(value, kind)} />
+                    ))}
+                </SimpleGrid>
+            )}
             <Paper>
                 {hasPeriod && (
                     <SimpleGrid
@@ -237,8 +278,13 @@ export default function Report(props: Props) {
                 {rows.length === 0 ? (
                     <EmptyState text={t('There is nothing to report for this choice.')} />
                 ) : (
-                    <Table.ScrollContainer minWidth={columns.length > 4 ? 760 : 360} onClick={openRow}>
-                        <Table highlightOnHover verticalSpacing="xs">
+                    <Table.ScrollContainer minWidth={isWide ? 940 : columns.length > 4 ? 760 : 360} onClick={openRow}>
+                        <Table
+                            highlightOnHover
+                            verticalSpacing="xs"
+                            horizontalSpacing={isWide ? 6 : undefined}
+                            fz={isWide ? 'sm' : undefined}
+                        >
                             <Table.Thead>
                                 <Table.Tr>
                                     {columns.map((column) => (

@@ -22,25 +22,14 @@ class AuditLogController extends Controller
             'user' => ['nullable', 'integer'],
         ]);
 
-        $logs = AuditLog::query()->with('user:id,name')
+        $logs = AuditLog::query()->with('user:id,name', 'signIn')
             ->when($filters['from'] ?? null, fn (Builder $query, string $from) => $query->where('created_at', '>=', "{$from} 00:00:00"))
             ->when($filters['to'] ?? null, fn (Builder $query, string $to) => $query->where('created_at', '<=', "{$to} 23:59:59"))
             ->when($filters['module'] ?? null, fn (Builder $query, string $module) => $query->where('module', $module))
             ->when($filters['user'] ?? null, fn (Builder $query, int|string $user) => $query->where('user_id', $user))
             ->latest('id')
             ->paginate(30)->withQueryString()
-            ->through(fn (AuditLog $log): array => [
-                'id' => $log->id,
-                'at' => $log->created_at->toIso8601String(),
-                'user' => $log->user?->name,
-                'event' => $log->event,
-                'module' => $log->module,
-                'subject' => $log->subject_label,
-                'old' => $log->old_values,
-                'new' => $log->new_values,
-                'reason' => $log->reason,
-                'ip' => $log->ip_address,
-            ]);
+            ->through(fn (AuditLog $log): array => $log->describe());
 
         return Inertia::render('AuditLog/Index', [
             'logs' => $logs,

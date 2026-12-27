@@ -24,8 +24,11 @@ class Audit
         ?string $reason = null,
         ?int $userId = null,
     ): AuditLog {
+        $by = $userId ?? Auth::id();
+
         return AuditLog::create([
-            'user_id' => $userId ?? Auth::id(),
+            'user_id' => $by,
+            'sign_in_id' => SignIns::currentId($by === null ? null : (int) $by),
             'event' => $event,
             'module' => $module,
             'subject_type' => $subject === null ? null : class_basename($subject),

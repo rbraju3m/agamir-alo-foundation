@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import {
     ActionIcon,
     Badge,
@@ -12,7 +12,7 @@ import {
     Tooltip,
 } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
-import { IconPencil, IconPlus, IconSearch, IconUserCheck, IconUserOff } from '@tabler/icons-react';
+import { IconHistory, IconPencil, IconPlus, IconSearch, IconUserCheck, IconUserOff } from '@tabler/icons-react';
 import { useState } from 'react';
 
 import { PhoneTable } from '@/components/PhoneTable';
@@ -125,45 +125,59 @@ export default function Users({ users, filters, roles }: Props) {
                                             </Badge>
                                         </Table.Td>
                                         <Table.Td>
-                                            {can('users.manage') && user.may_manage && (
-                                                <Group gap={4} justify="flex-end" wrap="nowrap">
-                                                    <Tooltip label={t('Edit')}>
+                                            <Group gap={4} justify="flex-end" wrap="nowrap">
+                                                {can('audit.view') && (
+                                                    <Tooltip label={t('Sign-ins and activity')}>
                                                         <ActionIcon
+                                                            component={Link}
+                                                            href={`/sign-ins?user=${user.id}`}
                                                             variant="subtle"
-                                                            aria-label={`${t('Edit')}: ${user.name}`}
-                                                            onClick={() => setEditing(user)}
+                                                            aria-label={`${t('Sign-ins and activity')}: ${user.name}`}
                                                         >
-                                                            <IconPencil size={18} />
+                                                            <IconHistory size={18} />
                                                         </ActionIcon>
                                                     </Tooltip>
-                                                    {user.id !== viewer?.id && !user.is_owner && (
-                                                        <Tooltip
-                                                            label={user.is_active ? t('Deactivate') : t('Activate')}
-                                                        >
+                                                )}
+                                                {can('users.manage') && user.may_manage && (
+                                                    <>
+                                                        <Tooltip label={t('Edit')}>
                                                             <ActionIcon
                                                                 variant="subtle"
-                                                                color={user.is_active ? 'red' : 'green'}
-                                                                aria-label={`${user.is_active ? t('Deactivate') : t('Activate')}: ${user.name}`}
-                                                                onClick={() =>
-                                                                    user.is_active
-                                                                        ? setLeaving(user)
-                                                                        : router.post(
-                                                                              `/users/${user.id}/activate`,
-                                                                              {},
-                                                                              { preserveScroll: true },
-                                                                          )
-                                                                }
+                                                                aria-label={`${t('Edit')}: ${user.name}`}
+                                                                onClick={() => setEditing(user)}
                                                             >
-                                                                {user.is_active ? (
-                                                                    <IconUserOff size={18} />
-                                                                ) : (
-                                                                    <IconUserCheck size={18} />
-                                                                )}
+                                                                <IconPencil size={18} />
                                                             </ActionIcon>
                                                         </Tooltip>
-                                                    )}
-                                                </Group>
-                                            )}
+                                                        {user.id !== viewer?.id && !user.is_owner && (
+                                                            <Tooltip
+                                                                label={user.is_active ? t('Deactivate') : t('Activate')}
+                                                            >
+                                                                <ActionIcon
+                                                                    variant="subtle"
+                                                                    color={user.is_active ? 'red' : 'green'}
+                                                                    aria-label={`${user.is_active ? t('Deactivate') : t('Activate')}: ${user.name}`}
+                                                                    onClick={() =>
+                                                                        user.is_active
+                                                                            ? setLeaving(user)
+                                                                            : router.post(
+                                                                                  `/users/${user.id}/activate`,
+                                                                                  {},
+                                                                                  { preserveScroll: true },
+                                                                              )
+                                                                    }
+                                                                >
+                                                                    {user.is_active ? (
+                                                                        <IconUserOff size={18} />
+                                                                    ) : (
+                                                                        <IconUserCheck size={18} />
+                                                                    )}
+                                                                </ActionIcon>
+                                                            </Tooltip>
+                                                        )}
+                                                    </>
+                                                )}
+                                            </Group>
                                         </Table.Td>
                                     </Table.Tr>
                                 ))}

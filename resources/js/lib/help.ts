@@ -40,6 +40,7 @@ export const guide: Record<string, string> = {
     '/roles': 'roles',
     '/imports/members': 'import',
     '/audit-log': 'log',
+    '/sign-ins': 'log',
     '/setup/fees': 'setup',
     '/setup/finance': 'setup',
     '/setup/organization': 'setup',

@@ -7,12 +7,15 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Audit;
 use App\Services\Parts;
+use App\Services\SignIns;
+use App\Support\Device;
 use App\Support\Digits;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Contracts\Auth\Access\Gate as GateContract;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -55,6 +58,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Event::listen(function (Login $event): void {
             if ($event->user instanceof User) {
+                app(SignIns::class)->start($event->user, Auth::viaRemember());
                 Audit::write('signed_in', 'access', $event->user, $event->user->name, userId: $event->user->id);
             }
         });
@@ -62,6 +66,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(function (Logout $event): void {
             if ($event->user instanceof User) {
                 Audit::write('signed_out', 'access', $event->user, $event->user->name, userId: $event->user->id);
+                app(SignIns::class)->end($event->user);
             }
         });
 
@@ -71,7 +76,7 @@ class AppServiceProvider extends ServiceProvider
             $user = User::findForSignIn(str_contains($typed, '@') ? $typed : (string) Digits::mobile($typed));
 
             if ($user !== null) {
-                Audit::write('sign_in_failed', 'access', $user, $user->name);
+                Audit::write('sign_in_failed', 'access', $user, $user->name, new: array_filter(['device' => Device::inWords(request())]) ?: null);
             }
         });
     }

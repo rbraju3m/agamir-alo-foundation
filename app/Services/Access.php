@@ -142,6 +142,7 @@ class Access
     {
         $user->forceFill(['remember_token' => null])->save();
         DB::table(config()->string('session.table'))->where('user_id', $user->id)->delete();
+        app(SignIns::class)->endAll($user);
     }
 
     /** Locks the Super Admins, so two of them cannot remove each other at the same moment. */

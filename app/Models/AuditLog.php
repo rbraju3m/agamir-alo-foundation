@@ -37,4 +37,29 @@ class AuditLog extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    /** @return BelongsTo<SignIn, $this> */
+    public function signIn(): BelongsTo
+    {
+        return $this->belongsTo(SignIn::class);
+    }
+
+    /** @return array<string, mixed> */
+    public function describe(): array
+    {
+        return [
+            'id' => $this->id,
+            'at' => $this->created_at->toIso8601String(),
+            'user' => $this->user?->name,
+            'event' => $this->event,
+            'module' => $this->module,
+            'subject' => $this->subject_label,
+            'old' => $this->old_values,
+            'new' => $this->new_values,
+            'reason' => $this->reason,
+            'ip' => $this->ip_address,
+            'sign_in' => $this->sign_in_id,
+            'device' => $this->signIn === null ? null : implode(', ', array_filter([$this->signIn->device, $this->signIn->platform, $this->signIn->browser])),
+        ];
+    }
 }

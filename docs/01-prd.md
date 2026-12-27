@@ -49,6 +49,7 @@ Sign-in, users, roles, organization settings, audit log and page layout.
 - Deactivating a user ends their access immediately.
 - The last active Super Admin cannot be removed or deactivated.
 - Every important change appears in the audit log with old and new values.
+- Each sign-in is kept with the person, device, system, browser, IP address and times, together with the pages they opened and what they changed (asked for by the owner on 27 December 2026).
 
 ### 4.2 Members (Phase 3)
 Register, profile, photo, documents, status and type history, search, export and print.
@@ -96,14 +97,15 @@ Rates, exemptions, monthly dues, a collection page and fee history.
 ### 4.9 Dashboard and reports (Phase 6)
 - Every figure comes from the database, and a user sees only what they may view.
 - Report totals equal the ledger for the same period.
-- Reports can be printed, saved as PDF from the browser, and downloaded as Excel or CSV.
+- Reports can be printed, read as a PDF inside the application, and downloaded as PDF, Excel or CSV. A PDF has the name and logo of the foundation, page numbers, and at most 2,000 rows; Excel and CSV have all rows (27 December 2026).
 
 | Group | Reports |
 |---|---|
 | Members | Member list, by status, by type, advisors, committee, teams, contribution history, fee history, outstanding dues |
-| Income | Daily, monthly, yearly; by category, member, payment method, account |
-| Expenses | Daily, monthly, yearly; by category, payment method, account |
-| Financial | Income and expense, financial position, account statements, monthly and yearly summary, fund balances |
+| Fees | Unpaid by member, by month, and every unpaid month; the register of a year (each member beside twelve months); payments; charged and paid |
+| Income | Every entry; daily, monthly, yearly; by category, member, payment method, account |
+| Expenses | Every entry; daily, monthly, yearly; by category, payment method, account |
+| Financial | Income and expense, cash book with the balance after each entry, financial position, account statements, monthly and yearly summary, fund balances |
 | Activities | Activity list, participation, budget against actual expense |
 
 ### 4.10 Historical import (members in Phase 3, finance in Phase 7)

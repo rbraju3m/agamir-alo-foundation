@@ -27,6 +27,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\Setup\FeeSetupController;
 use App\Http\Controllers\Setup\FinanceSetupController;
 use App\Http\Controllers\Setup\OrganizationSetupController;
+use App\Http\Controllers\SignInController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -36,7 +37,7 @@ Route::put('/locale', LocaleController::class)->name('locale');
 Route::get('/manifest.webmanifest', AppManifestController::class)->name('manifest');
 Route::get('/logo', [SettingsController::class, 'logo'])->name('logo');
 
-Route::middleware(['auth', 'ready'])->group(function () {
+Route::middleware(['auth', 'ready', 'tracked'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::inertia('/guide/{topic?}', 'Guide/Index')->where('topic', '[a-z-]+')->name('guide');
     Route::get('/account', [AccountController::class, 'show'])->name('account.show');
@@ -277,6 +278,8 @@ Route::middleware(['auth', 'ready'])->group(function () {
     });
 
     Route::get('/audit-log', AuditLogController::class)->name('audit-log')->can(Ability::AuditView);
+    Route::get('/sign-ins', [SignInController::class, 'index'])->name('sign-ins.index')->can(Ability::AuditView);
+    Route::get('/sign-ins/{signIn}', [SignInController::class, 'show'])->name('sign-ins.show')->can(Ability::AuditView);
 });
 
 // Unknown addresses go through the web middleware, so the error page knows the language.

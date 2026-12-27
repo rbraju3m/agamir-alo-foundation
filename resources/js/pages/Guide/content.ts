@@ -765,8 +765,8 @@ export const topics: Topic[] = [
                 steps: [
                     w('Tap the time you want to see.', 'কোন সময়ের রিপোর্ট চান তাতে চাপুন।'),
                     w('Tap here to choose another report.', 'অন্য রিপোর্ট দেখতে এখানে চাপুন।'),
-                    w('Print it, or save it as a PDF.', 'প্রিন্ট করুন বা PDF হিসেবে সেভ করুন।'),
-                    w('Get it as an Excel file.', 'এক্সেল ফাইল হিসেবে নামান।'),
+                    w('Read it as a PDF, enlarge it and download it.', 'PDF হিসেবে দেখুন, বড় করে পড়ুন ও ডাউনলোড করুন।'),
+                    w('Get it as an Excel file, or as a PDF straight away.', 'এক্সেল ফাইল নামান, বা সরাসরি PDF নামান।'),
                 ],
             },
         ],
@@ -774,6 +774,10 @@ export const topics: Topic[] = [
             w(
                 'Open {Reports} in the menu to find them. Then choose the days.',
                 'মেনুতে {Reports} খুললে এগুলো পাবেন। তারপর কোন সময়ের রিপোর্ট চান তা বেছে নিন।',
+            ),
+            w(
+                'Who owes what is under {Fee reports}: by member, by month, or the whole year in one table.',
+                'কার কত চাঁদা বাকি তা {Fee reports} এ আছে: সদস্য অনুযায়ী, মাস অনুযায়ী, বা পুরো বছর এক তালিকায়।',
             ),
         ],
     },
@@ -1159,6 +1163,24 @@ export const topics: Topic[] = [
                     w('Choose the days.', 'কোন দিনের কাজ দেখতে চান তা বেছে নিন।'),
                     w('Choose a part of the system or a person.', 'কোন অংশ বা কোন মানুষের কাজ দেখতে চান তা বেছে নিন।'),
                     w('Each line says who did what, and when.', 'প্রতিটি লেখায় থাকে কে, কখন, কী করেছেন।'),
+                ],
+            },
+            {
+                title: w('Who signed in, and on which device', 'কে কোন ডিভাইস থেকে ঢুকেছেন'),
+                picture: 'sign-ins',
+                steps: [
+                    w(
+                        'Open {Sign-ins and activity} in the menu. Choose a person.',
+                        'মেনুতে {Sign-ins and activity} খুলুন। একজন মানুষ বেছে নিন।',
+                    ),
+                    w(
+                        'See the phone or computer, its address on the internet, and the time.',
+                        'কোন ফোন বা কম্পিউটার, তার আইপি ঠিকানা আর সময় দেখুন।',
+                    ),
+                    w(
+                        'Tap a name to see every page they opened and everything they changed.',
+                        'নামে চাপুন। কোন কোন পাতা খুলেছেন আর কী কী বদলেছেন, সব দেখতে পাবেন।',
+                    ),
                 ],
             },
         ],

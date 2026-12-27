@@ -5,7 +5,9 @@ use App\Http\Middleware\EnsureNotUnderMaintenance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\TrackVisit;
 use App\Support\Appearance;
+use App\Support\Cloudflare;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,7 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [SecurityHeaders::class, SetLocale::class, EnsureNotUnderMaintenance::class, HandleInertiaRequests::class]);
         // Written by the browser, and only two words from a fixed list.
         $middleware->encryptCookies(except: [Appearance::COOKIE]);
-        $middleware->alias(['ready' => EnsureAccountIsReady::class]);
+        $middleware->alias(['ready' => EnsureAccountIsReady::class, 'tracked' => TrackVisit::class]);
+        // The live site is behind Cloudflare, which passes on the address of the visitor. Nobody else is believed.
+        $middleware->trustProxies(at: Cloudflare::ADDRESSES, headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {

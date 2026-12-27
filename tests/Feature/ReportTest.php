@@ -6,6 +6,7 @@ use App\Models\Beneficiary;
 use App\Models\FeeRate;
 use App\Models\FinancialAccount;
 use App\Models\Member;
+use App\Models\MembershipDue;
 use App\Models\MemberType;
 use App\Models\ReversalRequest;
 use App\Models\Transaction;
@@ -16,6 +17,7 @@ use App\Services\MemberRegister;
 use App\Services\Settings;
 use App\Services\Transactions;
 use App\Support\Money;
+use App\Support\Show;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -84,6 +86,8 @@ test('fee reports agree with what the fee pages say', function () {
 
     $owed = (string) Fees::owed()->sum('unpaid');
     expect(Money::toPaisa(reportPage('fees/dues')->total[5]))->toBe(Money::toPaisa($owed))
+        ->and(reportPage('fees/dues-months')->total[5])->toBe(Money::fromPaisa(Money::toPaisa($owed)))
+        ->and(reportPage('fees/dues-all')->total[6])->toBe(Money::fromPaisa(Money::toPaisa($owed)))
         ->and(reportPage('fees/payments')->total[6])->toBe('750.00')
         ->and(reportPage("fees/payments?member={$second->id}")->rows)->toBe([]);
 
@@ -91,6 +95,61 @@ test('fee reports agree with what the fee pages say', function () {
         $total = array_slice(reportPage("fees/history?by={$by}&from=2026-10-01")->total, -4);
         expect($total)->toBe(['1800.00', '0.00', '750.00', Money::fromPaisa(Money::toPaisa($owed))]);
     }
+});
+
+test('unpaid months are listed by month, by member and in the register of a year', function () {
+    $type = MemberType::query()->orderBy('id')->firstOrFail();
+    app(Settings::class)->put(Settings::FEES, ['start_month' => '2026-10-01']);
+    FeeRate::create(['member_type_id' => $type->id, 'effective_from' => '2026-10-01', 'amount' => '300']);
+    [$first, $second] = array_map(fn (string $name): Member => app(MemberRegister::class)->add(['name_bn' => $name, 'joined_on' => '2025-01-01', 'member_type_id' => $type->id], MemberStatus::Active), ['রহিম', 'করিম']);
+    app(Fees::class)->createDues();
+    // The first pays October, November, December, January and a part of February 2027.
+    app(Fees::class)->collect(
+        [['member_id' => $first->id, 'amount' => '1300', 'reference_no' => null]],
+        ['transaction_date' => '2026-12-10', 'financial_account_id' => account()->id, 'payment_method_id' => (int) DB::table('payment_methods')->min('id')], (string) Str::uuid(), User::query()->firstOrFail(),
+    );
+    app(Fees::class)->collect(
+        [['member_id' => $second->id, 'amount' => '400', 'reference_no' => null]],
+        ['transaction_date' => '2026-12-10', 'financial_account_id' => account()->id, 'payment_method_id' => (int) DB::table('payment_methods')->min('id')], (string) Str::uuid(), User::query()->firstOrFail(),
+    );
+    app(Fees::class)->waive(MembershipDue::query()->where('member_id', $second->id)->where('month', '2026-12-01')->sole(), 'অসুস্থ', User::query()->firstOrFail());
+
+    $months = reportPage('fees/dues-months');
+    expect(array_column($months->rows, 'cells'))->toBe([['2026-11-01', 1, '600.00', '0.00', '400.00', '200.00']])
+        ->and($months->rows[0]['href'])->toBe('/reports/fees/dues-all?month=2026-11-01')
+        ->and(array_column($months->figures, 'value'))->toBe(['200.00', 1, 1]);
+    expect(array_column(reportPage('fees/dues-all?month=2026-11-01')->rows, 'cells'))->toBe([[$second->member_no, 'করিম', '2026-11-01', '300.00', '0.00', '100.00', '200.00']])
+        ->and(reportPage("fees/dues-all?member={$first->id}")->rows)->toBe([]);
+
+    $register = reportPage('fees/register');
+    expect(array_slice($register->rows[0]['cells'], 10))->toBe([null, '300.00', '300.00', '300.00', '900.00', '0.00'])
+        ->and(array_slice($register->rows[1]['cells'], 10))->toBe([null, '300.00', '-200.00', '0.00', '400.00', '200.00'])
+        ->and(array_slice($register->total, -2))->toBe(['1300.00', '200.00']);
+    // A part of a coming month is paid, and nobody owes the rest yet.
+    expect(array_slice(reportPage('fees/register?year=2027')->rows[0]['cells'], 2, 3))->toBe(['300.00', '100.00', null])
+        ->and(array_slice(reportPage('fees/register?year=2027')->total, -2))->toBe(['400.00', '0.00']);
+});
+
+test('all income, all expenses and the cash book agree with the ledger', function () {
+    [$account, $member] = someMoney();
+    $income = reportPage('finance/income');
+    expect($income->rows)->toHaveCount(2)->and($income->total[6])->toBe('800.00')->and($income->rows[0]['cells'][3])->toBe($member->name_en ?? $member->name_bn);
+    // The wrong expense and its reversal are both there, and are no money together.
+    $expense = reportPage('finance/expense');
+    expect($expense->rows)->toHaveCount(3)->and($expense->total[6])->toBe('300.00')->and($expense->figures[1]['value'])->toBe(1);
+    expect(reportPage('finance/income?category=999')->total[6])->toBe('800.00'); // Not a category, so all of them.
+
+    foreach (['', "&account={$account->id}"] as $only) {
+        $book = reportPage("finance/cashbook?from=2026-04-01{$only}");
+        expect($book->rows[0]['cells'][5])->toBe('1900.50')->and(array_slice($book->total, 3))->toBe(['99.50', '300.00', balanceOf($account)])
+            ->and(last($book->rows)['cells'][5])->toBe(balanceOf($account));
+    }
+
+    $other = account();
+    $details = ['transaction_date' => '2026-12-20', 'amount' => '100', 'fund_id' => (int) DB::table('funds')->min('id'), 'reference_no' => null, 'description' => null];
+    app(Transactions::class)->transfer($account->id, $other->id, $details, (string) Str::uuid(), User::query()->firstOrFail());
+    expect(reportPage('finance/cashbook')->total[5])->toBe('1700.00')
+        ->and(reportPage("finance/cashbook?account={$other->id}")->total)->toBe([null, null, 'Total', '100.00', '0.00', '100.00']);
 });
 
 test('member and activity reports list everyone once', function () {
@@ -116,10 +175,14 @@ test('a report is downloaded with its totals, by those who may, and that is logg
     $log = AuditLog::query()->where('module', 'reports')->sole();
     expect($log)->event->toBe('exported')->new_values->toMatchArray(['report' => 'finance/statement', 'format' => 'csv', 'from' => '2026-01-01']);
 
+    $pdf = $this->get('/reports/finance/income?format=pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertDownload('finance-income-2026-12-25.pdf');
+    expect(substr((string) $pdf->getContent(), 0, 5))->toBe('%PDF-');
+    $this->assertDatabaseHas('audit_logs', ['module' => 'reports', 'event' => 'exported', 'new_values->format' => 'pdf']);
     $excel = $this->get('/reports/finance/entries?format=xlsx')->streamedContent();
     expect(substr($excel, 0, 2))->toBe('PK');
     $this->actingAs(userWith('reports.finance'))->get('/reports/finance/statement')->assertInertia(fn ($page) => $page->where('may_export', false));
     $this->get('/reports/finance/statement?format=csv')->assertForbidden();
+    $this->get('/reports/finance/statement?format=pdf')->assertForbidden();
     $this->get('/reports/fees')->assertForbidden();
 });
 
@@ -133,7 +196,7 @@ test('names of people who received help never reach a finance report', function 
     [$account] = someMoney();
     $person = Beneficiary::create(['name' => 'Secret Person']);
     postedEntry('expense', $account, '100', ['beneficiary_id' => $person->id]);
-    $all = collect(['statement', 'entries', 'summary', 'position', 'accounts', 'funds', 'contributions'])->map(fn (string $name): string => json_encode(reportPage("finance/{$name}")));
+    $all = collect(['statement', 'income', 'expense', 'cashbook', 'entries', 'summary', 'position', 'accounts', 'funds', 'contributions'])->map(fn (string $name): string => json_encode(reportPage("finance/{$name}")));
     expect($all->implode(''))->not->toContain('Secret Person');
 });
 
@@ -151,4 +214,35 @@ test('the dashboard agrees with the ledger, and shows each part only to those wh
     $parts = ['members', 'committee', 'advisors', 'teams', 'accounts', 'money', 'waiting', 'fees', 'activities', 'reminders', 'recent', 'changes'];
     $this->actingAs(userWith())->get('/dashboard')->assertInertia(fn ($page) => collect($parts)->each(fn (string $part) => $page->where($part, null)));
     $this->actingAs(userWith('members.view'))->get('/dashboard')->assertInertia(fn ($page) => $page->where('money', null)->where('members.active', Member::query()->count())->etc());
+});
+
+test('every report can be opened, and be made as a PDF, in both languages', function (string $language) {
+    someMoney();
+    $type = MemberType::query()->orderBy('id')->firstOrFail();
+    app(Settings::class)->put(Settings::FEES, ['start_month' => '2026-10-01']);
+    FeeRate::create(['member_type_id' => $type->id, 'effective_from' => '2026-10-01', 'amount' => '300']);
+    app(MemberRegister::class)->add(['name_bn' => 'রহিম <b>', 'joined_on' => '2025-01-01', 'member_type_id' => $type->id], MemberStatus::Active);
+    app(Fees::class)->createDues();
+    User::query()->update(['locale' => $language]);
+    $this->actingAs(User::query()->firstOrFail());
+
+    foreach (['members', 'activities', 'fees', 'finance'] as $group) {
+        $first = reportPage($group);
+
+        foreach ($first->reports as $report) {
+            $page = reportPage("{$group}/{$report['name']}");
+            expect(array_unique(array_map(count(...), [...array_column($page->rows, 'cells'), ...($page->total === null ? [] : [$page->total])])))->each->toBe(count($page->columns));
+            expect(substr((string) $this->get("/reports/{$group}/{$report['name']}?format=pdf")->assertOk()->getContent(), 0, 5))->toBe('%PDF-');
+        }
+    }
+})->with(['bn', 'en']);
+
+test('dates and amounts on paper look like those on the screen', function () {
+    app()->setLocale('bn');
+    // The letter য় can be written in two ways that look the same.
+    $months = str_replace("\u{09DF}", "\u{09AF}\u{09BC}", [Show::month('2026-01-01'), Show::month('2026-02-01'), 'জানুয়ারি ২০২৬', 'ফেব্রুয়ারি ২০২৬']);
+    expect(array_slice($months, 0, 2))->toBe(array_slice($months, 2))
+        ->and([Show::date('2026-01-05'), Show::money('-1250.50'), Show::number(1250)])->toBe(['৫ জানু, ২০২৬', '−৳১,২৫০.৫০', '১,২৫০']);
+    app()->setLocale('en');
+    expect([Show::month('2026-01-01'), Show::date('2026-01-05'), Show::money('0.00')])->toBe(['January 2026', '5 Jan 2026', '৳0']);
 });

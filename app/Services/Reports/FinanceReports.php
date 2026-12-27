@@ -3,12 +3,17 @@
 namespace App\Services\Reports;
 
 use App\Enums\Ability;
+use App\Enums\TransactionType;
+use App\Models\Category;
 use App\Models\FinancialAccount;
 use App\Models\Fund;
+use App\Models\PaymentMethod;
 use App\Models\Transaction;
 use App\Services\Ledger;
 use App\Services\Parts;
 use App\Support\Money;
+use Illuminate\Database\Eloquent\Builder as Query;
+use Illuminate\Database\Eloquent\Collection;
 
 class FinanceReports extends Group
 {
@@ -19,7 +24,7 @@ class FinanceReports extends Group
     public function titles(): array
     {
         return [
-            'statement' => __('Income and expense statement'), 'entries' => __('Income and expenses'), 'summary' => __('Monthly and yearly summary'),
+            'statement' => __('Income and expense statement'), 'income' => __('All income'), 'expense' => __('All expenses'), 'cashbook' => __('Cash book'), 'entries' => __('Income and expenses'), 'summary' => __('Monthly and yearly summary'),
             'position' => __('Financial position'), 'accounts' => __('Account movements'), 'funds' => __('Fund movements'), 'contributions' => __('Contributions of members'),
         ];
     }
@@ -27,6 +32,9 @@ class FinanceReports extends Group
     public function make(string $name, Asked $asked): Report
     {
         return match ($name) {
+            'income' => $this->listed($asked, true),
+            'expense' => $this->listed($asked, false),
+            'cashbook' => $this->cashbook($asked),
             'entries' => $this->grouped($asked),
             'summary' => $this->summary($asked),
             'position' => $this->position($asked),
@@ -59,6 +67,115 @@ class FinanceReports extends Group
         }
 
         return new Report([__('Category') => 'text', __('Amount') => 'money'], $rows, [__('Income minus expense'), $this->minus($totals['income'], $totals['expense'])], __('Transfers between accounts are neither income nor expense.'));
+    }
+
+    /** Every single entry of income, or of expenses. */
+    private function listed(Asked $asked, bool $isIncome): Report
+    {
+        [$from, $to] = $asked->period();
+        $type = $isIncome ? 'income' : 'expense';
+        $category = $asked->choice('category', __('Category'), ['' => __('All')] + $this->choices(Category::query()->where('type', $type)->inOrder()->get()));
+        $account = $asked->choice('account', __('Account'), ['' => __('All')] + $this->choices(FinancialAccount::query()->orderBy('id')->get()));
+        $entries = $this->inOrder($from, $to)->where('type', $type)->when($category !== '', fn (Query $query) => $query->where('category_id', $category))
+            ->when($account !== '', fn (Query $query) => $query->where('financial_account_id', $account))->get();
+        $amount = fn (Transaction $entry): string => $isIncome ? $entry->effect : $this->minus('0', $entry->effect);
+        $total = $this->sum($entries->map($amount));
+
+        return new Report([
+            __('Date') => 'date', ($isIncome ? __('Receipt number') : __('Voucher number')) => 'code', __('Category') => 'text',
+            ...($isIncome ? [__('Giver') => 'text', __('Account') => 'text', __('Payment method') => 'text'] : [__('Receiver') => 'text', __('Description') => 'text', __('Account') => 'text']),
+            __('Amount') => 'money',
+        ], $entries->map(fn (Transaction $entry): array => [
+            'cells' => [
+                $entry->transaction_date->toDateString(), $entry->documentCode() ?? $entry->code(), $this->what($entry), $this->who($entry),
+                ...($isIncome ? [$this->called($entry->account), $this->called($entry->method)] : [$entry->description, $this->called($entry->account)]), $amount($entry),
+            ],
+            'href' => $this->entryLink($entry, $asked),
+        ]), [null, null, __('Total'), null, null, null, $total], __('An entry that was reversed is shown twice, and adds up to zero.'), [
+            ['label' => $isIncome ? __('Total income') : __('Total expense'), 'value' => $total, 'kind' => 'money'],
+            ['label' => __('Entries'), 'value' => $entries->sum(fn (Transaction $entry): int => $entry->is_reversal ? -1 : 1), 'kind' => 'number'],
+        ]);
+    }
+
+    /** What came in and went out, line by line, with what was left each time. */
+    private function cashbook(Asked $asked): Report
+    {
+        [$from, $to] = $asked->period();
+        $account = $asked->choice('account', __('Account'), ['' => __('All')] + $this->choices(FinancialAccount::query()->orderBy('id')->get()));
+        // Moving money between two accounts changes nothing when all accounts are looked at together.
+        $entries = $this->inOrder($from, $to)->when($account !== '', fn (Query $query) => $query->where('financial_account_id', $account), fn (Query $query) => $query->whereIn('type', ['income', 'expense']))->get();
+        $end = $account === '' ? $this->total($to) : $this->ledger->balance((int) $account, $to);
+        $left = $start = Money::toPaisa($end) - Money::toPaisa($this->sum($entries->pluck('effect')));
+        [$in, $out] = [0, 0];
+        $rows = [['cells' => [$from, null, __('At the start'), null, null, Money::fromPaisa($start)], 'style' => 'heading']];
+
+        foreach ($entries as $entry) {
+            $moved = Money::toPaisa($entry->effect);
+            // A reversal takes away from the side that its entry was on.
+            $isIn = in_array($entry->type, [TransactionType::Income, TransactionType::TransferIn], true);
+            $isIn ? $in += $moved : $out -= $moved;
+            $left += $moved;
+            $details = array_filter([$this->what($entry), $this->who($entry), $account === '' ? $this->called($entry->account) : null]);
+            $rows[] = [
+                'cells' => [
+                    $entry->transaction_date->toDateString(), $entry->documentCode() ?? $entry->code(), implode(' · ', $details),
+                    $isIn ? Money::fromPaisa($moved) : null, $isIn ? null : Money::fromPaisa(-$moved), Money::fromPaisa($left),
+                ],
+                'href' => $this->entryLink($entry, $asked),
+            ];
+        }
+
+        return new Report([
+            __('Date') => 'date', __('Number') => 'code', __('Details') => 'text', __('Money in') => 'money', __('Money out') => 'money', __('Balance') => 'money',
+        ], $rows, [null, null, __('Total'), Money::fromPaisa($in), Money::fromPaisa($out), $end], __('Money that an account held when it was opened here counts at the start.'), [
+            ['label' => __('At the start'), 'value' => Money::fromPaisa($start), 'kind' => 'money'], ['label' => __('Money in'), 'value' => Money::fromPaisa($in), 'kind' => 'money'],
+            ['label' => __('Money out'), 'value' => Money::fromPaisa($out), 'kind' => 'money'], ['label' => __('At the end'), 'value' => $end, 'kind' => 'money'],
+        ]);
+    }
+
+    /** @return Query<Transaction> */
+    private function inOrder(string $from, string $to): Query
+    {
+        return Transaction::query()->inLedger()->with(['account', 'category', 'method', 'member', 'beneficiary'])
+            ->whereBetween('transaction_date', [$from, $to])->orderBy('transaction_date')->orderBy('id');
+    }
+
+    /**
+     * @param  Collection<int, Category>|Collection<int, FinancialAccount>  $items
+     * @return array<int, string>
+     */
+    private function choices(Collection $items): array
+    {
+        return $items->mapWithKeys(fn (Category|FinancialAccount $item): array => [$item->id => $this->called($item)])->all();
+    }
+
+    private function called(Category|FinancialAccount|PaymentMethod|null $item): string
+    {
+        return $this->name($item?->name_bn, $item?->name_en);
+    }
+
+    private function what(Transaction $entry): string
+    {
+        $name = $entry->category === null ? ($entry->type === TransactionType::TransferIn ? __('Transfer in') : __('Transfer out')) : $this->called($entry->category);
+
+        return $name.($entry->is_reversal ? ' ('.__('Reversal').')' : '');
+    }
+
+    /** A report is passed on, so a person who received help is never named in it, whoever makes it. */
+    private function who(Transaction $entry): string
+    {
+        $party = $entry->party(false);
+
+        return match ($party['kind'] ?? null) {
+            null => '',
+            'hidden' => __('A person who received help'),
+            default => $this->name($party['name_bn'], $party['name']),
+        };
+    }
+
+    private function entryLink(Transaction $entry, Asked $asked): ?string
+    {
+        return $asked->can(Ability::TransactionsView) ? "/transactions/{$entry->id}" : null;
     }
 
     /** Income and expenses by a day, a month, a category and so on. */

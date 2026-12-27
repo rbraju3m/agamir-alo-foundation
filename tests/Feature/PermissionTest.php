@@ -16,6 +16,7 @@ use App\Models\MemberType;
 use App\Models\PaymentMethod;
 use App\Models\Position;
 use App\Models\Role;
+use App\Models\SignIn;
 use App\Models\Team;
 use App\Models\Transaction;
 use App\Models\User;
@@ -177,6 +178,8 @@ dataset('protected', [
     'settings.parts' => ['PUT', '/settings/parts', Ability::SettingsManage],
     'settings.update' => ['POST', '/settings', Ability::SettingsManage],
     'audit-log' => ['GET', '/audit-log', Ability::AuditView],
+    'sign-ins.index' => ['GET', '/sign-ins', Ability::AuditView],
+    'sign-ins.show' => ['GET', '/sign-ins/{sign_in}', Ability::AuditView],
 ]);
 
 test('an address opens only with its permission', function (string $method, string $path, Ability $ability) {
@@ -203,6 +206,7 @@ function exampleOf(string $kind): Model
 
     return match ($kind) {
         'user' => User::factory()->create(),
+        'sign_in' => SignIn::create(['user_id' => User::factory()->create()->id]),
         'role' => Role::create(['name' => 'Unused', 'guard_name' => 'web']),
         'member' => $member,
         'document' => $member->documents()->create(['title' => 'NID', 'path' => 'nothing.pdf', 'mime' => 'application/pdf', 'size' => 1]),
