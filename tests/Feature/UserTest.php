@@ -122,16 +122,18 @@ test('the list is searched and filtered', function () {
         ->and($names(''))->toHaveCount(4);
 });
 
-test('the first Super Admin is made on the command line', function () {
-    $this->artisan('admin:create')
-        ->expectsQuestion('Name', 'First Admin')
-        ->expectsQuestion('Email (leave empty to use a mobile number)', 'First@Example.com')
-        ->expectsQuestion('Mobile number', '')
-        ->expectsQuestion('Password', 'strong-pass1')
-        ->expectsQuestion('Password again', 'strong-pass1')
-        ->assertSuccessful();
+test('nobody else can become a Super Admin, and the role can be taken from someone who has it', function () {
+    $user = User::factory()->create();
+    $other = superAdmin();
+    $this->actingAs(Owner::ensure());
 
-    expect(User::query()->where('email', 'first@example.com')->sole()->isSuperAdmin())->toBeTrue();
+    $this->post('/users', userInput(['roles' => [roleId(BuiltInRole::SuperAdmin)]]))->assertSessionHasErrors('roles');
+    $this->put("/users/{$user->id}", userInput(['password' => '', 'roles' => [roleId(BuiltInRole::SuperAdmin)]]))->assertSessionHasErrors('roles');
+    expect($user->fresh()->isSuperAdmin())->toBeFalse()
+        ->and(collect($this->get('/users')->inertiaProps('roles'))->firstWhere('is_super_admin', true)['may_give'])->toBeFalse();
+
+    $this->put("/users/{$other->id}", userInput(['password' => '', 'roles' => [roleId(BuiltInRole::Approver)]]))->assertSessionHasNoErrors();
+    expect($other->fresh())->isSuperAdmin()->toBeFalse()->hasRole('Approver')->toBeTrue();
 });
 
 test('a member becomes a user with a role, and gets exactly the access of that role', function () {

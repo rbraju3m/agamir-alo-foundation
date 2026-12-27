@@ -126,14 +126,17 @@ export function UserForm({ user, roles, onDone, member }: Props) {
                 error={form.errors.roles}
             >
                 <SimpleGrid cols={{ base: 1, xs: 2 }} mt="xs">
-                    {roles.map((role) => (
-                        <Checkbox
-                            key={role.id}
-                            value={String(role.id)}
-                            label={nameOf(role)}
-                            disabled={own || !role.may_give}
-                        />
-                    ))}
+                    {roles
+                        // Only the owner is a Super Admin. From anyone else who has the role, it can only be taken.
+                        .filter((role) => !role.is_super_admin || user?.roles.some(({ id }) => id === role.id))
+                        .map((role) => (
+                            <Checkbox
+                                key={role.id}
+                                value={String(role.id)}
+                                label={nameOf(role)}
+                                disabled={own || !(role.may_give || (role.is_super_admin && viewer?.is_super_admin))}
+                            />
+                        ))}
                 </SimpleGrid>
             </Checkbox.Group>
             {!own && <Access roles={roles.filter((role) => form.data.roles.includes(String(role.id)))} />}

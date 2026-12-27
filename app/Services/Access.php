@@ -25,11 +25,12 @@ class Access
 
     public function mayGiveRole(User $by, Role $role): bool
     {
-        if ($by->isSuperAdmin()) {
-            return true;
+        // Only the owner is a Super Admin (rule U8), and Owner::ensure() gives them the role.
+        if ($role->isSuperAdmin()) {
+            return false;
         }
 
-        return ! $role->isSuperAdmin() && $this->holdsAll($by, $role->permissions->pluck('name')->all());
+        return $by->isSuperAdmin() || $this->holdsAll($by, $role->permissions->pluck('name')->all());
     }
 
     public function mayManageUser(User $by, User $user): bool
@@ -107,10 +108,14 @@ class Access
             $this->refuse('roles', __('You cannot change your own roles.'));
         }
 
+        if ($after->diff($before)->contains(fn (Role $role): bool => $role->isSuperAdmin())) {
+            $this->refuse('roles', __('Only the owner of the software can be a Super Admin.'));
+        }
+
         $changed = $after->merge($before)->unique('id')
             ->reject(fn (Role $role): bool => $before->contains('id', $role->id) && $after->contains('id', $role->id));
 
-        if ($changed->contains(fn (Role $role): bool => ! $this->mayGiveRole($by, $role))) {
+        if ($changed->contains(fn (Role $role): bool => ! $by->isSuperAdmin() && ! $this->mayGiveRole($by, $role))) {
             $this->refuse('roles', __('You cannot give or remove a role with more access than your own.'));
         }
 

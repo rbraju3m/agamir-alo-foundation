@@ -8,72 +8,73 @@
 - Users get roles, and roles get permissions. Authorized users can change roles and create new ones.
 - A committee position never gives access by itself. The Treasurer gets the Accountant role only if someone assigns it.
 - Nobody can give a permission they do not have, or change their own roles.
-- At least one active Super Admin always exists. The owner named in `config/foundation.php` counts as one, always.
+- The only Super Admin is the owner named in `config/foundation.php`. The role cannot be given to anyone else.
+- No role can download until a Super Admin ticks it. Without it the buttons for PDF, Excel and CSV are gone, but a page can still be printed.
 - A member becomes a user on their own page. The login account needs `users.view` to see and `users.manage` to give.
 
 ## 2. Matrix
 
 ✓ = included by default, ○ = off by default, can be added, – = not intended for this role.
 
-| Permission | Allows | Super Admin | Admin | Accountant | Approver | Viewer |
-|---|---|---|---|---|---|---|
-| **Members** | | | | | | |
-| `members.view` | List and profile, without NID and documents | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `members.create` | Add | ✓ | ✓ | – | – | – |
-| `members.update` | Edit details and type | ✓ | ✓ | – | – | – |
-| `members.approve` | Approve or reject Pending members | ✓ | ✓ | – | ○ | – |
-| `members.change_status` | Suspend, resign, reactivate | ✓ | ✓ | – | – | – |
-| `members.sensitive` | See and change NID and documents | ✓ | ✓ | – | – | – |
-| `members.export` | Download lists | ✓ | ✓ | – | – | – |
-| **Organization** | | | | | | |
-| `advisors.view` | Advisory council | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `advisors.manage` | Assign and end | ✓ | ✓ | – | – | – |
-| `committees.view` | Current and past committees | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `committees.manage` | Create, assign, replace, end | ✓ | ✓ | – | – | – |
-| `meetings.view` | Meetings and attendance | ✓ | ✓ | – | ✓ | ○ |
-| `meetings.manage` | Record meetings | ✓ | ✓ | – | – | – |
-| `teams.view` | Teams | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `teams.manage` | Create, assign, deactivate | ✓ | ✓ | – | – | – |
-| `activities.view` | Activities | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `activities.manage` | Create, assign, record participation | ✓ | ✓ | – | – | – |
-| **Finance** | | | | | | |
-| `transactions.view` | All income, expenses and transfers | ✓ | – | ✓ | ✓ | ○ |
-| `transactions.export` | Download | ✓ | – | ✓ | – | – |
-| `income.create` | Create and edit drafts | ✓ | – | ✓ | – | – |
-| `income.post` | Post income | ✓ | – | ✓ | – | – |
-| `expenses.create` | Create, edit and submit drafts | ✓ | – | ✓ | – | – |
-| `expenses.approve` | Approve or return, never one's own | ✓ | – | – | ✓ | – |
-| `expenses.post` | Post approved expenses | ✓ | – | ✓ | – | – |
-| `transfers.create` | Move money between accounts | ✓ | – | ✓ | – | – |
-| `reversals.request` | Ask for a reversal | ✓ | – | ✓ | – | – |
-| `reversals.approve` | Approve, never one's own request | ✓ | – | – | ✓ | – |
-| `beneficiaries.view` | See people who received help | ✓ | – | ✓ | ✓ | – |
-| `beneficiaries.manage` | Add and edit them | ✓ | – | ✓ | – | – |
-| `accounts.view` | Accounts, balances, statements | ✓ | – | ✓ | ✓ | ○ |
-| `accounts.manage` | Add, edit, deactivate | ✓ | – | ✓ | – | – |
-| `accounts.identifiers` | See full account numbers | ✓ | – | ✓ | – | – |
-| `accounts.reconcile` | Record reconciliations | ✓ | – | ✓ | – | – |
-| `books.lock` | Lock or unlock months | ✓ | – | – | – | – |
-| **Fees** | | | | | | |
-| `fees.view` | Dues and payment history | ✓ | – | ✓ | ✓ | ○ |
-| `fees.collect` | Take payments | ✓ | – | ✓ | – | – |
-| `fees.exempt` | Give exemptions, waive dues and choose the first month of fees | ✓ | – | – | ✓ | – |
-| **Reports** | | | | | | |
-| `reports.members` | Member, committee and team reports | ✓ | ✓ | – | ✓ | ○ |
-| `reports.activities` | Activity reports | ✓ | ✓ | – | ✓ | ○ |
-| `reports.fees` | Fee and dues reports | ✓ | ○ | ✓ | ✓ | ○ |
-| `reports.finance` | Income, expense and financial reports | ✓ | ○ | ✓ | ✓ | ○ |
-| **Administration** | | | | | | |
-| `imports.members` | Prepare and accept member imports | ✓ | ✓ | – | – | – |
-| `imports.finance` | Prepare financial imports | ✓ | – | ✓ | – | – |
-| `imports.accept` | Accept or undo financial imports | ✓ | – | – | – | – |
-| `setup.organization` | Types, positions, activity types, team rules | ✓ | ✓ | – | – | – |
-| `setup.finance` | Categories, payment methods, funds, fee rates | ✓ | – | ✓ | – | – |
-| `settings.manage` | Organization and general settings | ✓ | – | – | – | – |
-| `users.view` | User list | ✓ | – | – | – | – |
-| `users.manage` | Create, edit, deactivate | ✓ | – | – | – | – |
-| `roles.manage` | Edit roles and permissions | ✓ | – | – | – | – |
-| `audit.view` | Audit log | ✓ | – | – | ○ | – |
+| Permission | Allows | Super Admin | Admin | Accountant | Approver |
+|---|---|---|---|---|---|
+| **Members** | | | | | |
+| `members.view` | List and profile, without NID and documents | ✓ | ✓ | ✓ | ✓ |
+| `members.create` | Add | ✓ | ✓ | – | – |
+| `members.update` | Edit details and type | ✓ | ✓ | – | – |
+| `members.approve` | Approve or reject Pending members | ✓ | – | – | ✓ |
+| `members.change_status` | Suspend, resign, reactivate | ✓ | ✓ | – | – |
+| `members.sensitive` | See and change NID and documents | ✓ | ✓ | – | – |
+| `members.export` | Download member lists and member reports | ✓ | ○ | ○ | ○ |
+| **Organization** | | | | | |
+| `advisors.view` | Advisory council | ✓ | ✓ | ✓ | ✓ |
+| `advisors.manage` | Assign and end | ✓ | ✓ | – | – |
+| `committees.view` | Current and past committees | ✓ | ✓ | ✓ | ✓ |
+| `committees.manage` | Create, assign, replace, end | ✓ | ✓ | – | – |
+| `meetings.view` | Meetings and attendance | ✓ | ✓ | – | ✓ |
+| `meetings.manage` | Record meetings | ✓ | ✓ | – | – |
+| `teams.view` | Teams | ✓ | ✓ | ✓ | ✓ |
+| `teams.manage` | Create, assign, deactivate | ✓ | ✓ | – | – |
+| `activities.view` | Activities | ✓ | ✓ | ✓ | ✓ |
+| `activities.manage` | Create, assign, record participation | ✓ | ✓ | – | – |
+| **Finance** | | | | | |
+| `transactions.view` | All income, expenses and transfers | ✓ | – | ✓ | ✓ |
+| `transactions.export` | Download income, expenses, fee and finance reports | ✓ | ○ | ○ | ○ |
+| `income.create` | Create and edit drafts | ✓ | – | ✓ | – |
+| `income.post` | Post income | ✓ | – | ✓ | – |
+| `expenses.create` | Create, edit and submit drafts | ✓ | – | ✓ | – |
+| `expenses.approve` | Approve or return, never one's own | ✓ | – | – | ✓ |
+| `expenses.post` | Post approved expenses | ✓ | – | ✓ | – |
+| `transfers.create` | Move money between accounts | ✓ | – | ✓ | – |
+| `reversals.request` | Ask for a reversal | ✓ | – | ✓ | – |
+| `reversals.approve` | Approve, never one's own request | ✓ | – | – | ✓ |
+| `beneficiaries.view` | See people who received help | ✓ | – | ✓ | ✓ |
+| `beneficiaries.manage` | Add and edit them | ✓ | – | ✓ | – |
+| `accounts.view` | Accounts, balances, statements | ✓ | – | ✓ | ✓ |
+| `accounts.manage` | Add, edit, deactivate | ✓ | – | ✓ | – |
+| `accounts.identifiers` | See full account numbers | ✓ | – | ✓ | – |
+| `accounts.reconcile` | Record reconciliations | ✓ | – | ✓ | – |
+| `books.lock` | Lock or unlock months | ✓ | – | – | – |
+| **Fees** | | | | | |
+| `fees.view` | Dues and payment history | ✓ | – | ✓ | ✓ |
+| `fees.collect` | Take payments | ✓ | – | ✓ | – |
+| `fees.exempt` | Give exemptions, waive dues and choose the first month of fees | ✓ | – | – | ✓ |
+| **Reports** | | | | | |
+| `reports.members` | Member, committee and team reports | ✓ | ✓ | – | ✓ |
+| `reports.activities` | Activity reports | ✓ | ✓ | – | ✓ |
+| `reports.fees` | Fee and dues reports | ✓ | ○ | ✓ | ✓ |
+| `reports.finance` | Income, expense and financial reports | ✓ | ○ | ✓ | ✓ |
+| **Administration** | | | | | |
+| `imports.members` | Prepare and accept member imports | ✓ | ○ | – | – |
+| `imports.finance` | Prepare financial imports | ✓ | – | ○ | – |
+| `imports.accept` | Accept or undo financial imports | ✓ | – | – | – |
+| `setup.organization` | Types, positions, activity types, team rules | ✓ | ✓ | – | – |
+| `setup.finance` | Categories, payment methods, funds, fee rates | ✓ | – | ○ | – |
+| `settings.manage` | Organization and general settings | ✓ | – | – | – |
+| `users.view` | User list | ✓ | – | – | – |
+| `users.manage` | Create, edit, deactivate | ✓ | – | – | – |
+| `roles.manage` | Edit roles and permissions | ✓ | – | – | – |
+| `audit.view` | Audit log | ✓ | – | – | ○ |
 
 ## 3. Separation of duties
 
@@ -88,8 +89,8 @@ The foundation therefore needs **at least two people** with finance access.
 
 - **Profile finances:** a member's fees and donations appear on their profile only with `fees.view` or `transactions.view`. An Admin does not see them by default.
 - **Activity expenses:** an Admin sees an activity's total expense, but not the transactions or who received help.
-- **Fee rates:** the Accountant can set these through `setup.finance`. Move this to Super Admin if the committee must control it.
-- **Member approval:** your policy says the executive committee approves members. The Admin records that decision in the system.
+- **Fee rates:** only the Super Admin sets these, through `setup.finance`, together with categories, payment methods and funds.
+- **Member approval:** your policy says the executive committee approves members. The Approver records that decision in the system; an Admin only adds the member.
 
 ## 5. Addresses and permissions
 

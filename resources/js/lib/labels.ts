@@ -12,7 +12,7 @@ export const abilityGroups: { title: string; abilities: { name: Ability; label: 
             { name: 'members.approve', label: t('Approve or reject new members') },
             { name: 'members.change_status', label: t('Change the status of members') },
             { name: 'members.sensitive', label: t('See and change NID and documents') },
-            { name: 'members.export', label: t('Download member lists') },
+            { name: 'members.export', label: t('Download member lists and member reports') },
             { name: 'imports.members', label: t('Import old member records') },
         ],
     },
@@ -55,7 +55,7 @@ export const abilityGroups: { title: string; abilities: { name: Ability; label: 
         title: t('Income and expenses'),
         abilities: [
             { name: 'transactions.view', label: t('See income, expenses and transfers') },
-            { name: 'transactions.export', label: t('Download income and expenses') },
+            { name: 'transactions.export', label: t('Download income, expenses, fee and finance reports') },
             { name: 'income.create', label: t('Write drafts of income') },
             { name: 'income.post', label: t('Post income') },
             { name: 'expenses.create', label: t('Write expenses and send them for approval') },

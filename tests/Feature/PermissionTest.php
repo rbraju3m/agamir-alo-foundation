@@ -270,18 +270,16 @@ test('a Super Admin may do everything, and the other roles start as the permissi
     $of = fn (BuiltInRole $role): array => Role::findByName($role->value)->permissions->pluck('name')->all();
     $see = ['members.view', 'advisors.view', 'committees.view', 'teams.view', 'activities.view'];
 
-    expect($of(BuiltInRole::Viewer))->toEqualCanonicalizing($see)
-        ->and($of(BuiltInRole::Approver))->toEqualCanonicalizing([...$see, 'transactions.view', 'expenses.approve', 'reversals.approve', 'beneficiaries.view', 'accounts.view', 'fees.view', 'fees.exempt', 'meetings.view', 'reports.members', 'reports.activities', 'reports.fees', 'reports.finance'])
-        ->and($of(BuiltInRole::Accountant))->toContain('income.post', 'expenses.create', 'expenses.post', 'transfers.create', 'reversals.request', 'setup.finance', 'fees.collect', 'reports.fees', 'reports.finance', ...$see)
-        ->not->toContain('expenses.approve', 'reversals.approve', 'books.lock', 'fees.exempt');
-
-    expect($of(BuiltInRole::Admin))->toContain('members.sensitive', 'imports.members', 'meetings.manage', 'activities.manage', 'reports.members', 'reports.activities', ...$see)->not->toContain('users.view', 'settings.manage', 'audit.view', 'transactions.view', 'accounts.view', 'beneficiaries.view', 'fees.view', 'reports.fees', 'reports.finance');
+    // The lists that the owner gave. Activities and meetings are parts that are off, and count only when switched on.
+    expect($of(BuiltInRole::Approver))->toEqualCanonicalizing([...$see, 'members.approve', 'transactions.view', 'expenses.approve', 'reversals.approve', 'beneficiaries.view', 'accounts.view', 'fees.view', 'fees.exempt', 'meetings.view', 'reports.members', 'reports.activities', 'reports.fees', 'reports.finance'])
+        ->and($of(BuiltInRole::Accountant))->toEqualCanonicalizing([...$see, 'transactions.view', 'income.create', 'income.post', 'expenses.create', 'expenses.post', 'transfers.create', 'reversals.request', 'accounts.view', 'accounts.manage', 'accounts.identifiers', 'accounts.reconcile', 'fees.view', 'fees.collect', 'beneficiaries.view', 'beneficiaries.manage', 'reports.fees', 'reports.finance'])
+        ->and($of(BuiltInRole::Admin))->toEqualCanonicalizing([...$see, 'members.create', 'members.update', 'members.change_status', 'members.sensitive', 'committees.manage', 'advisors.manage', 'teams.manage', 'meetings.view', 'meetings.manage', 'activities.manage', 'reports.members', 'reports.activities', 'setup.organization']);
 });
 
 test('seeding again gives a new permission once and leaves later changes alone', function () {
-    $viewer = Role::findByName(BuiltInRole::Viewer->value);
-    $viewer->revokePermissionTo('teams.view');
+    $role = Role::findByName(BuiltInRole::Approver->value);
+    $role->revokePermissionTo('teams.view');
     $this->seed(RoleSeeder::class);
 
-    expect($viewer->fresh()->hasPermissionTo('teams.view'))->toBeFalse();
+    expect($role->fresh()->hasPermissionTo('teams.view'))->toBeFalse();
 });

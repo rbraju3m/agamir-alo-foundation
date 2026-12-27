@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Checkbox, Paper, SimpleGrid, Stack, TextInput } from '@mantine/core';
+import { Checkbox, Input, Paper, SimpleGrid, Stack, TextInput } from '@mantine/core';
 
 import { FormModal } from '@/components/FormModal';
 import { t } from '@/lib/i18n';
@@ -55,11 +55,13 @@ export function RoleForm({ role, onDone }: { role: Role | null; onDone: () => vo
                     error={form.errors.name}
                 />
             </SimpleGrid>
-            <Checkbox.Group
+            {/* Not a Checkbox.Group: inside one, the box of a heading never shows that all below it are ticked. */}
+            <Input.Wrapper
+                role="group"
+                aria-label={t('What this role may do')}
+                labelElement="div"
                 label={t('What this role may do')}
                 description={t('You can only give access that you have yourself.')}
-                value={form.data.abilities}
-                onChange={(value) => form.setData('abilities', value)}
                 error={form.errors.abilities}
             >
                 <SimpleGrid cols={{ base: 1, xs: 2 }} mt="xs">
@@ -81,14 +83,20 @@ export function RoleForm({ role, onDone }: { role: Role | null; onDone: () => vo
                                 />
                                 <Stack gap="xs" mt="sm" pl="lg">
                                     {group.abilities.map(({ name, label }) => (
-                                        <Checkbox key={name} value={name} label={label} disabled={!can(name)} />
+                                        <Checkbox
+                                            key={name}
+                                            label={label}
+                                            checked={form.data.abilities.includes(name)}
+                                            disabled={!can(name)}
+                                            onChange={(event) => toggleAll([name], event.currentTarget.checked)}
+                                        />
                                     ))}
                                 </Stack>
                             </Paper>
                         );
                     })}
                 </SimpleGrid>
-            </Checkbox.Group>
+            </Input.Wrapper>
         </FormModal>
     );
 }

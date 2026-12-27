@@ -24,7 +24,6 @@ The system replaces paper registers and spreadsheets. It must answer these quest
 | Admin | Members, committees, advisors, teams, activities |
 | Accountant | Income, expenses, fees, accounts, financial reports |
 | Approver (proposed) | Approves expenses and reversals |
-| Viewer | Reads the modules allowed to them |
 
 Members are people in the register. They have no login unless a user account is created for them.
 
@@ -47,7 +46,7 @@ Sign-in, users, roles, organization settings, audit log and page layout.
 
 - There is no public registration. Authorized users create accounts.
 - Deactivating a user ends their access immediately.
-- The last active Super Admin cannot be removed or deactivated.
+- The owner is the only Super Admin, and cannot be removed or deactivated.
 - Every important change appears in the audit log with old and new values.
 - Each sign-in is kept with the person, device, system, browser, IP address and times, together with the pages they opened and what they changed (asked for by the owner on 27 December 2026).
 
