@@ -411,3 +411,37 @@ test('a first month charges nobody who left, is silent or still waits', function
     $this->put('/fees/start-months', ['members' => array_map(fn (Member $member): array => ['member_id' => $member->id, 'fee_from' => '2026-01-01'], [$silent, $waiting, $left])])->assertSessionHasNoErrors();
     expect(unpaidOf($silent))->toBe([])->and(unpaidOf($waiting))->toBe([])->and(array_keys(unpaidOf($left)))->toBe(['2026-01-01', '2026-02-01']);
 });
+
+test('a new first month for everyone moves all members except those with their own', function () {
+    feesFrom('2026-03-01');
+    FeeRate::create(['member_type_id' => MemberType::query()->orderBy('id')->firstOrFail()->id, 'effective_from' => '2025-01-01', 'amount' => '300']);
+    [$late, $own, $older] = [payer(['joined_on' => '2026-03-10']), payer(['joined_on' => '2026-03-10']), payer()];
+    // A month of their own may lie before the one for everyone.
+    $this->put('/fees/start-months', ['members' => [['member_id' => $own->id, 'fee_from' => '2025-12-01']]])->assertSessionHasNoErrors();
+    expect(array_keys(unpaidOf($own)))->toBe(['2025-12-01', '2026-01-01', '2026-02-01', '2026-03-01'])->and(unpaidOf($late))->toBe([]);
+    $this->get("/fees/members/{$own->id}")->assertInertia(fn (Page $page) => $page->where('first_month', '2025-12-01'));
+    $set = fn (string $month, bool $all) => $this->put('/setup/fees', ['start_month' => $month, 'max_advance' => 12, 'for_all' => $all]);
+
+    // Without the tick only the month in the settings changes.
+    $set('2026-02-01', false)->assertSessionHasNoErrors();
+    expect($late->fresh()->fee_from)->toBeNull();
+    $set('2026-01-01', true)->assertSessionHasNoErrors();
+    expect(array_keys(unpaidOf($late)))->toBe(['2026-01-01', '2026-02-01', '2026-03-01'])
+        ->and(array_keys(unpaidOf($older)))->toBe(['2026-01-01', '2026-02-01', '2026-03-01'])
+        ->and($older->fresh()->fee_from)->toBeNull()
+        ->and($own->fresh()->fee_from->toDateString())->toBe('2025-12-01');
+
+    // Who had the month of everyone moves along with it, and the own month still stays.
+    $set('2026-03-01', true)->assertSessionHasNoErrors();
+    expect(array_keys(unpaidOf($late)))->toBe(['2026-03-01'])->and(array_keys(unpaidOf($older)))->toBe(['2026-03-01'])->and(unpaidOf($own))->toHaveCount(4);
+
+    // Saving the same month again moves nobody who joined since.
+    $new = payer(['joined_on' => '2026-03-10']);
+    $set('2026-03-01', true)->assertSessionHasNoErrors();
+    expect($new->fresh()->fee_from)->toBeNull();
+
+    // Past a paid month it is refused, and nothing is saved.
+    $this->post('/fees/collection', feeForm([$late->id => '300']))->assertSessionHasNoErrors();
+    $set('2026-04-01', true)->assertSessionHasErrors('start_month');
+    expect($late->fresh()->fee_from->toDateString())->toBe('2026-03-01')->and(unpaidOf($older))->toHaveCount(1);
+});

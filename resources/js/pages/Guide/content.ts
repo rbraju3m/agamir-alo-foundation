@@ -1099,7 +1099,10 @@ export const topics: Topic[] = [
                 abilities: ['setup.finance'],
                 picture: 'fee-rates',
                 steps: [
-                    w('From which month fees are asked.', 'কোন মাস থেকে চাঁদা ধরা হবে।'),
+                    w(
+                        'From which month everyone pays. One member can have another month, on the page {Who owes fees}.',
+                        'কোন মাস থেকে সবার চাঁদা ধরা হবে। একজনের আলাদা মাস দেওয়া যায় {Who owes fees} পাতায়।',
+                    ),
                     w(
                         'When the fee changes, add a new rate with its first month.',
                         'চাঁদার পরিমাণ বদলালে শুরুর মাসসহ নতুন হার যোগ করুন।',

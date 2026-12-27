@@ -80,14 +80,12 @@ class FeeController extends Controller
 
     public function show(Member $member): Response
     {
-        $earliest = $this->fees->earliest();
         $payments = Transaction::query()->where('member_id', $member->id)->fees()->inLedger()->where('is_reversal', false)->with([...Transaction::NAMES, 'allocations.due'])->latest('transaction_date')->latest('id')->get();
 
         return Inertia::render('Fees/Member', [
             'member' => self::withStart($member),
-            // Nothing is charged before the first month of the system, whatever is chosen.
-            'first_month' => max(Fees::firstMonth($member), $earliest ?? ''),
-            'earliest' => $earliest,
+            'first_month' => $this->fees->chargedFrom($member),
+            'earliest' => $this->fees->earliest(),
             'owed' => (string) Fees::owed()->where('member_id', $member->id)->selectRaw('coalesce(sum(unpaid), 0) as total')->value('total'),
             'paid' => (string) $this->payments()->where('member_id', $member->id)->toBase()->selectRaw('coalesce(sum(effect), 0) as total')->value('total'),
             'not_charged' => count($this->fees->missing($member->id)),

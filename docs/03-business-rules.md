@@ -130,7 +130,7 @@ Total income is ৳50. The new entry may be dated 5 March if that month is not l
   - fees apply to their type in that month;
   - they are not exempt for that month;
   - the month is after the month they joined **[D5]**, or not before the first month chosen for them (S22);
-  - the month is not before the system's fee start month **[D8]**.
+  - the month is not before the first month for everyone **[D8]**, unless the member has a month of their own (S22).
 - **S2.** Dues are created automatically each month. Running it again never creates a second due, and missed months are filled in.
 - **S3.** The amount is copied from the rate for that month and never changes afterwards.
 - **S4.** A new rate must start in a month for which no automatic dues exist yet.
@@ -150,7 +150,7 @@ Total income is ৳50. The new entry may be dated 5 March if that month is not l
 - **S20.** A change of status that is written down late does not remove months that were already charged. Waive them. Months that are missing are charged on the next run.
 - **S21.** A waived month can be charged again, and an exemption can be ended earlier. Months it already waived stay waived.
 
-- **S22.** Each member can have their own first month of fees, chosen with a permission, one by one or for many at once. It takes the place of the month after joining and may lie before the joining date, because older members were entered late. In months before their history begins they count as Active, with their first type. The unpaid months are charged at once. A later first month takes back what was charged before it, unless one of those months was paid or waived. Months whose money is already in an opening balance must not be chosen.
+- **S22.** Each member can have their own first month of fees, chosen with a permission, one by one or for many at once. It takes the place of the month after joining and may lie before the joining date, because older members were entered late. In months before their history begins they count as Active, with their first type. The unpaid months are charged at once. A later first month takes back what was charged before it, unless one of those months was paid or waived. Months whose money is already in an opening balance must not be chosen. A new first month for everyone can also be given to all active members who joined later or had the old one; members with another month of their own keep it. Nothing is charged before the first rate.
 
 ### Payments
 

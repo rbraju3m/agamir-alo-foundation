@@ -82,15 +82,17 @@ class Fees
             return [];
         }
 
-        $months = self::months($start, self::thisMonth());
+        // A month that was chosen for a member may lie before the one for everyone (rule S22).
+        $own = Member::query()->when($memberId !== null, fn (Query $query) => $query->whereKey($memberId))->min('fee_from');
+        $months = self::months(max($own === null ? $start : min($start, substr((string) $own, 0, 10)), (string) $this->earliest()), self::thisMonth());
 
         $this->withHistory()->whereNotIn('status', [MemberStatus::Pending, MemberStatus::Rejected])->when($memberId !== null, fn (Query $query) => $query->whereKey($memberId))
-            ->chunkById(300, function (Collection $members) use ($months, $rates, &$missing): void {
+            ->chunkById(300, function (Collection $members) use ($start, $months, $rates, &$missing): void {
                 $charged = self::dues()->whereIn('member_id', $members->modelKeys())->get(['member_id', 'month'])->groupBy('member_id')->map(fn (Items $dues) => $dues->pluck('month')->flip());
 
                 foreach ($members as $member) {
                     foreach ($months as $month) {
-                        $rate = isset($charged[$member->id][$month]) ? null : $this->rateFor($member, $month, $rates);
+                        $rate = isset($charged[$member->id][$month]) || ($member->fee_from === null && $month < $start) ? null : $this->rateFor($member, $month, $rates);
 
                         if ($rate !== null) {
                             $missing[] = ['member_id' => $member->id, 'month' => $month, 'rate' => $rate];
@@ -172,16 +174,20 @@ class Fees
     {
         return $this->ledger->change(function () use ($starts): int {
             foreach ($starts as $index => $start) {
-                $member = Member::query()->lockForUpdate()->findOrFail($start['member_id']);
-                $member->update(['fee_from' => $start['fee_from']]);
-                $this->takeBack(MembershipDue::query()->where('member_id', $member->id)->where('source', MembershipDue::SYSTEM)->where('month', '<', self::firstMonth($member)), "members.{$index}.fee_from");
+                $this->move(Member::query()->lockForUpdate()->findOrFail($start['member_id']), $start['fee_from'], "members.{$index}.fee_from");
             }
 
             return $this->createDues(count($starts) === 1 ? Member::query()->findOrFail($starts[0]['member_id']) : null);
         });
     }
 
-    /** The first month this member pays for, before the first month of the system and the rates are looked at. */
+    private function move(Member $member, ?string $from, string $field): void
+    {
+        $member->update(['fee_from' => $from]);
+        $this->takeBack(MembershipDue::query()->where('member_id', $member->id)->where('source', MembershipDue::SYSTEM)->where('month', '<', self::firstMonth($member)), $field);
+    }
+
+    /** The first month this member pays for, before the first month for everyone and the rates are looked at. */
     public static function firstMonth(Member $member): string
     {
         return $member->fee_from?->toDateString() ?? self::monthAfterJoining($member);
@@ -192,13 +198,20 @@ class Fees
         return $member->joined_on->startOfMonth()->addMonth()->toDateString();
     }
 
-    /** Nothing can be charged before this month, whatever is chosen for a member. */
+    /** Nothing can be charged before the first rate, whatever is chosen for a member. */
     public function earliest(): ?string
     {
-        $start = $this->settings->get(Settings::FEES)['start_month'];
         $rate = FeeRate::query()->where('is_applicable', true)->min('effective_from');
 
-        return $start === null || $rate === null ? null : max($start, substr((string) $rate, 0, 10));
+        return $rate === null ? null : substr((string) $rate, 0, 10);
+    }
+
+    /** The month from which this member is really charged. The month for everyone counts only for those without their own. */
+    public function chargedFrom(Member $member): string
+    {
+        $everyone = $member->fee_from === null ? $this->settings->get(Settings::FEES)['start_month'] : null;
+
+        return max(self::firstMonth($member), $everyone ?? '', $this->earliest() ?? '');
     }
 
     /** The months of this time are not charged, and unpaid ones that were charged are waived (rules S8 and S9). */
@@ -271,12 +284,33 @@ class Fees
         });
     }
 
-    /** The first month that is charged, and how far ahead people may pay. A later first month takes back what was charged before it. */
-    public function configure(?string $start, int $maxAdvance): void
+    /**
+     * The first month for everyone, and how far ahead people may pay. A later first month takes back what was charged before it.
+     *
+     * @param  bool  $forAll  A new first month also moves the active members who joined later, or who had the old one.
+     *                        Members with another month of their own keep it (rule S22).
+     * @return int How many months were charged
+     */
+    public function configure(?string $start, int $maxAdvance, bool $forAll = false): int
     {
-        $this->ledger->change(function () use ($start, $maxAdvance): void {
-            $this->takeBack(MembershipDue::query()->where('source', MembershipDue::SYSTEM)->when($start !== null, fn (Query $query) => $query->where('month', '<', $start)), 'start_month');
+        return $this->ledger->change(function () use ($start, $maxAdvance, $forAll): int {
+            $was = $this->settings->fresh(Settings::FEES)['start_month'];
+            $moves = $forAll && $start !== null && $start !== $was;
+
+            if ($moves) {
+                Member::query()->where('status', MemberStatus::Active)->where(fn (Query $query) => $query->whereNull('fee_from')->when($was !== null, fn (Query $query) => $query->orWhere('fee_from', $was)))
+                    ->orderBy('id')->lockForUpdate()->get()
+                    ->filter(fn (Member $member): bool => $member->fee_from !== null || self::monthAfterJoining($member) > $start)
+                    ->each(function (Member $member) use ($start): void {
+                        $this->move($member, $start, 'start_month');
+                    });
+            }
+
+            $dues = MembershipDue::query()->where('source', MembershipDue::SYSTEM);
+            $this->takeBack($start === null ? $dues : $dues->where('month', '<', $start)->whereIn('member_id', Member::query()->whereNull('fee_from')->select('id')), 'start_month');
             $this->settings->put(Settings::FEES, ['start_month' => $start, 'max_advance' => $maxAdvance]);
+
+            return $moves ? $this->createDues() : 0;
         });
     }
 

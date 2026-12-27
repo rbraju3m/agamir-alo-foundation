@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Button, NumberInput, Select, Stack, Switch, Table, Text } from '@mantine/core';
+import { Alert, Button, Checkbox, NumberInput, Select, Stack, Switch, Table, Text } from '@mantine/core';
 import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useState } from 'react';
 
@@ -13,12 +13,14 @@ import { PageHeader } from '@/components/PageHeader';
 import { RowButton } from '@/components/RowButton';
 import { dateField, textField } from '@/lib/form';
 import { formatMoney, formatMonth, formatNumber, nameOf, t } from '@/lib/i18n';
+import { useAuth } from '@/lib/useAuth';
 import type { Choice } from '@/types';
 
 type Rate = { id: number; member_type_id: number; from: string; is_applicable: boolean; amount: string };
 type Props = { settings: { start_month: string | null; max_advance: number }; types: Choice[]; rates: Rate[] };
 
 export default function FeeSetup({ settings, types, rates }: Props) {
+    const { can } = useAuth();
     const [adding, setAdding] = useState(false);
     const [deleting, setDeleting] = useState<Rate | null>(null);
     const [editing, setEditing] = useState(false);
@@ -50,6 +52,13 @@ export default function FeeSetup({ settings, types, rates }: Props) {
                             [t('Months people may pay ahead'), formatNumber(settings.max_advance)],
                         ]}
                     />
+                    {can('fees.exempt') && (
+                        <Text size="sm" c="dimmed" mt="md">
+                            {t(
+                                'This month counts for everyone. To give one member another month, press “First month of fees” on the page “Who owes fees”.',
+                            )}
+                        </Text>
+                    )}
                 </Card>
                 <Card
                     title={t('Fee for each type of member')}
@@ -128,7 +137,13 @@ export default function FeeSetup({ settings, types, rates }: Props) {
 }
 
 function TimeForm({ settings, onClose }: { settings: Props['settings']; onClose: () => void }) {
-    const form = useForm({ start_month: settings.start_month, max_advance: settings.max_advance as number | string });
+    const { can } = useAuth();
+    const form = useForm({
+        start_month: settings.start_month,
+        max_advance: settings.max_advance as number | string,
+        for_all: true,
+    });
+    const isNew = form.data.start_month !== null && form.data.start_month !== settings.start_month;
 
     return (
         <FormModal
@@ -140,9 +155,24 @@ function TimeForm({ settings, onClose }: { settings: Props['settings']; onClose:
         >
             <MonthField
                 {...dateField(form, 'start_month', 'First month that is charged')}
-                description={t('Nothing is charged for earlier months. Leave it empty to charge nobody.')}
+                description={t('Everyone pays from this month. Leave it empty to charge nobody.')}
                 clearable
             />
+            {isNew && can('fees.exempt') && (
+                <>
+                    <Checkbox
+                        label={t('Set this month for all members')}
+                        description={t('Members with a different month of their own keep it.')}
+                        checked={form.data.for_all}
+                        onChange={(event) => form.setData('for_all', event.currentTarget.checked)}
+                    />
+                    <Alert color="yellow">
+                        {t(
+                            'Do not choose months whose money is already in the opening balance, or people who paid will show as owing.',
+                        )}
+                    </Alert>
+                </>
+            )}
             <NumberInput
                 label={t('Months people may pay ahead')}
                 required

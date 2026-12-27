@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Setup;
 
+use App\Enums\Ability;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Finance\FeeController;
 use App\Models\FeeRate;
 use App\Models\MemberType;
 use App\Services\Fees;
 use App\Services\Settings;
+use App\Support\Digits;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,10 +34,12 @@ class FeeSetupController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
-        $input = $request->validate(['start_month' => ['nullable', 'date_format:Y-m-d'], 'max_advance' => ['required', 'integer', 'min:0', 'max:60']]);
-        $this->fees->configure(isset($input['start_month']) ? FeeController::month($input['start_month']) : null, (int) $input['max_advance']);
+        $input = $request->validate(['start_month' => ['nullable', 'date_format:Y-m-d'], 'max_advance' => ['required', 'integer', 'min:0', 'max:60'], 'for_all' => ['boolean']]);
+        // The month of a member belongs to those who may choose it on the fee pages.
+        $forAll = $request->boolean('for_all') && $request->user()?->can(Ability::FeesExempt->value) === true;
+        $charged = $this->fees->configure(isset($input['start_month']) ? FeeController::month($input['start_month']) : null, (int) $input['max_advance'], $forAll);
 
-        return back()->with('success', __('Saved.'));
+        return back()->with('success', $charged > 0 ? __('Saved. :count months have been charged.', ['count' => Digits::show($charged)]) : __('Saved.'));
     }
 
     public function storeRate(Request $request): RedirectResponse
