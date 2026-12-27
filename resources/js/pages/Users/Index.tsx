@@ -1,16 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import {
-    ActionIcon,
-    Badge,
-    Button,
-    Group,
-    Paper,
-    SegmentedControl,
-    Table,
-    Text,
-    TextInput,
-    Tooltip,
-} from '@mantine/core';
+import { Badge, Button, Group, Menu, Paper, SegmentedControl, Table, Text, TextInput } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { IconHistory, IconPencil, IconPlus, IconSearch, IconUserCheck, IconUserOff } from '@tabler/icons-react';
 import { useState } from 'react';
@@ -25,6 +14,7 @@ import { useAuth } from '@/lib/useAuth';
 import type { Paginated } from '@/types';
 
 import { UserForm, type RoleChoice, type User } from './UserForm';
+import { RowButton, RowMenu } from '@/components/RowButton';
 
 type Props = { users: Paginated<User>; filters: { search: string; status: string }; roles: RoleChoice[] };
 
@@ -37,6 +27,8 @@ export default function Users({ users, filters, roles }: Props) {
         const wanted = Object.entries({ ...filters, search, ...changes }).filter(([, value]) => value !== '');
         router.get('/users', Object.fromEntries(wanted), { preserveState: true, replace: true });
     };
+    /** Nobody can switch off themselves or the owner. */
+    const mayStop = (user: User) => can('users.manage') && user.may_manage && user.id !== viewer?.id && !user.is_owner;
     const searchSoon = useDebouncedCallback((value: string) => show({ search: value }), 300);
 
     return (
@@ -126,56 +118,49 @@ export default function Users({ users, filters, roles }: Props) {
                                         </Table.Td>
                                         <Table.Td>
                                             <Group gap={4} justify="flex-end" wrap="nowrap">
-                                                {can('audit.view') && (
-                                                    <Tooltip label={t('Sign-ins and activity')}>
-                                                        <ActionIcon
-                                                            component={Link}
-                                                            href={`/sign-ins?user=${user.id}`}
-                                                            variant="subtle"
-                                                            aria-label={`${t('Sign-ins and activity')}: ${user.name}`}
-                                                        >
-                                                            <IconHistory size={18} />
-                                                        </ActionIcon>
-                                                    </Tooltip>
-                                                )}
                                                 {can('users.manage') && user.may_manage && (
-                                                    <>
-                                                        <Tooltip label={t('Edit')}>
-                                                            <ActionIcon
-                                                                variant="subtle"
-                                                                aria-label={`${t('Edit')}: ${user.name}`}
-                                                                onClick={() => setEditing(user)}
+                                                    <RowButton
+                                                        label={t('Edit')}
+                                                        of={user.name}
+                                                        icon={IconPencil}
+                                                        onClick={() => setEditing(user)}
+                                                    />
+                                                )}
+                                                {(can('audit.view') || mayStop(user)) && (
+                                                    <RowMenu of={user.name}>
+                                                        {can('audit.view') && (
+                                                            <Menu.Item
+                                                                component={Link}
+                                                                href={`/sign-ins?user=${user.id}`}
+                                                                leftSection={<IconHistory size={18} />}
                                                             >
-                                                                <IconPencil size={18} />
-                                                            </ActionIcon>
-                                                        </Tooltip>
-                                                        {user.id !== viewer?.id && !user.is_owner && (
-                                                            <Tooltip
-                                                                label={user.is_active ? t('Deactivate') : t('Activate')}
-                                                            >
-                                                                <ActionIcon
-                                                                    variant="subtle"
-                                                                    color={user.is_active ? 'red' : 'green'}
-                                                                    aria-label={`${user.is_active ? t('Deactivate') : t('Activate')}: ${user.name}`}
+                                                                {t('Sign-ins and activity')}
+                                                            </Menu.Item>
+                                                        )}
+                                                        {mayStop(user) &&
+                                                            (user.is_active ? (
+                                                                <Menu.Item
+                                                                    color="red"
+                                                                    leftSection={<IconUserOff size={18} />}
+                                                                    onClick={() => setLeaving(user)}
+                                                                >
+                                                                    {t('Deactivate')}
+                                                                </Menu.Item>
+                                                            ) : (
+                                                                <Menu.Item
+                                                                    leftSection={<IconUserCheck size={18} />}
                                                                     onClick={() =>
-                                                                        user.is_active
-                                                                            ? setLeaving(user)
-                                                                            : router.post(
-                                                                                  `/users/${user.id}/activate`,
-                                                                                  {},
-                                                                                  { preserveScroll: true },
-                                                                              )
+                                                                        router.post(
+                                                                            `/users/${user.id}/activate`,
+                                                                            {},
+                                                                            { preserveScroll: true },
+                                                                        )
                                                                     }
                                                                 >
-                                                                    {user.is_active ? (
-                                                                        <IconUserOff size={18} />
-                                                                    ) : (
-                                                                        <IconUserCheck size={18} />
-                                                                    )}
-                                                                </ActionIcon>
-                                                            </Tooltip>
-                                                        )}
-                                                    </>
+                                                                    {t('Activate')}
+                                                                </Menu.Item>
+                                                            ))}
+                                                    </RowMenu>
                                                 )}
                                             </Group>
                                         </Table.Td>

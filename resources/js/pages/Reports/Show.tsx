@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Alert, Anchor, Button, Group, Menu, Paper, Select, SimpleGrid, Table, Text } from '@mantine/core';
 import { IconDownload, IconFileTypePdf, IconPrinter } from '@tabler/icons-react';
+import { useMediaQuery } from '@mantine/hooks';
 import { useState } from 'react';
 
 import { DateField } from '@/components/DateField';
@@ -20,8 +21,11 @@ import {
     t,
     today,
 } from '@/lib/i18n';
+import { groupTitles } from '@/lib/labels';
 import { openRow } from '@/lib/openRow';
 import type { MemberSummary } from '@/types';
+
+import { ReportCards } from './ReportCards';
 
 type Kind = 'text' | 'code' | 'number' | 'money' | 'date' | 'month' | 'fee';
 type Cell = string | number | null;
@@ -31,7 +35,7 @@ type Filter = { name: string; label: string; value: string } & (
     | { kind: 'member'; member: MemberSummary | null }
 );
 type Props = {
-    group: 'members' | 'activities' | 'fees' | 'finance';
+    group: keyof typeof groupTitles;
     name: string;
     reports: { name: string; title: string }[];
     filters: Filter[];
@@ -42,13 +46,6 @@ type Props = {
     figures: { label: string; value: string | number; kind: Kind }[];
     has_more: boolean;
     may_export: boolean;
-};
-
-const titles = {
-    members: t('Member reports'),
-    activities: t('Activity reports'),
-    fees: t('Fee reports'),
-    finance: t('Finance reports'),
 };
 
 const show = (value: Cell, kind: Kind): string => {
@@ -107,9 +104,12 @@ export default function Report(props: Props) {
     const isUsual = periods().some(({ from, to }) => from === values().from && to === values().to);
     /** Someone wants to write the dates. */
     const [choosing, setChoosing] = useState(false);
+    const shown =
+        hasPeriod && isUsual && !choosing ? filters.filter((filter) => !['from', 'to'].includes(filter.name)) : filters;
     const [viewing, setViewing] = useState(false);
     // Twelve months beside each other need every bit of room.
     const isWide = columns.length > 8;
+    const isPhone = useMediaQuery('(max-width: 48em)', undefined, { getInitialValueInEffect: false });
     const isRight = (kind: Kind | undefined) => kind === 'money' || kind === 'number' || kind === 'fee';
     const file = (format: string) => `/reports/${group}/${name}?${new URLSearchParams(values({ format }))}`;
     // The name of a row opens its record. A row without a name opens from its first cell.
@@ -117,6 +117,7 @@ export default function Report(props: Props) {
         0,
         columns.findIndex(({ kind }) => kind === 'text'),
     );
+    const texts = (cells: Cell[]) => cells.map((cell, index) => show(cell, columns[index]?.kind ?? 'text'));
     const line = (cells: Cell[], href?: string | null) =>
         cells.map((cell, index) => {
             const kind = columns[index]?.kind ?? 'text';
@@ -144,13 +145,14 @@ export default function Report(props: Props) {
 
     return (
         <>
-            <PageHeader title={title} section={titles[group]}>
+            <PageHeader title={title} section={t(groupTitles[group])}>
                 {may_export && (
                     <Button leftSection={<IconFileTypePdf size={20} aria-hidden />} onClick={() => setViewing(true)}>
                         {t('View PDF')}
                     </Button>
                 )}
                 <Button
+                    visibleFrom="sm"
                     variant="default"
                     leftSection={<IconPrinter size={18} aria-hidden />}
                     onClick={() => window.print()}
@@ -194,7 +196,7 @@ export default function Report(props: Props) {
                 />
             )}
             {figures.length > 0 && (
-                <SimpleGrid cols={{ base: 2, md: figures.length }} spacing="sm" mb="md">
+                <SimpleGrid cols={{ base: 2, md: figures.length }} spacing="sm" mb="md" className="even">
                     {figures.map(({ label, value, kind }) => (
                         <Figure key={label} label={label} value={show(value, kind)} />
                     ))}
@@ -207,7 +209,7 @@ export default function Report(props: Props) {
                         spacing="xs"
                         p={{ base: 'xs', xs: 'md' }}
                         pb={0}
-                        className="no-print"
+                        className="no-print even"
                     >
                         {periods().map(({ label, from, to }) => {
                             const isShown = !choosing && from === values().from && to === values().to;
@@ -239,35 +241,37 @@ export default function Report(props: Props) {
                         </Button>
                     </SimpleGrid>
                 )}
-                <Group p="md" align="flex-end" className="no-print">
-                    <Select
-                        label={t('Report')}
-                        allowDeselect={false}
-                        w={{ base: '100%', xs: 270 }}
-                        data={reports.map((report) => ({ value: report.name, label: report.title }))}
-                        value={name}
-                        // Another report keeps the period.
-                        onChange={(report) =>
-                            report &&
-                            router.get(
-                                `/reports/${group}/${report}`,
-                                Object.fromEntries(
-                                    Object.entries(values()).filter(([key]) => ['from', 'to'].includes(key)),
-                                ),
-                            )
-                        }
-                    />
-                    {(hasPeriod && isUsual && !choosing
-                        ? filters.filter((filter) => !['from', 'to'].includes(filter.name))
-                        : filters
-                    ).map((filter) => (
-                        <FilterField
-                            key={`${name}-${filter.name}`}
-                            filter={filter}
-                            onChange={(value) => go(name, { [filter.name]: value })}
-                        />
-                    ))}
-                </Group>
+                {(!isPhone || shown.length > 0) && (
+                    <Group p="md" align="flex-end" className="no-print">
+                        {/* On a phone the way back leads to the pictures of all reports. */}
+                        {!isPhone && (
+                            <Select
+                                label={t('Report')}
+                                allowDeselect={false}
+                                w={{ base: '100%', xs: 270 }}
+                                data={reports.map((report) => ({ value: report.name, label: report.title }))}
+                                value={name}
+                                // Another report keeps the period.
+                                onChange={(report) =>
+                                    report &&
+                                    router.get(
+                                        `/reports/${group}/${report}`,
+                                        Object.fromEntries(
+                                            Object.entries(values()).filter(([key]) => ['from', 'to'].includes(key)),
+                                        ),
+                                    )
+                                }
+                            />
+                        )}
+                        {shown.map((filter) => (
+                            <FilterField
+                                key={`${name}-${filter.name}`}
+                                filter={filter}
+                                onChange={(value) => go(name, { [filter.name]: value })}
+                            />
+                        ))}
+                    </Group>
+                )}
                 {has_more && (
                     <Alert color="yellow" mx="md" mb="md">
                         {t('Only the first :count rows are shown here. The downloaded file has all of them.', {
@@ -277,6 +281,16 @@ export default function Report(props: Props) {
                 )}
                 {rows.length === 0 ? (
                     <EmptyState text={t('There is nothing to report for this choice.')} />
+                ) : isPhone && !isWide && columns.length > 3 ? (
+                    <ReportCards
+                        titles={columns.map((column) => column.title)}
+                        main={opener}
+                        amount={columns.map(({ kind }) => kind === 'money' || kind === 'number').lastIndexOf(true)}
+                        rows={[
+                            ...rows.map((row) => ({ ...row, cells: texts(row.cells) })),
+                            ...(total ? [{ cells: texts(total), style: 'total' as const }] : []),
+                        ]}
+                    />
                 ) : (
                     <Table.ScrollContainer minWidth={isWide ? 940 : columns.length > 4 ? 760 : 360} onClick={openRow}>
                         <Table

@@ -1,10 +1,10 @@
 import { router, useForm } from '@inertiajs/react';
 import {
-    ActionIcon,
     Alert,
     Badge,
     Button,
     Group,
+    Menu,
     Paper,
     Select,
     SimpleGrid,
@@ -13,7 +13,6 @@ import {
     Text,
     Textarea,
     Title,
-    Tooltip,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconCalendarOff, IconPencil, IconPlus, IconTrash, IconUserShare } from '@tabler/icons-react';
@@ -25,6 +24,8 @@ import { DateField } from '@/components/DateField';
 import { EmptyState } from '@/components/EmptyState';
 import { EndModal } from '@/components/EndModal';
 import { FormModal } from '@/components/FormModal';
+import { MoreMenu } from '@/components/MoreMenu';
+import { RowButton, RowMenu } from '@/components/RowButton';
 import { MemberName } from '@/components/MemberName';
 import { MemberSelect } from '@/components/MemberSelect';
 import { PageHeader } from '@/components/PageHeader';
@@ -83,23 +84,6 @@ export default function CommitteePage({ committee, places, positions, will_end }
                 {manage && (
                     <>
                         <Button
-                            variant="default"
-                            leftSection={<IconPencil size={18} aria-hidden />}
-                            onClick={() => setOpen('edit')}
-                        >
-                            {t('Edit')}
-                        </Button>
-                        {draft && (
-                            <Button variant="outline" color="red" onClick={() => setOpen('delete')}>
-                                {t('Delete draft')}
-                            </Button>
-                        )}
-                        {committee.status === 'active' && (
-                            <Button variant="outline" color="red" onClick={() => setOpen('end')}>
-                                {t('End committee')}
-                            </Button>
-                        )}
-                        <Button
                             variant={draft ? 'light' : 'filled'}
                             leftSection={<IconPlus size={18} aria-hidden />}
                             onClick={() => setOpen('add')}
@@ -111,6 +95,29 @@ export default function CommitteePage({ committee, places, positions, will_end }
                                 {earlier ? t('Save to history') : t('Start committee')}
                             </Button>
                         )}
+                        <MoreMenu>
+                            <Menu.Item leftSection={<IconPencil size={18} />} onClick={() => setOpen('edit')}>
+                                {t('Edit')}
+                            </Menu.Item>
+                            {draft && (
+                                <Menu.Item
+                                    color="red"
+                                    leftSection={<IconTrash size={18} />}
+                                    onClick={() => setOpen('delete')}
+                                >
+                                    {t('Delete draft')}
+                                </Menu.Item>
+                            )}
+                            {committee.status === 'active' && (
+                                <Menu.Item
+                                    color="red"
+                                    leftSection={<IconCalendarOff size={18} />}
+                                    onClick={() => setOpen('end')}
+                                >
+                                    {t('End committee')}
+                                </Menu.Item>
+                            )}
+                        </MoreMenu>
                     </>
                 )}
             </PageHeader>
@@ -316,11 +323,11 @@ function PlaceActions({
 }) {
     if (status === 'draft') {
         return (
-            <Action
+            <RowButton
                 label={t('Remove')}
-                of={place}
+                of={nameOf(place.member)}
                 color="red"
-                icon={<IconTrash size={18} />}
+                icon={IconTrash}
                 onClick={() => onOpen({ remove: place })}
             />
         );
@@ -328,34 +335,19 @@ function PlaceActions({
 
     return (
         status === 'active' && (
-            <Group gap={4} wrap="nowrap">
-                <Action
-                    label={t('Replace')}
-                    of={place}
-                    icon={<IconUserShare size={18} />}
-                    onClick={() => onOpen({ replace: place })}
-                />
-                <Action
-                    label={t('End')}
-                    of={place}
+            <RowMenu of={nameOf(place.member)}>
+                <Menu.Item leftSection={<IconUserShare size={18} />} onClick={() => onOpen({ replace: place })}>
+                    {t('Give the position to someone else')}
+                </Menu.Item>
+                <Menu.Item
                     color="red"
-                    icon={<IconCalendarOff size={18} />}
+                    leftSection={<IconCalendarOff size={18} />}
                     onClick={() => onOpen({ end: place })}
-                />
-            </Group>
+                >
+                    {t('End assignment')}
+                </Menu.Item>
+            </RowMenu>
         )
-    );
-}
-
-type ActionProps = { label: string; of: Place; color?: string; icon: React.ReactNode; onClick: () => void };
-
-function Action({ label, of, color, icon, onClick }: ActionProps) {
-    return (
-        <Tooltip label={label}>
-            <ActionIcon variant="subtle" color={color} aria-label={`${label}: ${nameOf(of.member)}`} onClick={onClick}>
-                {icon}
-            </ActionIcon>
-        </Tooltip>
     );
 }
 

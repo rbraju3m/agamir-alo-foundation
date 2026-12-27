@@ -1,6 +1,5 @@
 import { Link, useForm } from '@inertiajs/react';
 import {
-    ActionIcon,
     Alert,
     Anchor,
     Avatar,
@@ -14,7 +13,6 @@ import {
     Text,
     TextInput,
     Timeline,
-    Tooltip,
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import {
@@ -60,6 +58,7 @@ import { LoginCard, type Login } from './LoginCard';
 import { DecisionForm, StatusForm } from './StatusForms';
 import classes from './Show.module.css';
 import type { MemberDetails } from './types';
+import { RowButton } from '@/components/RowButton';
 
 export type Responsibility = {
     kind: 'committee' | 'advisor' | 'team';
@@ -496,17 +495,13 @@ function Documents({ id, documents }: { id: number; documents: Document[] }) {
                                 </Text>
                             </div>
                         </Group>
-                        <Tooltip label={t('Delete')}>
-                            <ActionIcon
-                                className="no-print"
-                                variant="subtle"
-                                color="red"
-                                aria-label={`${t('Delete')}: ${document.title}`}
-                                onClick={() => setDeleting(document)}
-                            >
-                                <IconTrash size={18} />
-                            </ActionIcon>
-                        </Tooltip>
+                        <RowButton
+                            label={t('Delete')}
+                            of={document.title}
+                            icon={IconTrash}
+                            color="red"
+                            onClick={() => setDeleting(document)}
+                        />
                     </Group>
                 ))}
             </Stack>

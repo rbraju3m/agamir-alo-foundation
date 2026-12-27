@@ -4,17 +4,25 @@ import type { Icon } from '@tabler/icons-react';
 
 import { formatNumber } from '@/lib/i18n';
 
-type Props = { label: string; value: number | string; href?: string; icon?: Icon; color?: string; note?: string };
+type Props = {
+    label: string;
+    value: number | string;
+    href?: string;
+    icon?: Icon;
+    color?: string;
+    note?: string;
+    tone?: 'red' | 'green';
+};
 
-/** One number that matters, with what it means. */
-export function Figure({ label, value, href, icon: Picture, color, note }: Props) {
+/** One number that matters, with what it means. `tone` is red for what is owed and green for what is in order. */
+export function Figure({ label, value, href, icon: Picture, color, note, tone }: Props) {
     const content = (
         <Group justify="space-between" wrap="nowrap" align="flex-start" gap="xs">
             <div>
                 <Text size="sm" c="dimmed">
                     {label}
                 </Text>
-                <Text fz={{ base: 20, sm: 28 }} fw={700} lh={1.4}>
+                <Text fz={{ base: 22, sm: 28 }} fw={700} lh={1.4} c={tone}>
                     {typeof value === 'number' ? formatNumber(value) : value}
                 </Text>
                 {note && (
@@ -24,7 +32,7 @@ export function Figure({ label, value, href, icon: Picture, color, note }: Props
                 )}
             </div>
             {Picture && (
-                <ThemeIcon size={42} radius="md" variant="light" color={color} visibleFrom="sm">
+                <ThemeIcon size={42} radius="md" variant="light" color={color ?? tone} visibleFrom="sm">
                     <Picture size={23} stroke={1.7} aria-hidden />
                 </ThemeIcon>
             )}

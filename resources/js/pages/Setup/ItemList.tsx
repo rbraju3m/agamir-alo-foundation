@@ -1,6 +1,5 @@
 import { useForm } from '@inertiajs/react';
 import {
-    ActionIcon,
     Badge,
     Button,
     Checkbox,
@@ -13,7 +12,6 @@ import {
     Textarea,
     TextInput,
     Title,
-    Tooltip,
 } from '@mantine/core';
 import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useState } from 'react';
@@ -22,6 +20,7 @@ import { PhoneTable } from '@/components/PhoneTable';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { FormModal } from '@/components/FormModal';
 import { StatusBadge } from '@/components/StatusBadge';
+import { RowButton } from '@/components/RowButton';
 import { textField } from '@/lib/form';
 import { t, type Text as Label } from '@/lib/i18n';
 
@@ -98,31 +97,23 @@ export function ItemList({ title, text, items, url, flags = [], type, withDuty =
                                             ))}
                                     </Group>
                                 </Table.Td>
-                                <Table.Td>
-                                    <StatusBadge status={item.is_active ? 'active' : 'inactive'} />
-                                </Table.Td>
+                                <Table.Td>{!item.is_active && <StatusBadge status="inactive" />}</Table.Td>
                                 <Table.Td>
                                     <Group gap={4} justify="flex-end" wrap="nowrap">
-                                        <Tooltip label={t('Edit')}>
-                                            <ActionIcon
-                                                variant="subtle"
-                                                aria-label={`${t('Edit')}: ${item.name_bn}`}
-                                                onClick={() => setEditing(item)}
-                                            >
-                                                <IconPencil size={18} />
-                                            </ActionIcon>
-                                        </Tooltip>
+                                        <RowButton
+                                            label={t('Edit')}
+                                            of={item.name_bn}
+                                            icon={IconPencil}
+                                            onClick={() => setEditing(item)}
+                                        />
                                         {!item.is_used && (
-                                            <Tooltip label={t('Delete')}>
-                                                <ActionIcon
-                                                    variant="subtle"
-                                                    color="red"
-                                                    aria-label={`${t('Delete')}: ${item.name_bn}`}
-                                                    onClick={() => setDeleting(item)}
-                                                >
-                                                    <IconTrash size={18} />
-                                                </ActionIcon>
-                                            </Tooltip>
+                                            <RowButton
+                                                label={t('Delete')}
+                                                of={item.name_bn}
+                                                icon={IconTrash}
+                                                color="red"
+                                                onClick={() => setDeleting(item)}
+                                            />
                                         )}
                                     </Group>
                                 </Table.Td>

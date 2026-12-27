@@ -181,7 +181,6 @@ export default function Members({ members, filters, counts, types, form }: Props
                                 key={member.id}
                                 member={member}
                                 note={nameOf(member.type)}
-                                status="always"
                                 corner={<MemberMenu member={member} onDecide={setDeciding} />}
                             />
                         ))}

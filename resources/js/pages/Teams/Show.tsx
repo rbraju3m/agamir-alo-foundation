@@ -1,18 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import {
-    ActionIcon,
-    Alert,
-    Button,
-    Checkbox,
-    Group,
-    Paper,
-    SegmentedControl,
-    Stack,
-    Table,
-    Text,
-    Title,
-    Tooltip,
-} from '@mantine/core';
+import { Alert, Button, Checkbox, Group, Paper, SegmentedControl, Stack, Table, Text, Title } from '@mantine/core';
 import { IconCalendarOff, IconPencil, IconPlus } from '@tabler/icons-react';
 import { useState } from 'react';
 
@@ -32,6 +19,7 @@ import { useAuth } from '@/lib/useAuth';
 import type { MemberSummary } from '@/types';
 
 import { TeamForm, type Team } from './TeamForm';
+import { RowButton } from '@/components/RowButton';
 
 type Place = {
     id: number;
@@ -158,16 +146,13 @@ export default function TeamPage({ team, places }: { team: Team; places: Place[]
                                                 {manage &&
                                                     place.ended_on === null &&
                                                     !(place.role === 'leader' && team.status === 'active') && (
-                                                        <Tooltip label={t('End')}>
-                                                            <ActionIcon
-                                                                variant="subtle"
-                                                                color="red"
-                                                                aria-label={`${t('End')}: ${nameOf(place.member)}`}
-                                                                onClick={() => setOpen(place)}
-                                                            >
-                                                                <IconCalendarOff size={18} />
-                                                            </ActionIcon>
-                                                        </Tooltip>
+                                                        <RowButton
+                                                            label={t('End')}
+                                                            of={nameOf(place.member)}
+                                                            icon={IconCalendarOff}
+                                                            color="red"
+                                                            onClick={() => setOpen(place)}
+                                                        />
                                                     )}
                                             </Table.Td>
                                         </Table.Tr>

@@ -1,0 +1,29 @@
+@media screen and (max-width: 48em) {
+    .title {
+        width: 100%;
+
+        /* The help button is always in the same corner. */
+        & > div + :global(.mantine-Button-root) {
+            margin-left: auto;
+        }
+    }
+
+    /* Buttons of one size, two beside each other, and one that is left over takes the whole line. */
+    .actions {
+        width: 100%;
+
+        &:empty {
+            display: none;
+        }
+
+        & > * {
+            flex: 1 1 calc(50% - var(--mantine-spacing-sm));
+            padding-inline: 0.6rem;
+        }
+
+        /* The main one comes first. */
+        & > :not([data-variant='default'], [data-variant='light'], [data-variant='outline'], [data-variant='subtle']) {
+            order: -1;
+        }
+    }
+}

@@ -103,9 +103,9 @@ export default function Fees({ members, filters, totals, is_set_up, missing }: P
                 </Alert>
             )}
             <SimpleGrid cols={{ base: 2, xs: 3 }} spacing={{ base: 'xs', xs: 'md' }} mb="lg" className="figures">
-                <Figure label={t('Unpaid monthly fees')} value={formatMoney(totals.owed)} />
+                <Figure label={t('Unpaid monthly fees')} value={formatMoney(totals.owed)} tone="red" />
                 <Figure label={t('Members who owe fees')} value={totals.members} />
-                <Figure label={t('Fees taken this month')} value={formatMoney(totals.collected)} />
+                <Figure label={t('Fees taken this month')} value={formatMoney(totals.collected)} tone="green" />
             </SimpleGrid>
             <Paper>
                 <Group p="md" className="filters">

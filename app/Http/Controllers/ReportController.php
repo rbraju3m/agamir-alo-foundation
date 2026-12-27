@@ -19,7 +19,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Each group of reports has its own permission. The same address with ?format=xlsx, csv or pdf downloads what the page shows. */
+/** Each group of reports has its own permission, and a page to choose one. The same address with ?format=xlsx, csv or pdf downloads what the page shows. */
 class ReportController extends Controller
 {
     /** More would make the page and the PDF slow. Excel and CSV have all rows. */
@@ -51,10 +51,15 @@ class ReportController extends Controller
     {
         $user = $request->user() ?? abort(403);
         $titles = $reports->titles();
-        $name ??= array_key_first($titles);
+        $choices = array_map(fn (string $key, string $title): array => ['name' => $key, 'title' => $title], array_keys($titles), $titles);
+
+        if ($name === null) {
+            return Inertia::render('Reports/Index', ['group' => $group, 'reports' => $choices]);
+        }
+
         abort_unless(isset($titles[$name]), 404);
         $asked = new Asked($request, $user);
-        $report = $reports->make((string) $name, $asked);
+        $report = $reports->make($name, $asked);
         $format = $request->string('format')->toString();
 
         if (in_array($format, ['xlsx', 'csv', 'pdf'], true)) {
@@ -90,7 +95,7 @@ class ReportController extends Controller
         return Inertia::render('Reports/Show', [
             'group' => $group,
             'name' => $name,
-            'reports' => array_map(fn (string $key, string $title): array => ['name' => $key, 'title' => $title], array_keys($titles), $titles),
+            'reports' => $choices,
             'filters' => $asked->filters(),
             'columns' => array_map(fn (string $title, string $kind): array => ['title' => $title, 'kind' => $kind], array_keys($report->columns), $report->columns),
             'rows' => $rows,

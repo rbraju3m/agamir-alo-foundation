@@ -1,6 +1,5 @@
 import { useForm } from '@inertiajs/react';
 import {
-    ActionIcon,
     Alert,
     Button,
     Group,
@@ -13,7 +12,6 @@ import {
     Text,
     TextInput,
     Timeline,
-    Tooltip,
 } from '@mantine/core';
 import { IconChecklist, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useState } from 'react';
@@ -38,6 +36,7 @@ import type { Entry, MemberSummary } from '@/types';
 
 import { ActivityForm } from './ActivityForm';
 import type { Activity, ActivityChoices } from './types';
+import { RowButton } from '@/components/RowButton';
 
 type Person = { id: number; member: MemberSummary; duty: string | null; participated: boolean | null };
 type Props = ActivityChoices & {
@@ -197,16 +196,13 @@ export default function ActivityPage(props: Props) {
                                             </Table.Td>
                                             {mayChange && (
                                                 <Table.Td ta="right">
-                                                    <Tooltip label={t('Remove')}>
-                                                        <ActionIcon
-                                                            variant="subtle"
-                                                            color="red"
-                                                            aria-label={`${t('Remove')}: ${nameOf(person.member)}`}
-                                                            onClick={() => setRemoving(person)}
-                                                        >
-                                                            <IconTrash size={18} />
-                                                        </ActionIcon>
-                                                    </Tooltip>
+                                                    <RowButton
+                                                        label={t('Remove')}
+                                                        of={nameOf(person.member)}
+                                                        icon={IconTrash}
+                                                        color="red"
+                                                        onClick={() => setRemoving(person)}
+                                                    />
                                                 </Table.Td>
                                             )}
                                         </Table.Tr>

@@ -1,11 +1,27 @@
 import { Link, useForm } from '@inertiajs/react';
-import { Alert, Anchor, Badge, Button, Group, SimpleGrid, Stack, Table, Text, Textarea } from '@mantine/core';
-import { IconCash, IconPrinter } from '@tabler/icons-react';
+import {
+    Alert,
+    Anchor,
+    Badge,
+    Button,
+    Group,
+    Menu,
+    Modal,
+    SimpleGrid,
+    Stack,
+    Table,
+    Text,
+    Textarea,
+} from '@mantine/core';
+import { IconCalendarOff, IconCash, IconPrinter } from '@tabler/icons-react';
 import { useState } from 'react';
 
 import { PhoneTable } from '@/components/PhoneTable';
 import { Card } from '@/components/Card';
 import { ConfirmModal } from '@/components/ConfirmModal';
+import { Facts } from '@/components/Facts';
+import { FeeCalendar } from '@/components/FeeCalendar';
+import { MoreMenu } from '@/components/MoreMenu';
 import { FeeMonths } from '@/components/FeeMonths';
 import { Figure } from '@/components/Figure';
 import { FormModal } from '@/components/FormModal';
@@ -43,6 +59,7 @@ export default function MemberFees({ member, owed, paid, not_charged, dues, paym
     const { can } = useAuth();
     const [exempting, setExempting] = useState(false);
     const [ending, setEnding] = useState<Exemption | null>(null);
+    const [opened, setOpened] = useState<Due | null>(null);
     const [waiving, setWaiving] = useState<Due | null>(null);
     const [restoring, setRestoring] = useState<Due | null>(null);
     const name = nameOf(member);
@@ -50,18 +67,6 @@ export default function MemberFees({ member, owed, paid, not_charged, dues, paym
     return (
         <>
             <PageHeader title={name} section={t('Monthly fees')}>
-                <Button
-                    variant="default"
-                    leftSection={<IconPrinter size={18} aria-hidden />}
-                    onClick={() => window.print()}
-                >
-                    {t('Print')}
-                </Button>
-                {can('fees.exempt') && (
-                    <Button variant="default" onClick={() => setExempting(true)}>
-                        {t('Exempt from fees')}
-                    </Button>
-                )}
                 {can('fees.collect') && (
                     <Button
                         component={Link}
@@ -71,6 +76,16 @@ export default function MemberFees({ member, owed, paid, not_charged, dues, paym
                         {t('Take fees')}
                     </Button>
                 )}
+                <MoreMenu>
+                    <Menu.Item leftSection={<IconPrinter size={18} />} onClick={() => window.print()}>
+                        {t('Print')}
+                    </Menu.Item>
+                    {can('fees.exempt') && (
+                        <Menu.Item leftSection={<IconCalendarOff size={18} />} onClick={() => setExempting(true)}>
+                            {t('Exempt from fees')}
+                        </Menu.Item>
+                    )}
+                </MoreMenu>
             </PageHeader>
             <Stack>
                 <Group gap="sm">
@@ -82,8 +97,8 @@ export default function MemberFees({ member, owed, paid, not_charged, dues, paym
                         </Anchor>
                     )}
                 </Group>
-                <SimpleGrid cols={{ base: 1, xs: 2 }}>
-                    <Figure label={t('Owes now')} value={formatMoney(owed)} />
+                <SimpleGrid cols={2} spacing="sm">
+                    <Figure label={t('Owes now')} value={formatMoney(owed)} tone={owed === '0.00' ? 'green' : 'red'} />
                     <Figure label={t('Fees paid in all')} value={formatMoney(paid)} />
                 </SimpleGrid>
                 {not_charged > 0 && (
@@ -97,65 +112,42 @@ export default function MemberFees({ member, owed, paid, not_charged, dues, paym
                     {dues.length === 0 ? (
                         <Text c="dimmed">{t('No month has been charged yet.')}</Text>
                     ) : (
-                        <PhoneTable minWidth={620}>
-                            <Table>
-                                <Table.Thead>
-                                    <Table.Tr>
-                                        <Table.Th>{t('Month')}</Table.Th>
-                                        <Table.Th>{t('Status')}</Table.Th>
-                                        <Table.Th ta="right">{t('Fee')}</Table.Th>
-                                        <Table.Th ta="right">{t('Paid')}</Table.Th>
-                                        <Table.Th ta="right">{t('Unpaid')}</Table.Th>
-                                        {can('fees.exempt') && <Table.Th className="no-print" />}
-                                    </Table.Tr>
-                                </Table.Thead>
-                                <Table.Tbody>
-                                    {dues.map((due) => (
-                                        <Table.Tr key={due.id}>
-                                            <Table.Td>{formatMonth(due.month)}</Table.Td>
-                                            <Table.Td>
-                                                <StatusBadge status={due.state} labels={dueLabels} />
-                                                {due.waive_reason && (
-                                                    <Text size="sm" c="dimmed">
-                                                        {due.waive_reason}
-                                                    </Text>
-                                                )}
-                                            </Table.Td>
-                                            <Table.Td ta="right">{formatMoney(due.amount)}</Table.Td>
-                                            <Table.Td ta="right">{formatMoney(due.paid)}</Table.Td>
-                                            <Table.Td ta="right" fw={600}>
-                                                {formatMoney(due.unpaid)}
-                                            </Table.Td>
-                                            {can('fees.exempt') && (
-                                                <Table.Td ta="right" className="no-print">
-                                                    {due.state === 'waived' ? (
-                                                        <Button
-                                                            variant="subtle"
-                                                            size="compact-sm"
-                                                            aria-label={`${t('Charge again')}: ${formatMonth(due.month)}`}
-                                                            onClick={() => setRestoring(due)}
-                                                        >
-                                                            {t('Charge again')}
-                                                        </Button>
-                                                    ) : (
-                                                        due.state !== 'paid' && (
-                                                            <Button
-                                                                variant="subtle"
-                                                                size="compact-sm"
-                                                                aria-label={`${t('Waive')}: ${formatMonth(due.month)}`}
-                                                                onClick={() => setWaiving(due)}
-                                                            >
-                                                                {t('Waive')}
-                                                            </Button>
-                                                        )
+                        <>
+                            <FeeCalendar months={dues} onOpen={setOpened} />
+                            <div className="paper-only">
+                                <Table>
+                                    <Table.Thead>
+                                        <Table.Tr>
+                                            <Table.Th>{t('Month')}</Table.Th>
+                                            <Table.Th>{t('Status')}</Table.Th>
+                                            <Table.Th ta="right">{t('Fee')}</Table.Th>
+                                            <Table.Th ta="right">{t('Paid')}</Table.Th>
+                                            <Table.Th ta="right">{t('Unpaid')}</Table.Th>
+                                        </Table.Tr>
+                                    </Table.Thead>
+                                    <Table.Tbody>
+                                        {dues.map((due) => (
+                                            <Table.Tr key={due.id}>
+                                                <Table.Td>{formatMonth(due.month)}</Table.Td>
+                                                <Table.Td>
+                                                    <StatusBadge status={due.state} labels={dueLabels} />
+                                                    {due.waive_reason && (
+                                                        <Text size="sm" c="dimmed">
+                                                            {due.waive_reason}
+                                                        </Text>
                                                     )}
                                                 </Table.Td>
-                                            )}
-                                        </Table.Tr>
-                                    ))}
-                                </Table.Tbody>
-                            </Table>
-                        </PhoneTable>
+                                                <Table.Td ta="right">{formatMoney(due.amount)}</Table.Td>
+                                                <Table.Td ta="right">{formatMoney(due.paid)}</Table.Td>
+                                                <Table.Td ta="right" fw={600}>
+                                                    {formatMoney(due.unpaid)}
+                                                </Table.Td>
+                                            </Table.Tr>
+                                        ))}
+                                    </Table.Tbody>
+                                </Table>
+                            </div>
+                        </>
                     )}
                 </Card>
                 <Card title={t('Payments')}>
@@ -237,6 +229,38 @@ export default function MemberFees({ member, owed, paid, not_charged, dues, paym
                     </Card>
                 )}
             </Stack>
+            {opened && (
+                <Modal opened onClose={() => setOpened(null)} size="sm" title={formatMonth(opened.month)}>
+                    <Stack>
+                        <Facts
+                            facts={[
+                                [t('Status'), <StatusBadge key="status" status={opened.state} labels={dueLabels} />],
+                                [t('Fee'), formatMoney(opened.amount)],
+                                [t('Paid'), formatMoney(opened.paid)],
+                                [t('Unpaid'), formatMoney(opened.unpaid)],
+                                ...(opened.waive_reason
+                                    ? [[t('Reason'), opened.waive_reason] as [string, string]]
+                                    : []),
+                            ]}
+                        />
+                        {can('fees.exempt') && opened.state !== 'paid' && (
+                            <Button
+                                size="lg"
+                                variant="light"
+                                onClick={() => {
+                                    setOpened(null);
+                                    (opened.state === 'waived' ? setRestoring : setWaiving)(opened);
+                                }}
+                            >
+                                {opened.state === 'waived' ? t('Charge again') : t('Waive')}
+                            </Button>
+                        )}
+                        <Button size="lg" variant="default" onClick={() => setOpened(null)}>
+                            {t('Close')}
+                        </Button>
+                    </Stack>
+                </Modal>
+            )}
             {exempting && <ExemptForm id={member.id} onClose={() => setExempting(false)} />}
             {ending && <EndForm exemption={ending} onClose={() => setEnding(null)} />}
             {waiving && (

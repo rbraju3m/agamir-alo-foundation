@@ -1,0 +1,13 @@
+.report {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: var(--mantine-spacing-md);
+    color: inherit;
+    text-decoration: none;
+}
+
+.words {
+    flex: 1;
+    min-width: 0;
+}

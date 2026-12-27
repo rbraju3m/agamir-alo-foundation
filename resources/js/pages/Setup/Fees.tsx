@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { ActionIcon, Button, NumberInput, Select, Stack, Switch, Table, Text, Tooltip } from '@mantine/core';
+import { Button, NumberInput, Select, Stack, Switch, Table, Text } from '@mantine/core';
 import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useState } from 'react';
 
@@ -10,6 +10,7 @@ import { Facts } from '@/components/Facts';
 import { FormModal } from '@/components/FormModal';
 import { MonthField } from '@/components/MonthField';
 import { PageHeader } from '@/components/PageHeader';
+import { RowButton } from '@/components/RowButton';
 import { dateField, textField } from '@/lib/form';
 import { formatMoney, formatMonth, formatNumber, nameOf, t } from '@/lib/i18n';
 import type { Choice } from '@/types';
@@ -89,16 +90,13 @@ export default function FeeSetup({ settings, types, rates }: Props) {
                                                                 : t('No fee')}
                                                         </Table.Td>
                                                         <Table.Td w={56}>
-                                                            <Tooltip label={t('Delete')}>
-                                                                <ActionIcon
-                                                                    variant="subtle"
-                                                                    color="red"
-                                                                    aria-label={`${t('Delete')}: ${nameOf(type)}, ${formatMonth(rate.from)}`}
-                                                                    onClick={() => setDeleting(rate)}
-                                                                >
-                                                                    <IconTrash size={18} />
-                                                                </ActionIcon>
-                                                            </Tooltip>
+                                                            <RowButton
+                                                                label={t('Delete')}
+                                                                of={`${nameOf(type)}, ${formatMonth(rate.from)}`}
+                                                                icon={IconTrash}
+                                                                color="red"
+                                                                onClick={() => setDeleting(rate)}
+                                                            />
                                                         </Table.Td>
                                                     </Table.Tr>
                                                 ))}

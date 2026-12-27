@@ -56,6 +56,11 @@ const months = new Intl.DateTimeFormat(region, { month: 'long', year: 'numeric',
 
 const shortMonths = new Intl.DateTimeFormat(region, { month: 'short', timeZone: 'UTC' });
 
+const monthNames = new Intl.DateTimeFormat(region, { month: 'long', timeZone: 'UTC' });
+
+/** "January" for 2026-01-01, where the year stands above it. */
+export const formatMonthOnly = (month: string) => monthNames.format(new Date(`${month.slice(0, 10)}T00:00:00Z`));
+
 /** "Jan" for 2026-01-01, under a chart. */
 export const formatMonthShort = (month: string) => shortMonths.format(new Date(`${month.slice(0, 10)}T00:00:00Z`));
 

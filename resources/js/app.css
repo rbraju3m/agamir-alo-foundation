@@ -137,6 +137,14 @@ tbody tr:has(a[href]) {
     }
 }
 
+/* Two columns on a phone: what is left over takes the whole line. */
+@media screen and (max-width: 48em) {
+    /* By type, because Mantine can put a <style> before the first one. */
+    .even > :last-child:nth-of-type(odd) {
+        grid-column: 1 / -1;
+    }
+}
+
 /* Paper shows also what is empty. */
 @media screen {
     .paper-only {

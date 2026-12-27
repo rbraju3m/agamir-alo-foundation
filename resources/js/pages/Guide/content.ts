@@ -484,7 +484,10 @@ export const topics: Topic[] = [
                 picture: 'fee-member',
                 steps: [
                     w('What this member owes now.', 'এখন তাঁর কত টাকা বাকি।'),
-                    w('Which months are paid and which are not.', 'কোন মাসের চাঁদা দেওয়া হয়েছে আর কোনটি বাকি।'),
+                    w(
+                        'Green months are paid and red ones are not. Tap a month to see more.',
+                        'সবুজ মাসের চাঁদা দেওয়া হয়েছে, লাল মাসের বাকি। মাসে চাপলে বিস্তারিত দেখা যায়।',
+                    ),
                 ],
             },
             {
@@ -492,12 +495,12 @@ export const topics: Topic[] = [
                 abilities: ['fees.exempt'],
                 steps: [
                     w(
-                        'For one month, tap {Waive} beside that month and write why.',
-                        'এক মাসের জন্য সেই মাসের পাশে {Waive} চাপুন এবং কারণ লিখুন।',
+                        'For one month, tap that month, then {Waive}, and write why.',
+                        'এক মাসের জন্য সেই মাসে চাপুন, তারপর {Waive} চেপে কারণ লিখুন।',
                     ),
                     w(
-                        'For a longer time, tap {Exempt from fees} and choose the months.',
-                        'অনেক দিনের জন্য {Exempt from fees} চাপুন এবং মাস বেছে নিন।',
+                        'For a longer time, tap {More}, then {Exempt from fees}, and choose the months.',
+                        'অনেক দিনের জন্য {More}, তারপর {Exempt from fees} চেপে মাস বেছে নিন।',
                     ),
                 ],
             },
@@ -772,8 +775,8 @@ export const topics: Topic[] = [
         ],
         notes: [
             w(
-                'Open {Reports} in the menu to find them. Then choose the days.',
-                'মেনুতে {Reports} খুললে এগুলো পাবেন। তারপর কোন সময়ের রিপোর্ট চান তা বেছে নিন।',
+                'Open {Reports} in the menu, tap the kind, then tap the report you want.',
+                'মেনুতে {Reports} খুলে কোন ধরনের রিপোর্ট চান তাতে চাপুন, তারপর যে রিপোর্ট দরকার সেটিতে চাপুন।',
             ),
             w(
                 'Who owes what is under {Fee reports}: by member, by month, or the whole year in one table.',

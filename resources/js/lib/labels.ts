@@ -419,3 +419,10 @@ export const shownAbilityGroups = (isHidden: (ability: Ability) => boolean) =>
     abilityGroups
         .map((group) => ({ ...group, abilities: group.abilities.filter(({ name }) => !isHidden(name)) }))
         .filter((group) => group.abilities.length > 0);
+
+export const groupTitles = {
+    members: 'Member reports',
+    activities: 'Activity reports',
+    fees: 'Fee reports',
+    finance: 'Finance reports',
+} satisfies Record<string, Text>;

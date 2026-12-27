@@ -380,8 +380,8 @@ function Owes({ member }: { member: Payer }) {
     const { first, last } = member;
 
     return first && last ? (
-        <div>
-            <Text fw={600}>{formatMoney(member.owed)}</Text>
+        <Group gap="0 0.5rem" align="baseline">
+            <Text fw={700}>{formatMoney(member.owed)}</Text>
             <Text size="sm" c="dimmed">
                 {first === last ? (
                     formatMonth(first)
@@ -394,7 +394,7 @@ function Owes({ member }: { member: Payer }) {
                     </>
                 )}
             </Text>
-        </div>
+        </Group>
     ) : (
         <Group gap={6} c="green" wrap="nowrap">
             <IconCircleCheck size={20} aria-hidden />

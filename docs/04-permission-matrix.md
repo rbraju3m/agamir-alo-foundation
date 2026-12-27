@@ -157,10 +157,10 @@ Without `beneficiaries.view`, a user sees that an expense helped a person, but n
 |---|---|
 | `GET /dashboard` | Signed in; each part follows its module's view permission |
 | `GET /guide/{topic?}` | Signed in; the page shows only topics about work the person may do. The text itself is not secret |
-| `GET /reports/members/{report}` | `reports.members` |
-| `GET /reports/activities/{report}` | `reports.activities` |
-| `GET /reports/fees/{report}` | `reports.fees` |
-| `GET /reports/finance/{report}` | `reports.finance` |
+| `GET /reports/members/{report?}`, without a name the list of reports | `reports.members` |
+| `GET /reports/activities/{report?}` | `reports.activities` |
+| `GET /reports/fees/{report?}` | `reports.fees` |
+| `GET /reports/finance/{report?}` | `reports.finance` |
 | `/imports/members` and its steps | `imports.members` |
 | `/imports/finance` and its steps | `imports.finance` |
 | `POST /imports/finance/{id}/accept`, `/undo` | `imports.accept` |

@@ -1,19 +1,5 @@
 import { Link, useForm } from '@inertiajs/react';
-import {
-    ActionIcon,
-    Alert,
-    Anchor,
-    Button,
-    FileInput,
-    Group,
-    Menu,
-    Paper,
-    SimpleGrid,
-    Stack,
-    Text,
-    Timeline,
-    Tooltip,
-} from '@mantine/core';
+import { Alert, Anchor, Button, FileInput, Group, Menu, Paper, SimpleGrid, Stack, Text, Timeline } from '@mantine/core';
 import {
     IconArrowBackUp,
     IconCheck,
@@ -43,6 +29,7 @@ import { useAuth } from '@/lib/useAuth';
 import type { Entry, FeeMonth } from '@/types';
 
 import { EntryForm, type Draft, type EntryChoices } from './Form';
+import { RowButton } from '@/components/RowButton';
 
 type Reference = { id: number; code: string };
 type Request = {
@@ -470,16 +457,13 @@ function Files({ entry, base, files, mayAdd, isDraft }: FilesProps) {
                             </Text>
                         </Group>
                         {isDraft && mayAdd && (
-                            <Tooltip label={t('Delete')}>
-                                <ActionIcon
-                                    variant="subtle"
-                                    color="red"
-                                    aria-label={`${t('Delete')}: ${file.name}`}
-                                    onClick={() => setDeleting(file)}
-                                >
-                                    <IconTrash size={18} />
-                                </ActionIcon>
-                            </Tooltip>
+                            <RowButton
+                                label={t('Delete')}
+                                of={file.name}
+                                icon={IconTrash}
+                                color="red"
+                                onClick={() => setDeleting(file)}
+                            />
                         )}
                     </Group>
                 ))}

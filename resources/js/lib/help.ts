@@ -45,6 +45,10 @@ export const guide: Record<string, string> = {
     '/setup/finance': 'setup',
     '/setup/organization': 'setup',
     '/settings': 'foundation',
+    '/reports/members': 'reports',
+    '/reports/activities': 'reports',
+    '/reports/fees': 'reports',
+    '/reports/finance': 'reports',
 };
 
 /** How to do the daily work, in a few steps with a picture each. By the address of the page. */

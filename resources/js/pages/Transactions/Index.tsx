@@ -98,7 +98,7 @@ export default function Transactions({ entries, totals, filters, member, request
                 {can('expenses.create') && (
                     <Button
                         onClick={() => setWriting('expense')}
-                        variant="light"
+                        color="orange"
                         leftSection={<IconMinus size={18} aria-hidden />}
                     >
                         {t('Add expense')}

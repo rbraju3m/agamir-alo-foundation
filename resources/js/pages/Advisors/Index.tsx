@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { ActionIcon, Button, Group, Paper, Table, Tabs, Text, Textarea, TextInput, Tooltip } from '@mantine/core';
+import { Button, Group, Paper, Table, Tabs, Text, Textarea, TextInput } from '@mantine/core';
 import { IconCalendarOff, IconPencil, IconPlus } from '@tabler/icons-react';
 import { useState } from 'react';
 
@@ -11,6 +11,7 @@ import { FormModal } from '@/components/FormModal';
 import { MemberName } from '@/components/MemberName';
 import { MemberSelect } from '@/components/MemberSelect';
 import { PageHeader } from '@/components/PageHeader';
+import { RowButton } from '@/components/RowButton';
 import { dateField, textField } from '@/lib/form';
 import { formatPeriod, formatNumber, nameOf, t, today } from '@/lib/i18n';
 import { useAuth } from '@/lib/useAuth';
@@ -69,26 +70,20 @@ export default function Advisors({ current, former }: { current: Advisor[]; form
                                 <Table.Td>
                                     {can('advisors.manage') && (
                                         <Group gap={4} justify="flex-end" wrap="nowrap">
-                                            <Tooltip label={t('Edit')}>
-                                                <ActionIcon
-                                                    variant="subtle"
-                                                    aria-label={`${t('Edit')}: ${nameOf(advisor.member)}`}
-                                                    onClick={() => setEditing(advisor)}
-                                                >
-                                                    <IconPencil size={18} />
-                                                </ActionIcon>
-                                            </Tooltip>
+                                            <RowButton
+                                                label={t('Edit')}
+                                                of={nameOf(advisor.member)}
+                                                icon={IconPencil}
+                                                onClick={() => setEditing(advisor)}
+                                            />
                                             {advisor.ended_on === null && (
-                                                <Tooltip label={t('End')}>
-                                                    <ActionIcon
-                                                        variant="subtle"
-                                                        color="red"
-                                                        aria-label={`${t('End')}: ${nameOf(advisor.member)}`}
-                                                        onClick={() => setEnding(advisor)}
-                                                    >
-                                                        <IconCalendarOff size={18} />
-                                                    </ActionIcon>
-                                                </Tooltip>
+                                                <RowButton
+                                                    label={t('End')}
+                                                    of={nameOf(advisor.member)}
+                                                    icon={IconCalendarOff}
+                                                    color="red"
+                                                    onClick={() => setEnding(advisor)}
+                                                />
                                             )}
                                         </Group>
                                     )}

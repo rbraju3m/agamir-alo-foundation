@@ -7,6 +7,7 @@ import { t } from '@/lib/i18n';
 import { placeOf } from '@/lib/nav';
 
 import { HelpButton } from './HelpButton';
+import classes from './PageHeader.module.css';
 
 type Props = { title: string; section?: string; children?: ReactNode };
 
@@ -18,7 +19,7 @@ export function PageHeader({ title, section, children }: Props) {
     return (
         <Group justify="space-between" align="center" mb="lg">
             <Head title={title} />
-            <Group gap="md" wrap="nowrap" miw={0}>
+            <Group gap="md" wrap="nowrap" miw={0} className={classes.title}>
                 {place && place.href !== path ? (
                     <Tooltip label={place.label}>
                         <ActionIcon
@@ -52,7 +53,7 @@ export function PageHeader({ title, section, children }: Props) {
                 </div>
                 <HelpButton className="no-print" />
             </Group>
-            <Group gap="sm" className="no-print">
+            <Group gap="sm" className={`no-print ${classes.actions}`}>
                 {children}
             </Group>
         </Group>

@@ -1,0 +1,49 @@
+.months {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.month {
+    --tone: var(--mantine-color-dimmed);
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+    min-height: 6rem;
+    padding: 0.6rem 0.1rem;
+    border: 2px solid color-mix(in srgb, var(--tone) 45%, transparent);
+    border-radius: var(--mantine-radius-md);
+    text-align: center;
+    line-height: 1.35;
+    background: color-mix(in srgb, var(--tone) 9%, transparent);
+    transition: border-color 120ms ease;
+
+    & svg {
+        color: var(--tone);
+    }
+
+    &[data-state='paid'] {
+        --tone: var(--mantine-color-green-text);
+    }
+
+    &[data-state='partial'] {
+        --tone: var(--mantine-color-orange-text);
+    }
+
+    &[data-state='unpaid'] {
+        --tone: var(--mantine-color-red-text);
+    }
+
+    &:hover,
+    &:active {
+        border-color: var(--tone);
+    }
+}
+
+@media (min-width: 48em) {
+    .months {
+        grid-template-columns: repeat(6, 1fr);
+    }
+}

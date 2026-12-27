@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { ActionIcon, Anchor, Button, FileInput, Group, Stack, Text, Tooltip } from '@mantine/core';
+import { Anchor, Button, FileInput, Group, Stack, Text } from '@mantine/core';
 import { IconFile, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useState } from 'react';
 
@@ -8,6 +8,7 @@ import { formatNumber, t } from '@/lib/i18n';
 import { Card } from './Card';
 import { ConfirmModal } from './ConfirmModal';
 import { FormModal } from './FormModal';
+import { RowButton } from './RowButton';
 
 export type FileInfo = { id: number; name: string; mime: string; size: number };
 type Props = {
@@ -60,17 +61,13 @@ export function FileList({ title, files, hidden, url, changeUrl = url, mayAdd, m
                             </Text>
                         </Group>
                         {mayDelete && (
-                            <Tooltip label={t('Delete')}>
-                                <ActionIcon
-                                    className="no-print"
-                                    variant="subtle"
-                                    color="red"
-                                    aria-label={`${t('Delete')}: ${file.name}`}
-                                    onClick={() => setDeleting(file)}
-                                >
-                                    <IconTrash size={18} />
-                                </ActionIcon>
-                            </Tooltip>
+                            <RowButton
+                                label={t('Delete')}
+                                of={file.name}
+                                icon={IconTrash}
+                                color="red"
+                                onClick={() => setDeleting(file)}
+                            />
                         )}
                     </Group>
                 ))}

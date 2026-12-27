@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Group, List, Paper, SimpleGrid, Text, Title, Tooltip } from '@mantine/core';
+import { Button, Group, List, Paper, SimpleGrid, Text, Title } from '@mantine/core';
 import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useState } from 'react';
 
@@ -9,6 +9,7 @@ import { shownAbilityGroups } from '@/lib/labels';
 import { useAuth } from '@/lib/useAuth';
 
 import { RoleForm, type Role } from './RoleForm';
+import { RowButton } from '@/components/RowButton';
 
 export default function Roles({ roles }: { roles: Role[] }) {
     const [editing, setEditing] = useState<Role | 'new' | null>(null);
@@ -35,26 +36,20 @@ export default function Roles({ roles }: { roles: Role[] }) {
                             </div>
                             {role.may_edit && (
                                 <Group gap={4} wrap="nowrap">
-                                    <Tooltip label={t('Edit')}>
-                                        <ActionIcon
-                                            variant="subtle"
-                                            aria-label={`${t('Edit')}: ${nameOf(role)}`}
-                                            onClick={() => setEditing(role)}
-                                        >
-                                            <IconPencil size={18} />
-                                        </ActionIcon>
-                                    </Tooltip>
+                                    <RowButton
+                                        label={t('Edit')}
+                                        of={nameOf(role)}
+                                        icon={IconPencil}
+                                        onClick={() => setEditing(role)}
+                                    />
                                     {!role.is_built_in && role.users_count === 0 && (
-                                        <Tooltip label={t('Delete')}>
-                                            <ActionIcon
-                                                variant="subtle"
-                                                color="red"
-                                                aria-label={`${t('Delete')}: ${nameOf(role)}`}
-                                                onClick={() => setDeleting(role)}
-                                            >
-                                                <IconTrash size={18} />
-                                            </ActionIcon>
-                                        </Tooltip>
+                                        <RowButton
+                                            label={t('Delete')}
+                                            of={nameOf(role)}
+                                            icon={IconTrash}
+                                            color="red"
+                                            onClick={() => setDeleting(role)}
+                                        />
                                     )}
                                 </Group>
                             )}

@@ -166,6 +166,10 @@ test('member and activity reports list everyone once', function () {
     reportPage('activities/list');
     reportPage('activities/participation');
     $this->get('/reports/members/nothing')->assertNotFound();
+
+    foreach (['members', 'activities', 'fees', 'finance'] as $group) {
+        $this->get("/reports/{$group}")->assertInertia(fn ($page) => $page->component('Reports/Index')->where('group', $group)->has('reports.0.title'));
+    }
 });
 
 test('a report is downloaded with its totals, by those who may, and that is logged', function () {
