@@ -71,6 +71,7 @@ Tests use the MySQL database `agamir_alo_test`, never SQLite, because the money 
 - **Read aloud:** the help window reads its steps with `useSpeech` when the device has a voice for the language. Only for fixed texts, never names or amounts, as a browser may send them to its maker.
 - **Fees of a member** show as `FeeCalendar` on the screen and as a table on paper.
 - **Reports** are classes in `app/Services/Reports` that give rows once, for the page, print, PDF, Excel and CSV. `ReportPdf` draws the PDF with mPDF, which needs the changed Bangla font in `resources/fonts/pdf`; look at a page of the result after changing its view. `PdfViewer` shows it with pdf.js, kept at 4.8 because newer ones need Node 20.
+- **Serial numbers:** lists and reports count their rows (`isNumbered` of `Report`, `serial` of `MemberName` and `PersonCard`) and do not show the member number. That stays on the page of the member and where someone is chosen, because names repeat.
 - **Maintenance mode** (`app/Services/Maintenance.php`) is a setting, not `artisan down`, so that Super Admins can keep working.
 - **Files** are private and served through a route.
 

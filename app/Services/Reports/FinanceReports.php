@@ -321,10 +321,10 @@ class FinanceReports extends Group
                 ->selectRaw($this->nameIn('members')." as label, coalesce(sum(if(system_key <=> 'membership_fee', effect, 0)), 0) as fees, sum(effect) as amount")->orderByDesc('amount')->orderBy('member_no')->get();
 
             return new Report([
-                __('Member number') => 'code', __('Name') => 'text', __('Monthly fees') => 'money', __('Other money') => 'money', __('Total') => 'money',
+                __('Name') => 'text', __('Monthly fees') => 'money', __('Other money') => 'money', __('Total') => 'money',
             ], $rows->map(fn (object $row): array => [
-                'cells' => [$row->member_no, $row->label, $row->fees, $this->minus($row->amount, $row->fees), $row->amount], 'href' => $asked->can(Ability::MembersView) ? "/members/{$row->id}" : null,
-            ]), [null, __('Total'), $this->sum($rows->pluck('fees')), $this->minus($this->sum($rows->pluck('amount')), $this->sum($rows->pluck('fees'))), $this->sum($rows->pluck('amount'))]);
+                'cells' => [$row->label, $row->fees, $this->minus($row->amount, $row->fees), $row->amount], 'href' => $asked->can(Ability::MembersView) ? "/members/{$row->id}" : null,
+            ]), [__('Total'), $this->sum($rows->pluck('fees')), $this->minus($this->sum($rows->pluck('amount')), $this->sum($rows->pluck('fees'))), $this->sum($rows->pluck('amount'))], isNumbered: true);
         }
 
         $rows = $income->where('members.id', $member->id)->join('categories', 'categories.id', '=', 'transactions.category_id')->join('funds', 'funds.id', '=', 'transactions.fund_id')

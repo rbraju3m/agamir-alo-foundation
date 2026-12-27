@@ -204,10 +204,10 @@ class MemberController extends Controller
 
         // The NID is left out, because a downloaded file is no longer protected.
         return Spreadsheet::download('members-'.today()->toDateString(), $format, [
-            __('Member number'), __('Name in Bangla'), __('Name in English'), __("Father's name"), __("Mother's name"), __('Mobile number'), __('Email'),
+            __('SL'), __('Name in Bangla'), __('Name in English'), __("Father's name"), __("Mother's name"), __('Mobile number'), __('Email'),
             __('Present address'), __('Occupation'), __('Joined on'), __('Member type'), __('Status'),
-        ], $query->lazy(500)->map(fn (Member $member): array => [
-            $member->member_no, $member->name_bn, $member->name_en, $member->father_name, $member->mother_name, $member->mobile, $member->email,
+        ], $query->lazy(500)->values()->map(fn (Member $member, int $index): array => [
+            $index + 1, $member->name_bn, $member->name_en, $member->father_name, $member->mother_name, $member->mobile, $member->email,
             implode(', ', array_filter([$member->present_village, $member->present_post, $member->present_thana, $member->present_district])),
             $member->occupation, $member->joined_on->format('d/m/Y'),
             $english ? ($member->type->name_en ?? $member->type->name_bn) : $member->type->name_bn, $statuses[$member->status->value],

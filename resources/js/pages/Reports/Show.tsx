@@ -27,7 +27,7 @@ import type { MemberSummary } from '@/types';
 
 import { ReportCards } from './ReportCards';
 
-type Kind = 'text' | 'code' | 'number' | 'money' | 'date' | 'month' | 'fee';
+type Kind = 'text' | 'code' | 'number' | 'money' | 'date' | 'month' | 'fee' | 'serial';
 type Cell = string | number | null;
 type Filter = { name: string; label: string; value: string } & (
     | { kind: 'date' }
@@ -71,6 +71,7 @@ const show = (value: Cell, kind: Kind): string => {
         case 'month':
             return formatMonth(String(value));
         case 'code':
+        case 'serial':
             return formatDigits(String(value));
         default:
             return String(value);
@@ -285,6 +286,7 @@ export default function Report(props: Props) {
                     <ReportCards
                         titles={columns.map((column) => column.title)}
                         main={opener}
+                        isNumbered={columns[0]?.kind === 'serial'}
                         amount={columns.map(({ kind }) => kind === 'money' || kind === 'number').lastIndexOf(true)}
                         rows={[
                             ...rows.map((row) => ({ ...row, cells: texts(row.cells) })),

@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import { Anchor, Avatar, Group, Paper, Text } from '@mantine/core';
 import type { ReactNode } from 'react';
 
-import { formatDigits, nameOf, t } from '@/lib/i18n';
+import { formatDigits, nameOf } from '@/lib/i18n';
 import { useAuth } from '@/lib/useAuth';
 import type { MemberSummary } from '@/types';
 
@@ -11,7 +11,9 @@ import { StatusBadge } from './StatusBadge';
 
 type Props = {
     member: MemberSummary;
-    /** Under the name, beside the number. */
+    /** The place in the list. */
+    serial?: number;
+    /** Under the name. */
     note?: string;
     /** In the corner, such as a menu. */
     corner?: ReactNode;
@@ -21,9 +23,10 @@ type Props = {
 };
 
 /** One person, as a card that opens their page. */
-export function PersonCard({ member, note, corner, status = 'warn', children }: Props) {
+export function PersonCard({ member, serial, note, corner, status = 'warn', children }: Props) {
     const { can } = useAuth();
     const name = nameOf(member);
+    const title = serial === undefined ? name : `${formatDigits(String(serial))}. ${name}`;
     const opens = can('members.view');
 
     return (
@@ -40,16 +43,16 @@ export function PersonCard({ member, note, corner, status = 'warn', children }: 
                             c="inherit"
                             underline="never"
                         >
-                            {name}
+                            {title}
                         </Anchor>
                     ) : (
-                        <Text fw={650}>{name}</Text>
+                        <Text fw={650}>{title}</Text>
                     )}
-                    <Text size="sm" c="dimmed">
-                        {[t('No. :number', { number: formatDigits(String(member.member_no)) }), note]
-                            .filter(Boolean)
-                            .join(' · ')}
-                    </Text>
+                    {note && (
+                        <Text size="sm" c="dimmed">
+                            {note}
+                        </Text>
+                    )}
                     {(status === 'always' || member.status !== 'active') && <StatusBadge status={member.status} />}
                 </div>
                 {corner && <div className={classes.above}>{corner}</div>}

@@ -22,7 +22,7 @@
 - **M6.** Member type, committee position, advisory assignment and team role are independent.
 - **M7.** When a member is Resigned or Deceased, their open positions, advisory assignments and team places end on that date, after the user confirms the list. **[R]**
 - **M8.** When a member is Suspended or Inactive, open responsibilities stay but are flagged for a decision. A team leader's place follows T6. **[R]**
-- **M9.** Member numbers are never reused. The next number comes after every number ever given, and only an import of old records or a new member can state a number.
+- **M9.** Member numbers are never reused. The next number comes after every number ever given, and only an import of old records or a new member can state a number. Lists, reports and their files show a serial number instead; the member number is on the member's page and where someone is chosen.
 
 ## 2. Advisory council
 

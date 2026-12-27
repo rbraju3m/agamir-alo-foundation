@@ -176,10 +176,11 @@ export default function Members({ members, filters, counts, types, form }: Props
             ) : view === 'cards' ? (
                 <>
                     <SimpleGrid cols={{ base: 1, sm: 2, xl: 3 }} spacing="md">
-                        {members.data.map((member) => (
+                        {members.data.map((member, index) => (
                             <PersonCard
                                 key={member.id}
                                 member={member}
+                                serial={(members.from ?? 1) + index}
                                 note={nameOf(member.type)}
                                 corner={<MemberMenu member={member} onDecide={setDeciding} />}
                             />
@@ -203,10 +204,10 @@ export default function Members({ members, filters, counts, types, form }: Props
                                 </Table.Tr>
                             </Table.Thead>
                             <Table.Tbody>
-                                {members.data.map((member) => (
+                                {members.data.map((member, index) => (
                                     <Table.Tr key={member.id}>
                                         <Table.Td>
-                                            <MemberName member={member} />
+                                            <MemberName member={member} serial={(members.from ?? 1) + index} />
                                         </Table.Td>
                                         <Table.Td>{member.father_name ?? '–'}</Table.Td>
                                         <Table.Td>{member.mobile ? formatDigits(member.mobile) : '–'}</Table.Td>

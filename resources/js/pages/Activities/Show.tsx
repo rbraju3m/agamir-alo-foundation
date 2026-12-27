@@ -181,10 +181,10 @@ export default function ActivityPage(props: Props) {
                                     </Table.Tr>
                                 </Table.Thead>
                                 <Table.Tbody>
-                                    {people.map((person) => (
+                                    {people.map((person, index) => (
                                         <Table.Tr key={person.id}>
                                             <Table.Td>
-                                                <MemberName member={person.member} warn />
+                                                <MemberName member={person.member} serial={index + 1} warn />
                                             </Table.Td>
                                             <Table.Td>{person.duty ?? '–'}</Table.Td>
                                             <Table.Td>

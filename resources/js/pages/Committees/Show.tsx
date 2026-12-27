@@ -151,10 +151,11 @@ export default function CommitteePage({ committee, places, positions, will_end }
                             {t('Members')} ({formatNumber(now.length)})
                         </Title>
                         <SimpleGrid cols={{ base: 1, sm: 2, xl: 3 }}>
-                            {now.map((place) => (
+                            {now.map((place, index) => (
                                 <PersonCard
                                     key={place.id}
                                     member={place.member}
+                                    serial={index + 1}
                                     corner={
                                         manage && (
                                             <PlaceActions place={place} status={committee.status} onOpen={setOpen} />
@@ -199,11 +200,11 @@ export default function CommitteePage({ committee, places, positions, will_end }
                                     </Table.Tr>
                                 </Table.Thead>
                                 <Table.Tbody>
-                                    {group.rows.map((place) => (
+                                    {group.rows.map((place, index) => (
                                         <Table.Tr key={place.id}>
                                             <Table.Td fw={600}>{nameOf(place.position)}</Table.Td>
                                             <Table.Td>
-                                                <MemberName member={place.member} />
+                                                <MemberName member={place.member} serial={index + 1} />
                                             </Table.Td>
                                             <Table.Td>
                                                 {formatPeriod(place.started_on, place.ended_on)}

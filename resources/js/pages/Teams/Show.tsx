@@ -126,10 +126,14 @@ export default function TeamPage({ team, places }: { team: Team; places: Place[]
                                     </Table.Tr>
                                 </Table.Thead>
                                 <Table.Tbody>
-                                    {group.rows.map((place) => (
+                                    {group.rows.map((place, index) => (
                                         <Table.Tr key={place.id}>
                                             <Table.Td>
-                                                <MemberName member={place.member} warn={place.ended_on === null} />
+                                                <MemberName
+                                                    member={place.member}
+                                                    serial={index + 1}
+                                                    warn={place.ended_on === null}
+                                                />
                                             </Table.Td>
                                             <Table.Td fw={place.role === 'leader' ? 600 : undefined}>
                                                 {place.role === 'leader' ? t('Leader') : t('Member')}

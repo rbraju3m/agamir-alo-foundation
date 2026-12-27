@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\MemberStatus;
+use App\Enums\TeamRole;
+use App\Enums\TeamStatus;
 use App\Models\AuditLog;
 use App\Models\Beneficiary;
 use App\Models\FeeRate;
@@ -9,6 +11,7 @@ use App\Models\Member;
 use App\Models\MembershipDue;
 use App\Models\MemberType;
 use App\Models\ReversalRequest;
+use App\Models\Team;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Fees;
@@ -118,7 +121,7 @@ test('unpaid months are listed by month, by member and in the register of a year
     expect(array_column($months->rows, 'cells'))->toBe([['2026-11-01', 1, '600.00', '0.00', '400.00', '200.00']])
         ->and($months->rows[0]['href'])->toBe('/reports/fees/dues-all?month=2026-11-01')
         ->and(array_column($months->figures, 'value'))->toBe(['200.00', 1, 1]);
-    expect(array_column(reportPage('fees/dues-all?month=2026-11-01')->rows, 'cells'))->toBe([[$second->member_no, 'করিম', '2026-11-01', '300.00', '0.00', '100.00', '200.00']])
+    expect(array_column(reportPage('fees/dues-all?month=2026-11-01')->rows, 'cells'))->toBe([[1, 'করিম', '2026-11-01', '300.00', '0.00', '100.00', '200.00']])
         ->and(reportPage("fees/dues-all?member={$first->id}")->rows)->toBe([]);
 
     $register = reportPage('fees/register');
@@ -249,4 +252,26 @@ test('dates and amounts on paper look like those on the screen', function () {
         ->and([Show::date('2026-01-05'), Show::money('-1250.50'), Show::number(1250)])->toBe(['৫ জানু, ২০২৬', '−৳১,২৫০.৫০', '১,২৫০']);
     app()->setLocale('en');
     expect([Show::month('2026-01-01'), Show::date('2026-01-05'), Show::money('0.00')])->toBe(['January 2026', '5 Jan 2026', '৳0']);
+});
+
+test('reports about members count their rows and leave out the member number', function () {
+    $this->actingAs(superAdmin());
+    $members = collect([701, 702, 703])->map(fn (int $number): Member => Member::factory()->create(['member_no' => $number, 'status' => MemberStatus::Active]));
+    $list = reportPage('members/list');
+    expect($list->columns[0])->toMatchArray(['title' => __('SL'), 'kind' => 'serial'])
+        ->and(array_map(fn (array $row): mixed => $row['cells'][0], $list->rows))->toBe(range(1, count($list->rows)))
+        ->and(json_encode($list->rows))->not->toContain('701,')
+        ->and($list->total[0])->toBeNull();
+
+    // Each team starts from 1 again, below its heading.
+    foreach (['ক', 'খ'] as $index => $name) {
+        $team = Team::create(['name_bn' => $name, 'size' => 5, 'formed_on' => '2026-01-01', 'status' => TeamStatus::Forming]);
+        $members->take(2 - $index)->each(fn (Member $member) => $team->places()->create(['member_id' => $member->id, 'role' => TeamRole::Member, 'started_on' => '2026-01-01']));
+    }
+
+    expect(array_map(fn (array $row): mixed => $row['cells'][0], reportPage('members/teams')->rows))->toBe([null, 1, 2, null, 1]);
+
+    foreach (['/reports/members/list?format=csv', '/members/export?format=csv'] as $address) {
+        expect($this->get($address)->assertOk()->streamedContent())->toContain(__('SL'), "\n1,")->not->toContain('701');
+    }
 });

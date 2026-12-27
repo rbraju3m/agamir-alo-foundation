@@ -38,10 +38,10 @@ class FeeReports extends Group
             ->select('members.id', 'member_no')->selectRaw($this->nameIn('members').' as label, count(*) as months, min(month) as first, max(month) as last, sum(unpaid) as unpaid')->orderBy('member_no')->get();
 
         return new Report([
-            __('Member number') => 'code', __('Name') => 'text', __('Months') => 'number', __('First month') => 'month', __('Last month') => 'month', __('Unpaid') => 'money',
+            __('Name') => 'text', __('Months') => 'number', __('First month') => 'month', __('Last month') => 'month', __('Unpaid') => 'money',
         ], $rows->map(fn (object $row): array => [
-            'cells' => [$row->member_no, $row->label, (int) $row->months, $row->first, $row->last, $row->unpaid], 'href' => $this->link($row->id, $asked),
-        ]), [null, __('Total'), (int) $rows->sum('months'), null, null, $total = $this->sum($rows->pluck('unpaid'))], __('Months up to this one that are not fully paid.'), $this->figures($total, $rows->count(), (int) $rows->sum('months')));
+            'cells' => [$row->label, (int) $row->months, $row->first, $row->last, $row->unpaid], 'href' => $this->link($row->id, $asked),
+        ]), [__('Total'), (int) $rows->sum('months'), null, null, $total = $this->sum($rows->pluck('unpaid'))], __('Months up to this one that are not fully paid.'), $this->figures($total, $rows->count(), (int) $rows->sum('months')), isNumbered: true);
     }
 
     /** Each month that someone still owes, and how many people that are. */
@@ -70,11 +70,11 @@ class FeeReports extends Group
             ->select('members.id', 'member_no', 'month', 'dues.amount', 'waived_amount', 'paid', 'unpaid')->selectRaw($this->nameIn('members').' as label')->orderBy('member_no')->orderBy('month')->get();
 
         return new Report([
-            __('Member number') => 'code', __('Name') => 'text', __('Month') => 'month', __('Charged') => 'money', __('Waived') => 'money', __('Paid') => 'money', __('Unpaid') => 'money',
+            __('Name') => 'text', __('Month') => 'month', __('Charged') => 'money', __('Waived') => 'money', __('Paid') => 'money', __('Unpaid') => 'money',
         ], $rows->map(fn (object $row): array => [
-            'cells' => [$row->member_no, $row->label, $row->month, $row->amount, $row->waived_amount, $row->paid, $row->unpaid], 'href' => $this->link($row->id, $asked),
-        ]), [null, __('Total'), null, ...array_map(fn (string $column): string => $this->sum($rows->pluck($column)), ['amount', 'waived_amount', 'paid', 'unpaid'])],
-            __('Months up to this one that are not fully paid.'), $this->figures($this->sum($rows->pluck('unpaid')), $rows->unique('id')->count(), $rows->count()));
+            'cells' => [$row->label, $row->month, $row->amount, $row->waived_amount, $row->paid, $row->unpaid], 'href' => $this->link($row->id, $asked),
+        ]), [__('Total'), null, ...array_map(fn (string $column): string => $this->sum($rows->pluck($column)), ['amount', 'waived_amount', 'paid', 'unpaid'])],
+            __('Months up to this one that are not fully paid.'), $this->figures($this->sum($rows->pluck('unpaid')), $rows->unique('id')->count(), $rows->count()), isNumbered: true);
     }
 
     /** The twelve months of a year beside each member, as in the book on paper. */
@@ -95,7 +95,7 @@ class FeeReports extends Group
 
             return [
                 'cells' => [
-                    $first->member_no, $first->label,
+                    $first->label,
                     ...array_map(function (string $month) use ($byMonth, $owed): ?string {
                         $due = $byMonth->get($month);
 
@@ -109,10 +109,11 @@ class FeeReports extends Group
         [$paid, $unpaid] = [$this->sum($dues->pluck('paid')), $this->sum($dues->map($owed))];
 
         return new Report(
-            [__('No.') => 'code', __('Name') => 'text', ...array_fill_keys(array_map(Show::shortMonth(...), $months), 'fee'), __('Paid') => 'money', __('Unpaid') => 'money'],
-            $rows, [null, __('Total'), ...array_fill(0, 12, null), $paid, $unpaid],
+            [__('Name') => 'text', ...array_fill_keys(array_map(Show::shortMonth(...), $months), 'fee'), __('Paid') => 'money', __('Unpaid') => 'money'],
+            $rows, [__('Total'), ...array_fill(0, 12, null), $paid, $unpaid],
             __('Red with a minus is still unpaid. A line means that the month was waived. An empty month was not charged.'),
             [['label' => __('Paid'), 'value' => $paid, 'kind' => 'money'], ['label' => __('Unpaid'), 'value' => $unpaid, 'kind' => 'money'], ['label' => __('Members'), 'value' => $rows->count(), 'kind' => 'number']],
+            isNumbered: true,
         );
     }
 
@@ -132,15 +133,15 @@ class FeeReports extends Group
         $rows = $this->entries($from, $to)->join('categories', 'categories.id', '=', 'transactions.category_id')->where('system_key', 'membership_fee')
             ->join('members', 'members.id', '=', 'transactions.member_id')->join('financial_accounts', 'financial_accounts.id', '=', 'transactions.financial_account_id')
             ->when($member !== null, fn (Builder $query) => $query->where('transactions.member_id', $member?->id))
-            ->select('transactions.id', 'transactions.number', 'transaction_date', 'member_no', 'reference_no', 'effect', 'is_reversal')
+            ->select('transactions.id', 'transactions.number', 'transaction_date', 'reference_no', 'effect', 'is_reversal')
             ->selectRaw($this->nameIn('members').' as label, '.$this->nameIn('financial_accounts').' as account')->orderBy('transaction_date')->orderBy('transactions.id')->get();
 
         return new Report([
-            __('Date') => 'date', __('Number') => 'code', __('Member number') => 'code', __('Name') => 'text', __('Account') => 'text', __('Reference number') => 'text', __('Amount') => 'money',
+            __('Date') => 'date', __('Number') => 'code', __('Name') => 'text', __('Account') => 'text', __('Reference number') => 'text', __('Amount') => 'money',
         ], $rows->map(fn (object $row): array => [
-            'cells' => [$row->transaction_date, (new Transaction)->forceFill(['number' => $row->number])->code(), $row->member_no, $row->label.($row->is_reversal ? ' ('.__('Reversal').')' : ''), $row->account, $row->reference_no, $row->effect],
+            'cells' => [$row->transaction_date, (new Transaction)->forceFill(['number' => $row->number])->code(), $row->label.($row->is_reversal ? ' ('.__('Reversal').')' : ''), $row->account, $row->reference_no, $row->effect],
             'href' => $asked->can(Ability::TransactionsView) ? "/transactions/{$row->id}" : null,
-        ]), [null, null, null, __('Total'), null, null, $this->sum($rows->pluck('effect'))], __('By the date of the payment. A payment that was reversed is shown twice, and adds up to zero.'));
+        ]), [null, null, __('Total'), null, null, $this->sum($rows->pluck('effect'))], __('By the date of the payment. A payment that was reversed is shown twice, and adds up to zero.'), isNumbered: true);
     }
 
     private function history(Asked $asked): Report
@@ -157,14 +158,15 @@ class FeeReports extends Group
         $columns = [__('Charged') => 'money', __('Waived') => 'money', __('Paid') => 'money', __('Unpaid') => 'money'];
 
         return new Report(
-            [...($byMonth ? [__('Month') => 'month', __('Members') => 'number'] : [__('Member number') => 'code', __('Name') => 'text', __('Months') => 'number']), ...$columns],
+            [...($byMonth ? [__('Month') => 'month', __('Members') => 'number'] : [__('Name') => 'text', __('Months') => 'number']), ...$columns],
             $rows->map(fn (object $row): array => [
-                'cells' => [...($byMonth ? [] : [$row->member_no]), $row->label, (int) $row->entries, $row->charged, $row->waived, $row->paid, $row->unpaid],
+                'cells' => [$row->label, (int) $row->entries, $row->charged, $row->waived, $row->paid, $row->unpaid],
                 'href' => $byMonth ? null : $this->link($row->id, $asked),
             ]),
             // The same member is in many months, so members cannot be added up.
-            $byMonth ? [null, null, ...array_slice($sums, 1)] : [null, __('Total'), ...$sums],
+            $byMonth ? [null, null, ...array_slice($sums, 1)] : [__('Total'), ...$sums],
             __('By the month that a fee is for, not by the date of the payment.'),
+            isNumbered: ! $byMonth,
         );
     }
 

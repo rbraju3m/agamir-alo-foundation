@@ -46,10 +46,14 @@ export default function Advisors({ current, former }: { current: Advisor[]; form
                         </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>
-                        {advisors.map((advisor) => (
+                        {advisors.map((advisor, index) => (
                             <Table.Tr key={advisor.id}>
                                 <Table.Td>
-                                    <MemberName member={advisor.member} warn={advisor.ended_on === null} />
+                                    <MemberName
+                                        member={advisor.member}
+                                        serial={index + 1}
+                                        warn={advisor.ended_on === null}
+                                    />
                                 </Table.Td>
                                 <Table.Td>
                                     {advisor.designation}

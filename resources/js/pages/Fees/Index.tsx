@@ -82,6 +82,7 @@ export default function Fees({ members, filters, totals, is_set_up, earliest, st
                 )}
                 {can('fees.exempt') && is_set_up && (
                     <Button
+                        px={{ base: 4, xs: 'md' }}
                         variant="default"
                         leftSection={<IconCalendarPlus size={18} aria-hidden />}
                         loading={starting === 'asked'}
@@ -177,8 +178,8 @@ export default function Fees({ members, filters, totals, is_set_up, earliest, st
                 ) : (
                     <>
                         <div className="phone-only">
-                            {members.data.map((member) => (
-                                <DebtorCard key={member.id} member={member} />
+                            {members.data.map((member, index) => (
+                                <DebtorCard key={member.id} member={member} serial={(members.from ?? 1) + index} />
                             ))}
                         </div>
                         <div className="wide-only">
@@ -195,9 +196,12 @@ export default function Fees({ members, filters, totals, is_set_up, earliest, st
                                         </Table.Tr>
                                     </Table.Thead>
                                     <Table.Tbody>
-                                        {members.data.map((member) => (
+                                        {members.data.map((member, index) => (
                                             <Table.Tr key={member.id}>
                                                 <Table.Td>
+                                                    <Text span c="dimmed" mr="xs">
+                                                        {formatDigits(String((members.from ?? 1) + index))}.
+                                                    </Text>
                                                     <Anchor
                                                         component={Link}
                                                         href={`/fees/members/${member.id}`}
@@ -206,9 +210,6 @@ export default function Fees({ members, filters, totals, is_set_up, earliest, st
                                                     >
                                                         {nameOf(member)}
                                                     </Anchor>
-                                                    <Text size="sm" c="dimmed">
-                                                        {formatDigits(String(member.member_no))}
-                                                    </Text>
                                                 </Table.Td>
                                                 <Table.Td>
                                                     <StatusBadge status={member.status} />
@@ -276,7 +277,7 @@ function TakeButton({ member }: { member: Debtor }) {
     );
 }
 
-function DebtorCard({ member }: { member: Debtor }) {
+function DebtorCard({ member, serial }: { member: Debtor; serial: number }) {
     const { can } = useAuth();
     const name = nameOf(member);
 
@@ -284,11 +285,10 @@ function DebtorCard({ member }: { member: Debtor }) {
         <RowCard
             href={`/fees/members/${member.id}`}
             left={<Avatar src={member.photo} name={name} color="initials" size={48} radius="xl" alt="" />}
-            title={name}
+            title={`${formatDigits(String(serial))}. ${name}`}
             lines={
                 <>
-                    {t('No. :number', { number: formatDigits(String(member.member_no)) })}
-                    {member.since && ` · ${t('Since :month', { month: formatMonth(member.since) })}`}
+                    {member.since && t('Since :month', { month: formatMonth(member.since) })}
                     {member.status !== 'active' && (
                         <div>
                             <StatusBadge status={member.status} />

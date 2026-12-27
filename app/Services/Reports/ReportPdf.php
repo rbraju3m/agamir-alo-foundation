@@ -51,7 +51,9 @@ class ReportPdf
             'title' => $title,
             'choices' => $this->choices($filters),
             'figures' => array_map(fn (array $figure): array => ['label' => $figure['label'], 'value' => $this->cell($figure['value'], $figure['kind'])['text']], $report->figures),
-            'columns' => array_map(fn (string $column, string $kind): array => ['title' => $column, 'side' => $this->side($kind), 'isNarrow' => $kind === 'code'], array_keys($report->columns), $kinds),
+            'columns' => array_map(fn (string $column, string $kind): array => ['title' => $column, 'side' => $this->side($kind), 'width' => match ($kind) {
+                'serial' => $isWide ? 5 : 8, 'code' => $isWide ? 5 : 13, default => null
+            }], array_keys($report->columns), $kinds),
             'rows' => array_map(fn (array $row): array => ['cells' => $draw($row['cells']), 'style' => $row['style'] ?? ''], $rows),
             'total' => $report->total === null || $rows === [] ? null : $draw($report->total),
             'note' => $report->note,
@@ -111,7 +113,7 @@ class ReportPdf
                 'fee' => (float) $text === 0.0 ? '–' : Show::number($text),
                 'date' => Show::date($text),
                 'month' => Show::month($text),
-                'code' => Show::digits($text),
+                'code', 'serial' => Show::digits($text),
                 default => $text,
             },
             'side' => $this->side($kind),

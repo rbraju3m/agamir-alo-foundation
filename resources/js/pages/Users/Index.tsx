@@ -88,9 +88,7 @@ export default function Users({ users, filters, roles }: Props) {
                                             </Group>
                                             {user.member && (
                                                 <Text size="sm" c="dimmed">
-                                                    {t('Member no. :number', {
-                                                        number: formatDigits(String(user.member.member_no)),
-                                                    })}
+                                                    {t('Member')}
                                                 </Text>
                                             )}
                                         </Table.Td>

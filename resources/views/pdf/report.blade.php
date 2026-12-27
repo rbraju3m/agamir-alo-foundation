@@ -58,7 +58,7 @@
         <thead>
             <tr>
                 @foreach ($columns as $column)
-                    <th class="{{ $column['side'] }}" @if ($column['isNarrow']) width="{{ $isWide ? 5 : 13 }}%" @endif>{{ $column['title'] }}</th>
+                    <th class="{{ $column['side'] }}" @if ($column['width']) width="{{ $column['width'] }}%" @endif>{{ $column['title'] }}</th>
                 @endforeach
             </tr>
         </thead>

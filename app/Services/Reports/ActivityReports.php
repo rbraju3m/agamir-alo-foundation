@@ -57,16 +57,16 @@ class ActivityReports extends Group
             ->whereBetween('starts_on', [$from, $to])->where('activities.status', '!=', 'cancelled')
             ->selectRaw('count(*) as asked, coalesce(sum(participated = 1), 0) as came, coalesce(sum(participated = 0), 0) as missed, coalesce(sum(participated is null), 0) as unknown');
         $rows = $byMember
-            ? $places->groupBy('members.id', 'member_no', 'name_bn', 'name_en')->addSelect('members.id', 'member_no as code')->selectRaw($this->nameIn('members').' as label')->orderByDesc('came')->orderBy('member_no')->get()
+            ? $places->groupBy('members.id', 'member_no', 'name_bn', 'name_en')->addSelect('members.id')->selectRaw($this->nameIn('members').' as label')->orderByDesc('came')->orderBy('member_no')->get()
             : $places->groupBy('activities.id', 'activities.name', 'starts_on')->addSelect('activities.id', 'activities.name as label')->selectRaw("concat('ACT-', lpad(activities.id, greatest(4, length(activities.id)), '0')) as code")->orderByDesc('starts_on')->orderByDesc('activities.id')->get();
 
         return new Report([
-            __('Number') => 'code', ($byMember ? __('Member') : __('Activity')) => 'text', ($byMember ? __('Activities') : __('People')) => 'number',
+            ...($byMember ? [] : [__('Number') => 'code']), ($byMember ? __('Member') : __('Activity')) => 'text', ($byMember ? __('Activities') : __('People')) => 'number',
             __('Took part') => 'number', __('Did not take part') => 'number', __('Not marked') => 'number',
         ], $rows->map(fn (object $row): array => [
-            'cells' => [(string) $row->code, $row->label, (int) $row->asked, (int) $row->came, (int) $row->missed, (int) $row->unknown],
+            'cells' => [...($byMember ? [] : [(string) $row->code]), $row->label, (int) $row->asked, (int) $row->came, (int) $row->missed, (int) $row->unknown],
             'href' => $byMember ? ($asked->can(Ability::MembersView) ? "/members/{$row->id}" : null) : $this->link($row->id, $asked),
-        ]), [null, __('Total'), (int) $rows->sum('asked'), (int) $rows->sum('came'), (int) $rows->sum('missed'), (int) $rows->sum('unknown')], __('Activities that were cancelled are not counted.'));
+        ]), [...($byMember ? [] : [null]), __('Total'), (int) $rows->sum('asked'), (int) $rows->sum('came'), (int) $rows->sum('missed'), (int) $rows->sum('unknown')], __('Activities that were cancelled are not counted.'), isNumbered: $byMember);
     }
 
     private function budget(Asked $asked): Report

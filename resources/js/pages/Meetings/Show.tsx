@@ -91,10 +91,10 @@ export default function MeetingPage({ meeting, people, reminders }: Props) {
                                     </Table.Tr>
                                 </Table.Thead>
                                 <Table.Tbody>
-                                    {people.map((person) => (
+                                    {people.map((person, index) => (
                                         <Table.Tr key={person.member.id}>
                                             <Table.Td>
-                                                <MemberName member={person.member} />
+                                                <MemberName member={person.member} serial={index + 1} />
                                             </Table.Td>
                                             <Table.Td>
                                                 {person.status ? (

@@ -9,16 +9,22 @@ type Props = {
     /** The column that names a row, and the one that matters most in it. */
     main: number;
     amount: number;
+    /** The first column counts the rows, and stands before the name. */
+    isNumbered: boolean;
     rows: Row[];
 };
 
 /** The rows of a report on a phone, where a wide table would hide its amounts at the side. */
-export function ReportCards({ titles, main, amount, rows }: Props) {
+export function ReportCards({ titles, main, amount, isNumbered, rows }: Props) {
     return rows.map(({ cells, href, style }, index) => {
         // A line without a name, such as a total, is named by its first word.
         const at = cells[main] ? main : cells.findIndex((cell) => cell !== '');
+        const serial = isNumbered && cells[0] ? `${cells[0]}. ` : '';
+        const title = `${serial}${cells[at] ?? ''}`;
         const facts = cells.flatMap((cell, column) =>
-            cell !== '' && column !== at && column !== amount ? [{ title: titles[column] ?? '', cell }] : [],
+            cell !== '' && column !== at && column !== amount && !(isNumbered && column === 0)
+                ? [{ title: titles[column] ?? '', cell }]
+                : [],
         );
 
         return (
@@ -26,10 +32,10 @@ export function ReportCards({ titles, main, amount, rows }: Props) {
                 <div className={classes.main}>
                     {href ? (
                         <Link href={href} className={classes.title}>
-                            {cells[at]}
+                            {title}
                         </Link>
                     ) : (
-                        <span className={classes.title}>{cells[at]}</span>
+                        <span className={classes.title}>{title}</span>
                     )}
                     {amount !== at && <span className={classes.amount}>{cells[amount]}</span>}
                 </div>
