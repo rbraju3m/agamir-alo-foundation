@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\MemberStatus;
+use App\Enums\TransactionType;
 use App\Models\Category;
 use App\Models\FeeExemption;
 use App\Models\FeeRate;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Ramsey\Uuid\Uuid;
 
 /**
- * Monthly membership fees (rules S1 to S22). A month is always its first day, such as "2026-01-01".
+ * Monthly membership fees (rules S1 to S24). A month is always its first day, such as "2026-01-01".
  * Every change runs inside Ledger::change(), so a month is never charged or paid twice.
  */
 class Fees
@@ -173,6 +174,33 @@ class Fees
     }
 
     /**
+     * A fee from the old books. It pays the month that the book names, not the oldest one (rule I9).
+     *
+     * @param  array<string, mixed>  $details
+     */
+    public function recordOld(int $memberId, string $month, array $details, string $key, User $by): Transaction
+    {
+        return $this->ledger->change(function () use ($memberId, $month, $details, $key, $by): Transaction {
+            $member = $this->withHistory()->lockForUpdate()->findOrFail($memberId);
+            $feeId = Category::query()->where('system_key', Category::MEMBERSHIP_FEE)->sole()->id;
+            $entry = $this->transactions->recordOld(TransactionType::Income, [...$details, 'member_id' => $memberId, 'category_id' => $feeId], $key, $by, isFee: true);
+
+            // The same key was saved before, with its month.
+            if ($entry->allocations()->exists()) {
+                return $entry;
+            }
+
+            $this->createDues($member);
+            $due = self::dues()->where('member_id', $memberId)->where('month', $month)->first(['id', 'unpaid']);
+            $unpaid = $due === null ? 0 : Money::toPaisa($due->unpaid);
+            Refuse::when($due === null || Money::toPaisa($entry->amount) > $unpaid, 'amount', __('At most :amount can be paid now, up to :month.', ['amount' => Money::show($unpaid), 'month' => self::monthName($month)]));
+            $entry->allocations()->create(['membership_due_id' => $due->id, 'amount' => $entry->amount]);
+
+            return $entry;
+        });
+    }
+
+    /**
      * The first month each member pays for, or null for the month after they joined. Months before it are taken back,
      * and months that are now owed are charged at once (rule S22). All are saved, or none.
      *
@@ -273,13 +301,42 @@ class Fees
     public function addRate(MemberType $type, string $from, bool $applies, string $amount): void
     {
         $this->ledger->change(function () use ($type, $from, $applies, $amount): void {
-            $rates = FeeRate::query()->where('member_type_id', $type->id);
-            Refuse::when((clone $rates)->where('effective_from', $from)->exists(), 'effective_from', __('There is already a rate from this month. Remove it first.'));
-            $until = (clone $rates)->where('effective_from', '>', $from)->min('effective_from');
-            $charged = MembershipDue::query()->where('source', MembershipDue::SYSTEM)->whereIn('fee_rate_id', (clone $rates)->select('id'))
-                ->where('month', '>=', $from)->when($until !== null, fn (Query $query) => $query->where('month', '<', $until))->max('month');
-            Refuse::when($charged !== null, 'effective_from', __('Members of this type were already charged up to :month. Choose a later month.', ['month' => self::monthName((string) $charged)]));
+            $this->mustBeFree(FeeRate::query()->where('member_type_id', $type->id), $from);
             FeeRate::create(['member_type_id' => $type->id, 'effective_from' => $from, 'is_applicable' => $applies, 'amount' => $applies ? $amount : '0.00']);
+        });
+    }
+
+    /** @param  Query<FeeRate>  $rates  The other rates of the same type */
+    private function mustBeFree(Query $rates, string $from): void
+    {
+        Refuse::when((clone $rates)->where('effective_from', $from)->exists(), 'effective_from', __('There is already a rate from this month. Remove it first.'));
+        $until = (clone $rates)->where('effective_from', '>', $from)->min('effective_from');
+        $charged = MembershipDue::query()->where('source', MembershipDue::SYSTEM)->whereIn('fee_rate_id', (clone $rates)->select('id'))
+            ->where('month', '>=', $from)->when($until !== null, fn (Query $query) => $query->where('month', '<', $until))->max('month');
+        Refuse::when($charged !== null, 'effective_from', __('Members of this type were already charged up to :month. Choose a later month.', ['month' => self::monthName((string) $charged)]));
+    }
+
+    /**
+     * Another first month or amount for a rate, until one of its months was paid here or waived. Its months are charged again at once (rule S19).
+     * Saving it as it was changes nothing, or the unpaid rest of a month from the old books would be lost.
+     *
+     * @return int How many months were charged
+     */
+    public function changeRate(FeeRate $rate, string $from, bool $applies, string $amount): int
+    {
+        return $this->ledger->change(function () use ($rate, $from, $applies, $amount): int {
+            $rate = FeeRate::query()->lockForUpdate()->findOrFail($rate->id);
+            $rate->fill(['effective_from' => $from, 'is_applicable' => $applies, 'amount' => $applies ? $amount : '0.00']);
+
+            if (! $rate->isDirty()) {
+                return 0;
+            }
+
+            $this->takeBack(MembershipDue::query()->where('fee_rate_id', $rate->id), 'effective_from');
+            $this->mustBeFree(FeeRate::query()->where('member_type_id', $rate->member_type_id)->whereKeyNot($rate->id), $from);
+            $rate->save();
+
+            return $this->createDues();
         });
     }
 
@@ -295,6 +352,7 @@ class Fees
 
     /**
      * The first month for everyone, and how far ahead people may pay. A later first month takes back what was charged before it.
+     * The month stays as it is once a fee was taken here (rule S24).
      *
      * @param  bool  $forAll  A new first month also moves the active members who joined later, or who had the old one.
      *                        Members with another month of their own keep it (rule S22).
@@ -304,6 +362,7 @@ class Fees
     {
         return $this->ledger->change(function () use ($start, $maxAdvance, $forAll): int {
             $was = $this->settings->fresh(Settings::FEES)['start_month'];
+            Refuse::when($start !== $was && $this->hasTaken(), 'start_month', __('Fees have already been taken in this software, so this month cannot change any more.'));
             $moves = $forAll && $start !== null && $start !== $was;
 
             if ($moves) {
@@ -493,16 +552,54 @@ class Fees
         Audit::write('due_waived', 'fees', $due, $due->auditLabel(), null, ['amount' => Money::fromPaisa($left)], $reason);
     }
 
+    /** Whether a fee was taken in this software. Payments from the old books, and those that were reversed, do not count (rule S24). */
+    public function hasTaken(): bool
+    {
+        return DB::table('fee_allocations')->join('transactions', 'transactions.id', '=', 'fee_allocations.transaction_id')->whereNull('released_at')->where('is_historical', false)->exists();
+    }
+
+    /** @return list<int> The rates that can no longer be changed or deleted */
+    public function lockedRates(): array
+    {
+        return array_values($this->touched(MembershipDue::query()->whereNotNull('fee_rate_id'))->distinct()->pluck('fee_rate_id')->map(intval(...))->all());
+    }
+
     /**
-     * Remove months that were charged by mistake, but only when nobody has paid or waived any of them.
+     * Months that were waived, or paid in this software, also when that payment was reversed. Payments from the old books never count (rule S24).
+     *
+     * @param  Query<MembershipDue>  $dues
+     * @return Query<MembershipDue>
+     */
+    private function touched(Query $dues): Query
+    {
+        return $dues->where(fn (Query $query) => $query->whereNotNull('waived_at')->orWhereHas('allocations', fn (Query $query) => $query
+            ->whereIn('transaction_id', Transaction::query()->where('is_historical', false)->select('id'))));
+    }
+
+    /**
+     * Remove months that were charged by mistake, but only when nobody has paid them here or waived any of them.
+     * What was paid in the old books stays paid: such a month is no longer charged by a rate, and nothing more is asked for it (rule S24).
+     * A month whose old payment was reversed keeps its row, which that payment still names, but counts as taken back.
      *
      * @param  Query<MembershipDue>  $dues
      */
     private function takeBack(Query $dues, string $field): void
     {
-        $touched = (clone $dues)->where(fn (Query $query) => $query->whereNotNull('waived_at')->orWhereHas('allocations'))->exists();
-        Refuse::when($touched, $field, __('Some of these months were already paid or waived, so this cannot change.'));
-        $removed = $dues->delete();
+        Refuse::when($this->touched(clone $dues)->exists(), $field, __('Some of these months were already paid or waived, so this cannot change.'));
+        $kept = (clone $dues)->whereHas('allocations')->with('member')->withSum(['allocations as paid' => fn (Query $query) => $query->whereNull('released_at')], 'amount')->orderBy('id')->get();
+        $removed = $dues->whereDoesntHave('allocations')->delete();
+
+        foreach ($kept as $due) {
+            $was = $due->amount;
+            $paid = $due->getAttribute('paid');
+            $due->update(['amount' => $paid ?? $was, 'source' => MembershipDue::ADVANCE, 'fee_rate_id' => null]);
+
+            if ($paid === null) {
+                $removed++;
+            } elseif ($due->amount !== $was) {
+                Audit::write('due_settled', 'fees', $due, $due->auditLabel(), ['amount' => $was], ['amount' => $due->amount]);
+            }
+        }
 
         if ($removed > 0) {
             Audit::write('dues_removed', 'fees', null, null, ['months' => $removed]);

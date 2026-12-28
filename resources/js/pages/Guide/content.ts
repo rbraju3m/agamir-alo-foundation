@@ -815,6 +815,10 @@ export const topics: Topic[] = [
                 'Who owes what is under {Fee reports}: by member, by month, or the whole year in one table.',
                 'কার কত চাঁদা বাকি তা {Fee reports} এ আছে: সদস্য অনুযায়ী, মাস অনুযায়ী, বা পুরো বছর এক তালিকায়।',
             ),
+            w(
+                'In {Monthly cash report}, hold the mouse over an amount to see what it is made of. On a phone, tap the month. Under {Download} you can choose the table only, or with these details.',
+                '{Monthly cash report} এ কোনো টাকার ওপর মাউস রাখলে তার বিস্তারিত দেখা যায়। ফোনে মাসটিতে চাপুন। {Download} চেপে শুধু তালিকা বা বিস্তারিতসহ ফাইল নেওয়া যায়।',
+            ),
         ],
     },
     {

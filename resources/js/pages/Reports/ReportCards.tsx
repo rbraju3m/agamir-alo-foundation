@@ -2,7 +2,13 @@ import { Link } from '@inertiajs/react';
 
 import classes from './ReportCards.module.css';
 
-type Row = { cells: string[]; href?: string | null; style?: 'heading' | 'total' };
+type Row = {
+    cells: string[];
+    href?: string | null;
+    style?: 'heading' | 'total';
+    /** Shows what the amounts of a row without a link are made of. */
+    onOpen?: () => void;
+};
 type Props = {
     /** The titles of the columns. */
     titles: string[];
@@ -16,7 +22,7 @@ type Props = {
 
 /** The rows of a report on a phone, where a wide table would hide its amounts at the side. */
 export function ReportCards({ titles, main, amount, isNumbered, rows }: Props) {
-    return rows.map(({ cells, href, style }, index) => {
+    return rows.map(({ cells, href, style, onOpen }, index) => {
         // A line without a name, such as a total, is named by its first word.
         const at = cells[main] ? main : cells.findIndex((cell) => cell !== '');
         const serial = isNumbered && cells[0] ? `${cells[0]}. ` : '';
@@ -34,6 +40,10 @@ export function ReportCards({ titles, main, amount, isNumbered, rows }: Props) {
                         <Link href={href} className={classes.title}>
                             {title}
                         </Link>
+                    ) : onOpen ? (
+                        <button type="button" className={classes.title} onClick={onOpen}>
+                            {title}
+                        </button>
                     ) : (
                         <span className={classes.title}>{title}</span>
                     )}

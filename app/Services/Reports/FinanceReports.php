@@ -12,19 +12,28 @@ use App\Models\Transaction;
 use App\Services\Ledger;
 use App\Services\Parts;
 use App\Support\Money;
+use App\Support\Show;
 use Illuminate\Database\Eloquent\Builder as Query;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as Items;
 
+/**
+ * @phpstan-import-type Detail from Report
+ * @phpstan-import-type Line from Report
+ */
 class FinanceReports extends Group
 {
     private const PARTS = ['category' => 'categories', 'account' => 'financial_accounts', 'method' => 'payment_methods', 'fund' => 'funds', 'member' => 'members', 'activity' => 'activities'];
+
+    /** A window beside an amount is not the place for more. The list of all entries has them. */
+    private const LINES = 100;
 
     public function __construct(private readonly Ledger $ledger) {}
 
     public function titles(): array
     {
         return [
-            'statement' => __('Income and expense statement'), 'income' => __('All income'), 'expense' => __('All expenses'), 'cashbook' => __('Cash book'), 'entries' => __('Income and expenses'), 'summary' => __('Monthly and yearly summary'),
+            'statement' => __('Income and expense statement'), 'monthly' => __('Monthly cash report'), 'income' => __('All income'), 'expense' => __('All expenses'), 'cashbook' => __('Cash book'), 'entries' => __('Income and expenses'), 'summary' => __('Monthly and yearly summary'),
             'position' => __('Financial position'), 'accounts' => __('Account movements'), 'funds' => __('Fund movements'), 'contributions' => __('Contributions of members'),
         ];
     }
@@ -32,6 +41,7 @@ class FinanceReports extends Group
     public function make(string $name, Asked $asked): Report
     {
         return match ($name) {
+            'monthly' => $this->monthly($asked),
             'income' => $this->listed($asked, true),
             'expense' => $this->listed($asked, false),
             'cashbook' => $this->cashbook($asked),
@@ -67,6 +77,144 @@ class FinanceReports extends Group
         }
 
         return new Report([__('Category') => 'text', __('Amount') => 'money'], $rows, [__('Income minus expense'), $this->minus($totals['income'], $totals['expense'])], __('Transfers between accounts are neither income nor expense.'));
+    }
+
+    /** What came in and went out each month and what was left, from the first entry to the last. Every amount says what it is made of. */
+    private function monthly(Asked $asked): Report
+    {
+        $days = Transaction::query()->inLedger()->whereIn('type', ['income', 'expense'])->toBase()->selectRaw('min(transaction_date) as first, max(transaction_date) as last')->first();
+        [$from, $to] = $asked->period(
+            isset($days->first) ? today()->parse($days->first)->startOfMonth()->toDateString() : null,
+            isset($days->last) ? today()->parse($days->last)->endOfMonth()->toDateString() : null,
+        );
+        $months = $this->inOrder($from, $to)->whereIn('type', ['income', 'expense'])->get()->groupBy(fn (Transaction $entry): string => $entry->transaction_date->format('Y-m-01'));
+        $rows = [];
+
+        foreach ($this->spans($from, $to, false) as $month => [$first, $last]) {
+            [$in, $out] = ($months->get($month) ?? new Collection)->partition(fn (Transaction $entry): bool => $entry->type === TransactionType::Income);
+            $income = $this->sum($in->pluck('effect'));
+            $expense = $this->minus('0', $this->sum($out->pluck('effect')));
+            $closing = $this->total($last);
+            $before = $this->minus($closing, $income, $this->minus('0', $expense));
+            $left = [
+                ['label' => __('Cash from the previous month'), 'text' => '', 'value' => $before, 'href' => null],
+                ['label' => __('Income'), 'text' => '', 'value' => $income, 'href' => null],
+                ['label' => __('Expense'), 'text' => '', 'value' => $this->minus('0', $expense), 'href' => null],
+            ];
+            $rows[] = ['cells' => [$month, $before, $income, $expense, $closing], 'details' => array_filter([
+                2 => $this->madeOf($in, true, $first, $last, $asked),
+                3 => $this->madeOf($out, false, $first, $last, $asked),
+                4 => ['lines' => $left, 'total' => $closing, 'more' => 0, 'href' => null],
+            ])];
+        }
+
+        $cells = array_column($rows, 'cells');
+        [$start, $income, $expense, $end] = [$cells[0][1] ?? '0.00', $this->sum(array_column($cells, 2)), $this->sum(array_column($cells, 3)), $cells[count($cells) - 1][4] ?? '0.00'];
+        $note = __('The cash is the money in all accounts together. What an account held when it was opened here counts at the start.');
+        $figures = [
+            ['label' => __('At the start'), 'value' => $start, 'kind' => 'money'], ['label' => __('Total income'), 'value' => $income, 'kind' => 'money'],
+            ['label' => __('Total expense'), 'value' => $expense, 'kind' => 'money'], ['label' => __('Cash at the end'), 'value' => $end, 'kind' => 'money'],
+        ];
+
+        if ($asked->wantsDetails()) {
+            return new Report([
+                __('SL') => 'serial', __('Details') => 'text', __('Category') => 'text', __('Income') => 'money', __('Expense') => 'money', __('Cash') => 'money',
+            ], $this->writtenOut($rows), [null, __('All months together'), null, $income, $expense, $end], $note, $figures);
+        }
+
+        return new Report([
+            __('Month') => 'month', __('Cash from the previous month') => 'money', __('Income') => 'money', __('Expense') => 'money', __('Cash at month end') => 'money',
+        ], $rows, [__('Total'), $start, $income, $expense, $end], $note, $figures);
+    }
+
+    /**
+     * For a file: every month like a page of a cash book. What was left of the month before, the income and its total,
+     * the expenses and their total, and what is left now.
+     *
+     * @param  list<array{cells: list<string>, details: array<int, Detail>}>  $rows
+     * @return list<array{cells: list<string|int|null>, style?: 'heading'|'total', page?: true}>
+     */
+    private function writtenOut(array $rows): array
+    {
+        $all = [];
+
+        foreach ($rows as ['cells' => [$month, $before, $income, $expense, $closing], 'details' => $details]) {
+            $all[] = ['cells' => [null, Show::month($month), null, null, null, null], 'style' => 'heading', 'page' => true];
+            $all[] = ['cells' => [null, __('Cash from the previous month'), null, null, null, $before], 'style' => 'total'];
+
+            foreach ([2 => [__('Income'), __('Total income')], 3 => [__('Expense'), __('Total expense')]] as $column => [$title, $total]) {
+                $lines = $details[$column]['lines'] ?? [];
+                $amount = fn (string $value): array => $column === 2 ? [$value, null, null] : [null, $value, null];
+
+                if ($lines !== []) {
+                    $all[] = ['cells' => [null, $title, null, null, null, null], 'style' => 'total'];
+                }
+
+                foreach ($lines as $index => $line) {
+                    $all[] = ['cells' => [$index + 1, $line['label'], $line['text'], ...$amount($line['value'])]];
+                }
+
+                $all[] = ['cells' => [null, $total, null, ...$amount($column === 2 ? $income : $expense)], 'style' => 'total'];
+            }
+
+            // Such as: Cash at month end (৳100 + ৳50 − ৳20).
+            $sum = Show::money($before).' + '.Show::money($income).' − '.Show::money($expense);
+            $all[] = ['cells' => [null, __('Cash at month end')." ({$sum})", null, null, null, $closing], 'style' => 'heading'];
+        }
+
+        return $all;
+    }
+
+    /**
+     * Who gave the money, each member once, or what it was spent on.
+     *
+     * @param  Items<int, Transaction>  $entries
+     * @return Detail|null
+     */
+    private function madeOf(Items $entries, bool $isIncome, string $from, string $to, Asked $asked): ?array
+    {
+        if ($entries->isEmpty()) {
+            return null;
+        }
+
+        $amount = fn (Transaction $entry): string => $isIncome ? $entry->effect : $this->minus('0', $entry->effect);
+        $lines = $entries->groupBy(fn (Transaction $entry): string => $isIncome && $entry->member_id !== null ? "member {$entry->member_id}" : "entry {$entry->id}")
+            ->map(function (Items $own) use ($isIncome, $amount, $asked): array {
+                $entry = $own->firstOrFail();
+                $what = $own->map(fn (Transaction $entry): string => $this->what($entry))->unique()->implode(' + ');
+                $name = $isIncome ? $this->who($entry) : (string) $entry->description;
+
+                return [
+                    'label' => $name === '' ? $what : $name, 'text' => $name === '' ? '' : $what,
+                    'value' => $this->sum($own->map($amount)), 'href' => $own->count() === 1 ? $this->entryLink($entry, $asked) : null,
+                ];
+            })->values();
+
+        // A file has all of them.
+        $most = $asked->wantsDetails() ? $lines->count() : self::LINES;
+
+        return [
+            'lines' => $lines->take($most)->all(), 'total' => $this->sum($entries->map($amount)), 'more' => max(0, $lines->count() - $most),
+            'href' => '/reports/finance/'.($isIncome ? 'income' : 'expense').'?'.http_build_query(['from' => $from, 'to' => $to]),
+        ];
+    }
+
+    /**
+     * The first and last day of every month or year in a period.
+     *
+     * @return array<string, array{string, string}>
+     */
+    private function spans(string $from, string $to, bool $byYear): array
+    {
+        $spans = [];
+
+        // A period of more than ten years by month is a mistake in typing.
+        for ($start = today()->toImmutable()->parse($from); $start->toDateString() <= $to && count($spans) < 120; $start = $end->addDay()) {
+            $end = $byYear ? $start->endOfYear()->startOfDay() : $start->endOfMonth()->startOfDay();
+            $spans[$start->format($byYear ? 'Y' : 'Y-m-01')] = [$start->toDateString(), min($end->toDateString(), $to)];
+        }
+
+        return $spans;
     }
 
     /** Every single entry of income, or of expenses. */
@@ -223,19 +371,12 @@ class FinanceReports extends Group
             ->selectRaw("{$part} as part, ".self::INCOME.' as income, '.self::EXPENSE.' as expense')->get()->keyBy('part');
         $rows = [];
 
-        for ($start = today()->toImmutable()->parse($from); $start->toDateString() <= $to; $start = $end->addDay()) {
-            $end = $byYear ? $start->endOfYear()->startOfDay() : $start->endOfMonth()->startOfDay();
-            $key = $byYear ? $start->format('Y') : $start->format('Y-m-01');
+        foreach ($this->spans($from, $to, $byYear) as $key => [, $last]) {
             $own = $sums->get($key);
-            $closing = $this->total(min($end->toDateString(), $to));
+            $closing = $this->total($last);
             $income = $own->income ?? '0.00';
             $expense = $own->expense ?? '0.00';
-            $rows[] = ['cells' => [$key, $this->minus(Money::fromPaisa(Money::toPaisa($closing) + Money::toPaisa($expense)), $income), $income, $expense, $closing]];
-
-            // A period of more than ten years by month is a mistake in typing.
-            if (count($rows) >= 120) {
-                break;
-            }
+            $rows[] = ['cells' => [(string) $key, $this->minus(Money::fromPaisa(Money::toPaisa($closing) + Money::toPaisa($expense)), $income), $income, $expense, $closing]];
         }
 
         $cells = array_column($rows, 'cells');

@@ -54,7 +54,7 @@ class ReportPdf
             'columns' => array_map(fn (string $column, string $kind): array => ['title' => $column, 'side' => $this->side($kind), 'width' => match ($kind) {
                 'serial' => $isWide ? 5 : 8, 'code' => $isWide ? 5 : 13, default => null
             }], array_keys($report->columns), $kinds),
-            'rows' => array_map(fn (array $row): array => ['cells' => $draw($row['cells']), 'style' => $row['style'] ?? ''], $rows),
+            'pages' => $this->pages(array_map(fn (array $row): array => ['cells' => $draw($row['cells']), 'style' => $row['style'] ?? '', 'page' => $row['page'] ?? false], $rows)),
             'total' => $report->total === null || $rows === [] ? null : $draw($report->total),
             'note' => $report->note,
             'more' => $hasMore ? __('Only the first :count rows are in this PDF. The Excel file has all of them.', ['count' => Show::number(count($rows))]) : null,
@@ -62,6 +62,27 @@ class ReportPdf
         ])->render());
 
         return (string) $pdf->Output('', Destination::STRING_RETURN);
+    }
+
+    /**
+     * The rows of each page that a report begins by itself. Most have only one part.
+     *
+     * @param  list<array{cells: list<array<string, string>>, style: string, page: bool}>  $rows
+     * @return list<list<array{cells: list<array<string, string>>, style: string, page: bool}>>
+     */
+    private function pages(array $rows): array
+    {
+        $pages = [];
+
+        foreach ($rows as $row) {
+            if ($pages === [] || $row['page']) {
+                $pages[] = [];
+            }
+
+            $pages[count($pages) - 1][] = $row;
+        }
+
+        return $pages;
     }
 
     /** The largest report, of 2,000 rows, needs more than PHP gives to an ordinary page. It is never given less than it had. */

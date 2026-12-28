@@ -1,8 +1,8 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Alert, Anchor, Button, Group, Menu, Paper, Select, SimpleGrid, Table, Text } from '@mantine/core';
+import { Alert, Anchor, Button, Group, Menu, Modal, Paper, Select, SimpleGrid, Table, Text } from '@mantine/core';
 import { IconDownload, IconFileTypePdf, IconPrinter } from '@tabler/icons-react';
 import { useMediaQuery } from '@mantine/hooks';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 
 import { DateField } from '@/components/DateField';
 import { EmptyState } from '@/components/EmptyState';
@@ -25,6 +25,7 @@ import { groupTitles } from '@/lib/labels';
 import { openRow } from '@/lib/openRow';
 import type { MemberSummary } from '@/types';
 
+import { AmountDetails, DetailLines, DetailTotal, type Detail } from './AmountDetails';
 import { ReportCards } from './ReportCards';
 
 type Kind = 'text' | 'code' | 'number' | 'money' | 'date' | 'month' | 'fee' | 'serial';
@@ -34,13 +35,20 @@ type Filter = { name: string; label: string; value: string } & (
     | { kind: 'choice'; options: { value: string; label: string }[] }
     | { kind: 'member'; member: MemberSummary | null }
 );
+type Row = {
+    cells: Cell[];
+    href?: string | null;
+    style?: 'heading' | 'total';
+    /** What the amounts are made of, by the place of their column. */
+    details?: Record<string, Detail>;
+};
 type Props = {
     group: keyof typeof groupTitles;
     name: string;
     reports: { name: string; title: string }[];
     filters: Filter[];
     columns: { title: string; kind: Kind }[];
-    rows: { cells: Cell[]; href?: string | null; style?: 'heading' | 'total' }[];
+    rows: Row[];
     total: Cell[] | null;
     note: string | null;
     figures: { label: string; value: string | number; kind: Kind }[];
@@ -107,23 +115,29 @@ export default function Report(props: Props) {
     const [choosing, setChoosing] = useState(false);
     const shown =
         hasPeriod && isUsual && !choosing ? filters.filter((filter) => !['from', 'to'].includes(filter.name)) : filters;
-    const [viewing, setViewing] = useState(false);
+    const [viewing, setViewing] = useState<'table' | 'details' | null>(null);
+    /** A file can be the table as it stands here, or have under each row what its amounts are made of. */
+    const hasDetails = rows.some((row) => row.details);
+    /** The row whose amounts are looked at on a phone, which has no mouse. */
+    const [opened, setOpened] = useState<Row | null>(null);
     // Twelve months beside each other need every bit of room.
     const isWide = columns.length > 8;
     const isPhone = useMediaQuery('(max-width: 48em)', undefined, { getInitialValueInEffect: false });
     const isRight = (kind: Kind | undefined) => kind === 'money' || kind === 'number' || kind === 'fee';
-    const file = (format: string) => `/reports/${group}/${name}?${new URLSearchParams(values({ format }))}`;
+    const file = (format: string, detailed = false) =>
+        `/reports/${group}/${name}?${new URLSearchParams(values({ format, ...(detailed ? { details: '1' } : {}) }))}`;
     // The name of a row opens its record. A row without a name opens from its first cell.
     const opener = Math.max(
         0,
         columns.findIndex(({ kind }) => kind === 'text'),
     );
     const texts = (cells: Cell[]) => cells.map((cell, index) => show(cell, columns[index]?.kind ?? 'text'));
-    const line = (cells: Cell[], href?: string | null) =>
+    const line = (cells: Cell[], href?: string | null, details?: Row['details']) =>
         cells.map((cell, index) => {
             const kind = columns[index]?.kind ?? 'text';
             const text = show(cell, kind);
             const opens = href && text !== '' && index === opener;
+            const detail = details?.[index];
             const isOwed = kind === 'fee' && String(cell).startsWith('-');
 
             return (
@@ -137,6 +151,12 @@ export default function Report(props: Props) {
                         <Anchor component={Link} href={href} c="inherit" fw={600}>
                             {text}
                         </Anchor>
+                    ) : detail ? (
+                        <AmountDetails
+                            text={text}
+                            title={`${columns[index]?.title} · ${texts(cells)[0]}`}
+                            detail={detail}
+                        />
                     ) : (
                         text
                     )}
@@ -147,10 +167,21 @@ export default function Report(props: Props) {
     return (
         <>
             <PageHeader title={title} section={t(groupTitles[group])}>
-                {may_export && (
-                    <Button leftSection={<IconFileTypePdf size={20} aria-hidden />} onClick={() => setViewing(true)}>
+                {may_export && !hasDetails && (
+                    <Button leftSection={<IconFileTypePdf size={20} aria-hidden />} onClick={() => setViewing('table')}>
                         {t('View PDF')}
                     </Button>
+                )}
+                {may_export && hasDetails && (
+                    <Menu>
+                        <Menu.Target>
+                            <Button leftSection={<IconFileTypePdf size={20} aria-hidden />}>{t('View PDF')}</Button>
+                        </Menu.Target>
+                        <Menu.Dropdown>
+                            <Menu.Item onClick={() => setViewing('table')}>{t('Only the table')}</Menu.Item>
+                            <Menu.Item onClick={() => setViewing('details')}>{t('With details')}</Menu.Item>
+                        </Menu.Dropdown>
+                    </Menu>
                 )}
                 <Button
                     visibleFrom="sm"
@@ -168,10 +199,17 @@ export default function Report(props: Props) {
                             </Button>
                         </Menu.Target>
                         <Menu.Dropdown>
-                            {(['pdf', 'xlsx', 'csv'] as const).map((format) => (
-                                <Menu.Item key={format} component="a" href={file(format)}>
-                                    {{ pdf: 'PDF', xlsx: 'Excel', csv: 'CSV' }[format]}
-                                </Menu.Item>
+                            {(hasDetails ? [false, true] : [false]).map((detailed) => (
+                                <Fragment key={String(detailed)}>
+                                    {hasDetails && (
+                                        <Menu.Label>{detailed ? t('With details') : t('Only the table')}</Menu.Label>
+                                    )}
+                                    {(['pdf', 'xlsx', 'csv'] as const).map((format) => (
+                                        <Menu.Item key={format} component="a" href={file(format, detailed)}>
+                                            {{ pdf: 'PDF', xlsx: 'Excel', csv: 'CSV' }[format]}
+                                        </Menu.Item>
+                                    ))}
+                                </Fragment>
                             ))}
                         </Menu.Dropdown>
                     </Menu>
@@ -190,12 +228,32 @@ export default function Report(props: Props) {
             </div>
             {viewing && (
                 <PdfViewer
-                    url={file('pdf')}
+                    url={file('pdf', viewing === 'details')}
                     title={title}
-                    fileName={`${group}-${name}-${today()}.pdf`}
-                    onClose={() => setViewing(false)}
+                    fileName={`${group}-${name}${viewing === 'details' ? '-details' : ''}-${today()}.pdf`}
+                    onClose={() => setViewing(null)}
                 />
             )}
+            <Modal
+                opened={opened !== null}
+                onClose={() => setOpened(null)}
+                closeOnClickOutside
+                title={opened && texts(opened.cells)[0]}
+            >
+                {columns.map(({ title }, index) => {
+                    const detail = opened?.details?.[index];
+
+                    return (
+                        detail && (
+                            <section key={title} style={{ marginBottom: '1.5rem' }}>
+                                <Text fw={700}>{title}</Text>
+                                <DetailLines detail={detail} />
+                                <DetailTotal detail={detail} />
+                            </section>
+                        )
+                    );
+                })}
+            </Modal>
             {figures.length > 0 && (
                 <SimpleGrid cols={{ base: 2, md: figures.length }} spacing="sm" mb="md" className="even">
                     {figures.map(({ label, value, kind }) => (
@@ -289,7 +347,11 @@ export default function Report(props: Props) {
                         isNumbered={columns[0]?.kind === 'serial'}
                         amount={columns.map(({ kind }) => kind === 'money' || kind === 'number').lastIndexOf(true)}
                         rows={[
-                            ...rows.map((row) => ({ ...row, cells: texts(row.cells) })),
+                            ...rows.map((row) => ({
+                                ...row,
+                                cells: texts(row.cells),
+                                onOpen: row.details && (() => setOpened(row)),
+                            })),
                             ...(total ? [{ cells: texts(total), style: 'total' as const }] : []),
                         ]}
                     />
@@ -317,7 +379,7 @@ export default function Report(props: Props) {
                                         fw={row.style ? 650 : undefined}
                                         bg={row.style === 'heading' ? 'var(--mantine-primary-color-light)' : undefined}
                                     >
-                                        {line(row.cells, row.href)}
+                                        {line(row.cells, row.href, row.details)}
                                     </Table.Tr>
                                 ))}
                             </Table.Tbody>

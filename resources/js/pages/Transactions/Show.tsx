@@ -53,6 +53,7 @@ type Props = {
         reverses: Reference | null;
         reversal: Reference | null;
         has_receipt: boolean;
+        is_historical: boolean;
         months: FeeMonth[];
         over_budget: boolean;
     };
@@ -359,6 +360,14 @@ export default function EntryPage(props: Props) {
                                     : []),
                                 [t('bKash, cheque or bill number'), entry.reference_no],
                                 [t('Description'), entry.description],
+                                ...(entry.is_historical
+                                    ? [
+                                          [
+                                              t('From old records'),
+                                              t('Written in the old books, so it has no receipt or voucher number.'),
+                                          ] as [string, string],
+                                      ]
+                                    : []),
                                 ...(entry.approved_by
                                     ? [[t('Approved by'), entry.approved_by] as [string, string]]
                                     : []),

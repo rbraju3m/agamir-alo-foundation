@@ -146,11 +146,12 @@ Total income is ৳50. The new entry may be dated 5 March if that month is not l
 
 ### Corrections
 
-- **S19.** A wrong rate or first month can be corrected until one of its months was paid or waived. The months it charged are taken back and charged again correctly.
+- **S19.** A wrong rate (its first month or its amount) can be corrected until one of its months was paid here or waived. The months it charged are taken back and charged again correctly.
+- **S24.** Only fees taken in this software lock these dates. From the first one that is not reversed, the first month for everyone stays as it is. Payments from the old books (I9) lock nothing: when the first month or a rate changes, their months stay paid, with the amount that was paid, and nothing more is asked for them. What is no longer asked for is in the audit log, month by month. An old payment that was reversed locks nothing either. Saving a rate without a change does nothing.
 - **S20.** A change of status that is written down late does not remove months that were already charged. Waive them. Months that are missing are charged on the next run.
 - **S21.** A waived month can be charged again, and an exemption can be ended earlier. Months it already waived stay waived.
 
-- **S22.** Each member can have their own first month of fees, chosen with a permission, one by one or for many at once. It takes the place of the month after joining and may lie before the joining date, because older members were entered late. In months before their history begins they count as Active, with their first type. The unpaid months are charged at once. A later first month takes back what was charged before it, unless one of those months was paid or waived. Months whose money is already in an opening balance must not be chosen. A new first month for everyone can also be given to all active members who joined later or had the old one; members with another month of their own keep it. Nothing is charged before the first rate.
+- **S22.** Each member can have their own first month of fees, chosen with a permission, one by one or for many at once. It takes the place of the month after joining and may lie before the joining date, because older members were entered late. In months before their history begins they count as Active, with their first type. The unpaid months are charged at once. A later first month takes back what was charged before it, unless one of those months was paid here or waived. Months paid in the old books stay paid (S24). Months whose money is already in an opening balance must not be chosen. A new first month for everyone can also be given to all active members who joined later or had the old one; members with another month of their own keep it. Nothing is charged before the first rate.
 
 ### Payments
 
@@ -193,7 +194,7 @@ One transaction and one receipt of ৳900.
 - **I4.** The same file cannot be accepted twice. Rows that look like existing records are marked as possible duplicates for a person to decide.
 - **I5.** Original dates are kept, and records are marked as historical.
 - **I6.** An old receipt number goes in the reference field. Historical entries do not use new receipt numbers.
-- **I7.** Historical expenses do not need the approval steps. Accepting the batch is their approval.
+- **I7.** Historical expenses do not need the approval steps. Accepting the batch is their approval. Until the financial import of Phase 7 exists, old books are entered at the owner's request by `Transactions::recordOld()` and `Fees::recordOld()`, which no page can reach.
 - **I8.** An account's opening balance is the amount held just before its first imported entry. **[D7]**
 - **I9.** Old fee payments are matched to months when these are known. Otherwise they are kept as fee income marked "month not known", an exception to S16.
 - **I10.** After acceptance, a financial batch is undone by reversing all its entries on their original dates, so old reports return to what they were. This is the only exception to F4's month lock and to F14 and F15, and needs its own permission. A member batch can be undone only for members with no other records.

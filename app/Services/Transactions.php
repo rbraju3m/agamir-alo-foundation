@@ -133,12 +133,7 @@ class Transactions
             $this->check($entry->type, [...$entry->getAttributes(), 'transaction_date' => $entry->transaction_date->toDateString()]);
 
             if ($isExpense) {
-                $fund = Fund::query()->findOrFail($entry->fund_id);
-                $this->mustHold($entry->financial_account_id, $entry->amount, $entry->transaction_date);
-                $free = $this->ledger->lowest(Ledger::FUND, $this->ledger->pool($fund), $entry->transaction_date->toDateString());
-                Refuse::when(Money::toPaisa($entry->amount) > $free, 'fund_id', $fund->is_restricted
-                    ? __('This fund has only :amount for this date.', ['amount' => Money::show(max(0, $free))])
-                    : __('Only :amount can be spent from this fund for this date. The rest of the money belongs to restricted funds.', ['amount' => Money::show(max(0, $free))]));
+                $this->mustAfford($entry->financial_account_id, $entry->fund_id, $entry->amount, $entry->transaction_date);
             }
 
             $entry->update([
@@ -193,6 +188,35 @@ class Transactions
     public function takeDonation(array $details, string $key, User $by): Transaction
     {
         return $this->ledger->change(fn (): Transaction => $this->receive($details, $key, $by, isFee: false));
+    }
+
+    /**
+     * An entry from the old books, posted at once on its own date. It takes no new receipt number (rule I6), and an
+     * expense needs no approval (rule I7). For bringing in old books only: no page leads here.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    public function recordOld(TransactionType $type, array $details, string $key, User $by, bool $isFee = false): Transaction
+    {
+        return $this->ledger->change(function () use ($type, $details, $key, $by, $isFee): Transaction {
+            if (($saved = $this->savedBefore($key, $type, $details, $by)) !== null) {
+                return $saved;
+            }
+
+            $this->check($type, $details, isFee: $isFee);
+
+            if ($type === TransactionType::Expense) {
+                $this->mustAfford((int) $details['financial_account_id'], (int) $details['fund_id'], (string) $details['amount'], CarbonImmutable::parse($details['transaction_date']));
+            }
+
+            $entry = Transaction::create([
+                ...$details, 'type' => $type, 'status' => TransactionStatus::Posted, 'is_historical' => true, 'request_key' => $key,
+                'number' => $this->ledger->next('transactions'), 'posted_at' => now(), 'posted_by' => $by->id,
+            ]);
+            $this->log('posted', $entry->refresh(), null, ['is_historical' => true, ...$this->describe($entry)]);
+
+            return $entry;
+        });
     }
 
     /** @param  array<string, mixed>  $details */
@@ -302,6 +326,17 @@ class Transactions
     {
         $free = $this->ledger->lowest(Ledger::ACCOUNT, [$accountId], $on->toDateString());
         Refuse::when(Money::toPaisa($amount) > $free, 'amount', __('The account has only :amount for this date.', ['amount' => Money::show(max(0, $free))]));
+    }
+
+    /** An expense cannot take more than its account and its fund have (rules F23 and F24). */
+    private function mustAfford(int $accountId, int $fundId, string $amount, CarbonInterface $on): void
+    {
+        $fund = Fund::query()->findOrFail($fundId);
+        $this->mustHold($accountId, $amount, $on);
+        $free = $this->ledger->lowest(Ledger::FUND, $this->ledger->pool($fund), $on->toDateString());
+        Refuse::when(Money::toPaisa($amount) > $free, 'fund_id', $fund->is_restricted
+            ? __('This fund has only :amount for this date.', ['amount' => Money::show(max(0, $free))])
+            : __('Only :amount can be spent from this fund for this date. The rest of the money belongs to restricted funds.', ['amount' => Money::show(max(0, $free))]));
     }
 
     /** @param  array<string, mixed>  $details */

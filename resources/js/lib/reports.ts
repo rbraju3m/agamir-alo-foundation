@@ -45,6 +45,11 @@ const looks: Record<string, Look> = {
         color: 'green',
         text: 'What came in and went out, and what is left.',
     },
+    'finance/monthly': {
+        icon: IconCalendarStats,
+        color: 'teal',
+        text: 'Income, expense and cash of each month, with the details of every amount.',
+    },
     'finance/income': { icon: IconTrendingUp, color: 'blue', text: 'All money that came in, one by one.' },
     'finance/expense': { icon: IconTrendingDown, color: 'orange', text: 'All money that was spent, one by one.' },
     'finance/cashbook': { icon: IconBook, color: 'grape', text: 'Money in and out each day, with the balance.' },

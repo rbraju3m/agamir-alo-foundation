@@ -88,6 +88,7 @@ class TransactionController extends Controller
                 'reversal' => $entry->reversal === null ? null : ['id' => $entry->reversal->id, 'code' => $entry->reversal->code()],
                 'months' => $entry->feeMonths(),
                 'has_receipt' => $entry->document_no !== null,
+                'is_historical' => $entry->is_historical,
             ],
             'files' => $this->maySeeFiles($entry, $user) ? $entry->attachments->map(fn (TransactionAttachment $file): array => [...$file->only(['id', 'mime', 'size']), 'name' => $file->original_name]) : null,
             'requests' => $requests->map(fn (ReversalRequest $request): array => [

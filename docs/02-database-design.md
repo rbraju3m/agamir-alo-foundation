@@ -229,6 +229,7 @@ There is no balance column. `name_bn` is unique.
 | member_id | FK? | Payer |
 | beneficiary_id | FK? | |
 | party_name | varchar(150)? | A giver who is not a member, or a receiver who is not a beneficiary, such as a shop |
+| is_historical | boolean | From the old books (rules I5 to I7): no document number, and an expense without approval |
 | activity_id | FK? | Added in Phase 6 |
 | transfer_group | char(36)? | Joins the two sides of a transfer |
 | document_no | int unsigned? | Receipt or voucher number, given when posted |
@@ -273,13 +274,13 @@ Unique on `type` and `document_no`. Indexed on date, status, account with date, 
 |---|---|---|
 | member_id | FK | |
 | month | date | Unique with member |
-| amount | decimal(14,2) | Copied from the rate, then never changed |
+| amount | decimal(14,2) | Copied from the rate. It changes only when a rate or first month is corrected (S19, S24): a month that was paid in the old books then keeps just what was paid |
 | fee_rate_id | FK? | Empty for imported arrears |
 | waived_amount | decimal(14,2) | What was unpaid when the month was waived. Unpaid = amount − waived − paid |
 | source | varchar(10) | `system`, `advance`, `import` |
 | waived_at, waived_by, waive_reason | ? | |
 
-Paid, Partial and Unpaid are calculated, not stored. A month of the source `advance` whose payment was reversed is not charged until it comes; then its row is used again with the rate of that time.
+Paid, Partial and Unpaid are calculated, not stored. A month of the source `advance` whose payment was reversed is not charged until it comes; then its row is used again with the rate of that time. `advance` also marks a month that stays only because it was paid in the old books (S24).
 
 **fee_allocations**
 

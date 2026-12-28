@@ -51,9 +51,13 @@
         </tr>
     </table>
 @endif
-@if ($rows === [])
+@if ($pages === [])
     <div class="empty">{{ __('There is nothing to report for this choice.') }}</div>
-@else
+@endif
+@foreach ($pages as $rows)
+    @if (! $loop->first)
+        <pagebreak />
+    @endif
     <table class="rows">
         <thead>
             <tr>
@@ -70,7 +74,7 @@
                     @endforeach
                 </tr>
             @endforeach
-            @if ($total !== null)
+            @if ($total !== null && $loop->last)
                 <tr class="last">
                     @foreach ($total as $cell)
                         <td class="{{ $cell['side'] }}">{{ $cell['text'] }}</td>
@@ -79,7 +83,7 @@
             @endif
         </tbody>
     </table>
-@endif
+@endforeach
 @if ($more)
     <div class="note"><b>{{ $more }}</b></div>
 @endif

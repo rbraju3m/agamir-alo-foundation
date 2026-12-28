@@ -5,7 +5,12 @@ namespace App\Services\Reports;
 /**
  * One finished report. The page and the downloaded file show the same table.
  *
- * @phpstan-type Row array{cells: list<string|int|null>, style?: 'heading'|'total', href?: string|null}
+ * A row with `page` begins a new page in the PDF.
+ * The details say what an amount is made of. They are shown on the screen only, by the place of its column.
+ *
+ * @phpstan-type Line array{label: string, text: string, value: string, href: string|null}
+ * @phpstan-type Detail array{lines: list<Line>, total: string, more: int, href: string|null}
+ * @phpstan-type Row array{cells: list<string|int|null>, style?: 'heading'|'total', href?: string|null, details?: array<int, Detail>, page?: true}
  */
 class Report
 {

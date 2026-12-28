@@ -3,6 +3,7 @@
 use App\Enums\MemberStatus;
 use App\Enums\TeamRole;
 use App\Enums\TeamStatus;
+use App\Enums\TransactionType;
 use App\Models\AuditLog;
 use App\Models\Beneficiary;
 use App\Models\FeeRate;
@@ -21,6 +22,7 @@ use App\Services\Settings;
 use App\Services\Transactions;
 use App\Support\Money;
 use App\Support\Show;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -155,6 +157,73 @@ test('all income, all expenses and the cash book agree with the ledger', functio
         ->and(reportPage("finance/cashbook?account={$other->id}")->total)->toBe([null, null, 'Total', '100.00', '0.00', '100.00']);
 });
 
+test('the monthly cash report runs from the first entry to the last, and says what each amount is made of', function () {
+    [$account, $member] = someMoney();
+    postedEntry('income', $account, '50', ['member_id' => $member->id, 'transaction_date' => '2026-03-20']);
+    $person = Beneficiary::create(['name' => 'Secret Person']);
+    postedEntry('expense', $account, '20', ['beneficiary_id' => $person->id, 'transaction_date' => '2026-05-05', 'description' => 'চিকিৎসা']);
+    $report = reportPage('finance/monthly');
+    $rows = collect($report->rows)->keyBy('cells.0');
+
+    expect(array_column($report->filters, 'value'))->toBe(['2026-03-01', '2026-12-31'])
+        ->and($rows)->toHaveCount(10)
+        ->and($rows['2026-03-01']['cells'])->toBe(['2026-03-01', '1200.00', '750.50', '0.00', '1950.50'])
+        ->and($rows['2026-04-01']['cells'])->toBe(['2026-04-01', '1950.50', '0.00', '0.00', '1950.50'])
+        ->and($rows['2026-12-01']['cells'])->toBe(['2026-12-01', '1930.50', '99.50', '300.00', balanceOf($account)])
+        ->and($report->total)->toBe(['Total', '1200.00', '850.00', '320.00', balanceOf($account)]);
+
+    // The member gave twice and is one line. A month without entries has only its cash.
+    $gave = $rows['2026-03-01']['details'][2];
+    expect($gave['lines'])->toHaveCount(1)->and($gave['lines'][0])->toMatchArray(['label' => $member->name_en ?? $member->name_bn, 'value' => '750.50', 'href' => null])
+        ->and($gave['href'])->toBe('/reports/finance/income?from=2026-03-01&to=2026-03-31')
+        ->and(array_keys($rows['2026-04-01']['details']))->toBe([4])
+        ->and($rows['2026-05-01']['details'][3]['lines'][0])->toMatchArray(['label' => 'চিকিৎসা', 'value' => '20.00'])
+        ->and(json_encode($report->rows))->not->toContain('Secret Person');
+
+    foreach ($rows as $row) {
+        foreach ($row['details'] as $column => $detail) {
+            expect($detail['total'])->toBe($row['cells'][$column])
+                ->and(array_sum(array_map(fn (array $line): int => Money::toPaisa($line['value']), $detail['lines'])))->toBe(Money::toPaisa($detail['total']));
+        }
+    }
+
+    // Without the permission to open entries there are no links to them.
+    $this->actingAs(userWith('reports.finance'));
+    expect(json_encode(reportPage('finance/monthly')->rows))->not->toContain('transactions\\/');
+    $this->actingAs(superAdmin())->get('/reports/finance/monthly?from=2026-05-10&to=2026-05-20')->assertInertia(fn ($page) => $page->has('rows', 1)->where('rows.0.cells', ['2026-05-01', '1930.50', '0.00', '0.00', '1930.50']));
+
+    // A file can be only the table, or have the lines of every month under it. The page never changes.
+    $csv = fn (string $more): string => $this->get("/reports/finance/monthly?format=csv{$more}")->assertOk()->streamedContent();
+    $giver = $member->name_en ?? $member->name_bn;
+    expect($csv(''))->not->toContain($giver)
+        ->and($csv('&details=1'))->toContain($giver, 'চিকিৎসা', '750.50')->not->toContain('Secret Person')
+        ->and(AuditLog::query()->where('module', 'reports')->latest('id')->firstOrFail()->new_values)->toMatchArray(['format' => 'csv', 'details' => true])
+        ->and(reportPage('finance/monthly?details=1')->columns)->toHaveCount(5);
+    // Each month begins with the cash of the month before, and ends with its own.
+    expect($csv('&details=1'))->toContain('"Cash from the previous month",,,,1200.00', '"Total income",,750.50', '"Cash at month end (৳1,200 + ৳750.50 − ৳0)",,,,1950.50', '"Cash from the previous month",,,,1950.50', '"All months together",,850.00,320.00,'.balanceOf($account));
+    $this->get('/reports/finance/monthly?format=xlsx&details=1')->assertDownload('finance-monthly-details-2026-12-25.xlsx');
+    expect(substr((string) $this->get('/reports/finance/monthly?format=pdf&details=1')->assertDownload('finance-monthly-details-2026-12-25.pdf')->getContent(), 0, 5))->toBe('%PDF-');
+
+    app()->setLocale('bn');
+    User::query()->update(['locale' => 'bn']);
+    $this->actingAs(User::query()->firstOrFail());
+    expect($this->get('/reports/finance/monthly?format=csv')->streamedContent())->toContain('মোট', '2026-03');
+});
+
+test('the monthly cash report shows a hundred lines of an amount, and its file has all of them', function () {
+    $account = account('1000');
+    $form = Arr::except(entryForm('expense', $account, '1', ['transaction_date' => '2026-05-05']), 'request_key');
+
+    foreach (range(1, 101) as $number) {
+        app(Transactions::class)->recordOld(TransactionType::Expense, [...$form, 'description' => "Line {$number}."], (string) Str::uuid(), User::query()->firstOrFail());
+    }
+
+    $detail = reportPage('finance/monthly')->rows[0]['details'][3];
+    expect($detail['lines'])->toHaveCount(100)->and($detail)->toMatchArray(['more' => 1, 'total' => '101.00']);
+    $file = $this->get('/reports/finance/monthly?format=csv&details=1')->assertOk()->streamedContent();
+    expect($file)->toContain('Line 1.', 'Line 100.', 'Line 101.');
+});
+
 test('member and activity reports list everyone once', function () {
     someMoney();
     Member::factory()->count(2)->create();
@@ -203,7 +272,7 @@ test('names of people who received help never reach a finance report', function 
     [$account] = someMoney();
     $person = Beneficiary::create(['name' => 'Secret Person']);
     postedEntry('expense', $account, '100', ['beneficiary_id' => $person->id]);
-    $all = collect(['statement', 'income', 'expense', 'cashbook', 'entries', 'summary', 'position', 'accounts', 'funds', 'contributions'])->map(fn (string $name): string => json_encode(reportPage("finance/{$name}")));
+    $all = collect(['statement', 'monthly', 'income', 'expense', 'cashbook', 'entries', 'summary', 'position', 'accounts', 'funds', 'contributions'])->map(fn (string $name): string => json_encode(reportPage("finance/{$name}")));
     expect($all->implode(''))->not->toContain('Secret Person');
 });
 

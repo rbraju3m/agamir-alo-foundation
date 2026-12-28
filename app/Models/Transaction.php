@@ -40,6 +40,7 @@ class Transaction extends Model
             'amount' => 'decimal:2',
             'effect' => 'decimal:2',
             'is_reversal' => 'boolean',
+            'is_historical' => 'boolean',
             'submitted_at' => 'datetime',
             'approved_at' => 'datetime',
             'posted_at' => 'datetime',

@@ -28,8 +28,18 @@
     text-decoration: none;
     overflow-wrap: anywhere;
 
+    button& {
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        font-weight: 650;
+        text-align: left;
+    }
+
     /* All of the card opens the record. */
-    &[href]::after {
+    &[href]::after,
+    button&::after {
         content: '';
         position: absolute;
         inset: 0;

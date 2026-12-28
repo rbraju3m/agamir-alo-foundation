@@ -249,6 +249,7 @@ Route::middleware(['auth', 'ready', 'tracked'])->group(function () {
         Route::get('/fees', 'show')->name('fees');
         Route::put('/fees', 'update')->name('fees.update');
         Route::post('/fee-rates', 'storeRate')->name('rates.store');
+        Route::put('/fee-rates/{rate}', 'updateRate')->name('rates.update');
         Route::delete('/fee-rates/{rate}', 'destroyRate')->name('rates.destroy');
     });
 

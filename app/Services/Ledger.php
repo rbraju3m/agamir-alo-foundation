@@ -156,7 +156,7 @@ class Ledger
                     ->orWhereRaw('not ((entry.type, entry.financial_account_id, entry.fund_id, entry.category_id, entry.activity_id) <=> (back.type, back.financial_account_id, back.fund_id, back.category_id, back.activity_id))'))->exists(),
             'The two sides of a transfer do not add up to zero.' => $entries()->whereIn('type', ['transfer_in', 'transfer_out'])->groupBy('transfer_group')->havingRaw('count(*) <> 2 or sum(effect) <> 0 or min(fund_id) <> max(fund_id) or transfer_group is null')->select('transfer_group')->exists(),
             'An entry is dated before its account was opened.' => $entries()->join('financial_accounts', 'financial_accounts.id', '=', 'transactions.financial_account_id')->whereColumn('transaction_date', '<', 'opened_on')->exists(),
-            'An expense was posted without the approval of another person.' => $entries()->where('type', 'expense')->where('is_reversal', false)->where(fn (Builder $query) => $query->whereNull('approved_by')->orWhereColumn('approved_by', 'created_by'))->exists(),
+            'An expense was posted without the approval of another person.' => $entries()->where('type', 'expense')->where('is_reversal', false)->where('is_historical', false)->where(fn (Builder $query) => $query->whereNull('approved_by')->orWhereColumn('approved_by', 'created_by'))->exists(),
         ];
 
         $divided = fn (string $by): Builder => DB::table('fee_allocations')->whereNull('released_at')->groupBy($by)->selectRaw("{$by} as owner, sum(amount) as total");
@@ -171,7 +171,7 @@ class Ledger
         ];
 
         foreach (['income' => 'receipts', 'expense' => 'vouchers'] as $type => $sequence) {
-            $given = $entries()->where('type', $type)->where('is_reversal', false)->selectRaw('count(*) as entries, count(distinct document_no) as numbers, coalesce(max(document_no), 0) as last')->first();
+            $given = $entries()->where('type', $type)->where('is_reversal', false)->where('is_historical', false)->selectRaw('count(*) as entries, count(distinct document_no) as numbers, coalesce(max(document_no), 0) as last')->first();
             $next = (int) DB::table('number_sequences')->where('name', $sequence)->value('next_number');
             $checks["The numbers of {$sequence} have gaps or repeats."] = $given === null || (int) $given->entries !== (int) $given->last || (int) $given->numbers !== (int) $given->last || $next !== (int) $given->last + 1;
         }

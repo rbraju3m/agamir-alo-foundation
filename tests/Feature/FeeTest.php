@@ -19,6 +19,7 @@ use App\Services\Settings;
 use App\Services\Transactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Page;
 
 beforeEach(function () {
@@ -260,6 +261,14 @@ test('a wrong rate or first month can be corrected until someone has paid', func
     $this->post('/fees/collection', feeForm([$member->id => '300']))->assertSessionHasNoErrors();
     $this->delete("/setup/fee-rates/{$rate->id}")->assertSessionHasErrors('rate');
     $this->put('/setup/fees', ['start_month' => '2026-02-01', 'max_advance' => 12])->assertSessionHasErrors('start_month');
+    // From the first fee taken here the month stays, also for an earlier one. How far ahead people pay can still change.
+    $this->put('/setup/fees', ['start_month' => '2025-12-01', 'max_advance' => 6])->assertSessionHasErrors('start_month');
+    $this->put('/setup/fees', ['start_month' => '2026-01-01', 'max_advance' => 6])->assertSessionHasNoErrors();
+    $this->put("/setup/fee-rates/{$rate->id}", ['effective_from' => '2026-02-01', 'is_applicable' => true, 'amount' => '300'])->assertSessionHasErrors('effective_from');
+    $this->get('/setup/fees')->assertInertia(fn (Page $page) => $page->where('is_locked', true)->where('rates.0.is_locked', true));
+
+    // A payment that was reversed no longer holds the month for everyone.
+    reverseEntry(Transaction::query()->sole());
     $this->put('/setup/fees', ['start_month' => '2025-12-01', 'max_advance' => 6])->assertSessionHasNoErrors();
 });
 
@@ -499,4 +508,143 @@ test('a donation with a fee is refused as a whole, and only for those who may wr
     $this->post('/fees/collection', $form(['donation' => '700', 'donation_category_id' => $gift->id]))->assertForbidden();
     $this->post('/fees/collection', $form([]))->assertSessionHasNoErrors();
     expect(Transaction::query()->count())->toBe(1);
+});
+
+test('a fee from the old books pays the month it was written for, not the oldest', function () {
+    feesFrom();
+    $member = payer();
+    $details = ['transaction_date' => '2026-02-01', 'amount' => '300', 'financial_account_id' => account()->id, 'payment_method_id' => (int) DB::table('payment_methods')->min('id'), 'fund_id' => fundId()];
+    $key = (string) Str::uuid();
+    $entry = app(Fees::class)->recordOld($member->id, '2026-02-01', $details, $key, $this->me);
+
+    expect(app(Fees::class)->recordOld($member->id, '2026-02-01', $details, $key, $this->me)->id)->toBe($entry->id)
+        ->and($entry->is_historical)->toBeTrue()
+        ->and(FeeAllocation::query()->count())->toBe(1)
+        ->and(unpaidOf($member))->toBe(['2026-01-01' => '300.00', '2026-02-01' => '0.00', '2026-03-01' => '300.00'])
+        ->and(fn () => app(Fees::class)->recordOld($member->id, '2026-02-01', $details, (string) Str::uuid(), $this->me))->toThrow(ValidationException::class)
+        ->and(Transaction::query()->count())->toBe(1);
+
+    reverseEntry($entry);
+    expect(unpaidOf($member)['2026-02-01'])->toBe('300.00');
+});
+
+test('payments from the old books do not lock the first month or a rate, and stay paid', function () {
+    $rate = feesFrom();
+    [$member, $other] = [payer(), payer()];
+    $details = ['transaction_date' => '2026-02-01', 'financial_account_id' => account()->id, 'payment_method_id' => (int) DB::table('payment_methods')->min('id'), 'fund_id' => fundId()];
+    app(Fees::class)->recordOld($member->id, '2026-01-01', [...$details, 'amount' => '300'], (string) Str::uuid(), $this->me);
+    $part = app(Fees::class)->recordOld($member->id, '2026-02-01', [...$details, 'amount' => '100'], (string) Str::uuid(), $this->me);
+    app(Fees::class)->createDues();
+    $this->get('/setup/fees')->assertInertia(fn (Page $page) => $page->where('is_locked', false)->where('rates.0.is_locked', false));
+    $change = fn (string $from, string $amount) => $this->put("/setup/fee-rates/{$rate->id}", ['effective_from' => $from, 'is_applicable' => true, 'amount' => $amount]);
+
+    // A later first month: what was paid stays, and nobody owes the rest.
+    $this->put('/setup/fees', ['start_month' => '2026-03-01', 'max_advance' => 12])->assertSessionHasNoErrors();
+    expect(unpaidOf($member))->toBe(['2026-01-01' => '0.00', '2026-02-01' => '0.00', '2026-03-01' => '300.00'])
+        ->and(unpaidOf($other))->toBe(['2026-03-01' => '300.00']);
+
+    // Back to the earlier month and another rate, in one step each.
+    $this->put('/setup/fees', ['start_month' => '2025-12-01', 'max_advance' => 12])->assertSessionHasNoErrors();
+    $change('2025-12-20', '400')->assertSessionHasNoErrors();
+    expect(unpaidOf($member))->toBe(['2025-12-01' => '400.00', '2026-01-01' => '0.00', '2026-02-01' => '0.00', '2026-03-01' => '400.00'])
+        ->and(unpaidOf($other))->toBe(['2025-12-01' => '400.00', '2026-01-01' => '400.00', '2026-02-01' => '400.00', '2026-03-01' => '400.00'])
+        ->and($rate->fresh())->effective_from->toDateString()->toBe('2025-12-01');
+
+    // An old payment that is reversed is owed like any other month, at the rate of now.
+    reverseEntry($part);
+    app(Fees::class)->createDues();
+    expect(unpaidOf($member)['2026-02-01'])->toBe('400.00');
+
+    // The first fee taken here locks both.
+    $this->post('/fees/collection', feeForm([$other->id => '400']))->assertSessionHasNoErrors();
+    $change('2026-01-01', '400')->assertSessionHasErrors('effective_from');
+    $this->delete("/setup/fee-rates/{$rate->id}")->assertSessionHasErrors('rate');
+    $this->put('/setup/fees', ['start_month' => '2026-01-01', 'max_advance' => 12])->assertSessionHasErrors('start_month');
+    expect($rate->fresh()->effective_from->toDateString())->toBe('2025-12-01');
+});
+
+test('a rate cannot move onto another rate, or into months that another rate charged', function () {
+    $rate = feesFrom();
+    payer();
+    app(Fees::class)->createDues();
+    $next = FeeRate::create(['member_type_id' => $rate->member_type_id, 'effective_from' => '2026-06-01', 'amount' => '500']);
+    $change = fn (string $from) => $this->put("/setup/fee-rates/{$next->id}", ['effective_from' => $from, 'is_applicable' => true, 'amount' => '500']);
+    $change('2026-01-01')->assertSessionHasErrors('effective_from');
+    $change('2026-03-01')->assertSessionHasErrors('effective_from');
+    $change('2026-04-01')->assertSessionHasNoErrors();
+    expect($next->fresh()->effective_from->toDateString())->toBe('2026-04-01');
+});
+
+/** A payment from the old books for one month. */
+function oldFee(Member $member, string $month, string $amount): Transaction
+{
+    $details = ['transaction_date' => $month, 'amount' => $amount, 'financial_account_id' => account()->id, 'payment_method_id' => (int) DB::table('payment_methods')->min('id'), 'fund_id' => fundId()];
+
+    return app(Fees::class)->recordOld($member->id, $month, $details, (string) Str::uuid(), test()->me);
+}
+
+test('saving a rate without a change leaves the unpaid rest of an old month', function () {
+    $rate = feesFrom();
+    $member = payer();
+    oldFee($member, '2026-01-01', '100');
+    $lines = AuditLog::query()->count();
+    $change = fn (string $amount) => $this->put("/setup/fee-rates/{$rate->id}", ['effective_from' => '2026-01-01', 'is_applicable' => true, 'amount' => $amount])->assertSessionHasNoErrors();
+
+    $change('300');
+    expect(unpaidOf($member)['2026-01-01'])->toBe('200.00')->and(AuditLog::query()->count())->toBe($lines);
+
+    // A real change asks for nothing more, and says so in the audit log.
+    $change('400');
+    $line = AuditLog::query()->where('event', 'due_settled')->sole();
+    expect(unpaidOf($member))->toBe(['2026-01-01' => '0.00', '2026-02-01' => '400.00', '2026-03-01' => '400.00'])
+        ->and($line->old_values)->toBe(['amount' => '300.00'])->and($line->new_values)->toBe(['amount' => '100.00'])
+        ->and(MembershipDue::query()->where('month', '2026-01-01')->sole()->updated_by)->toBe($this->me->id);
+});
+
+test('an old payment that was reversed locks nothing, and its month is charged again', function () {
+    $rate = feesFrom();
+    $member = payer();
+    reverseEntry(oldFee($member, '2026-01-01', '100'));
+    oldFee($member, '2026-01-01', '150');
+    reverseEntry(oldFee($member, '2026-02-01', '300'));
+    $this->get('/setup/fees')->assertInertia(fn (Page $page) => $page->where('is_locked', false)->where('rates.0.is_locked', false));
+
+    // Only what was not reversed counts as paid.
+    $this->put("/setup/fee-rates/{$rate->id}", ['effective_from' => '2026-01-01', 'is_applicable' => true, 'amount' => '400'])->assertSessionHasNoErrors();
+    expect(unpaidOf($member))->toBe(['2026-01-01' => '0.00', '2026-02-01' => '400.00', '2026-03-01' => '400.00'])
+        ->and(MembershipDue::query()->where('month', '2026-01-01')->sole()->amount)->toBe('150.00');
+
+    $this->put('/setup/fees', ['start_month' => '2026-03-01', 'max_advance' => 12])->assertSessionHasNoErrors();
+    expect(unpaidOf($member))->toBe(['2026-01-01' => '0.00', '2026-03-01' => '400.00'])->and(app(Ledger::class)->problems())->toBe([]);
+});
+
+test('old payments stay paid when a rate is deleted or a member begins later', function () {
+    $rate = feesFrom();
+    [$moved, $other] = [payer(), payer()];
+
+    foreach ([$moved, $other] as $member) {
+        oldFee($member, '2026-01-01', '300');
+        oldFee($member, '2026-02-01', '100');
+    }
+
+    $this->put('/fees/start-months', ['members' => [['member_id' => $moved->id, 'fee_from' => '2026-03-01']]])->assertSessionHasNoErrors();
+    expect(unpaidOf($moved))->toBe(['2026-01-01' => '0.00', '2026-02-01' => '0.00', '2026-03-01' => '300.00'])
+        ->and(unpaidOf($other))->toBe(['2026-01-01' => '0.00', '2026-02-01' => '200.00', '2026-03-01' => '300.00']);
+
+    $this->delete("/setup/fee-rates/{$rate->id}")->assertSessionHasNoErrors();
+    expect(unpaidOf($moved))->toBe(['2026-01-01' => '0.00', '2026-02-01' => '0.00'])->and(unpaidOf($other))->toBe(['2026-01-01' => '0.00', '2026-02-01' => '0.00']);
+});
+
+test('a waived month locks its rate and the first month', function () {
+    $rate = feesFrom();
+    $member = payer();
+    app(Fees::class)->createDues();
+    $due = MembershipDue::query()->where('month', '2026-01-01')->sole();
+    $this->post("/fees/dues/{$due->id}/waive", ['reason' => 'কমিটির সিদ্ধান্ত'])->assertSessionHasNoErrors();
+
+    $this->get('/setup/fees')->assertInertia(fn (Page $page) => $page->where('rates.0.is_locked', true));
+    $this->put("/setup/fee-rates/{$rate->id}", ['effective_from' => '2026-01-01', 'is_applicable' => true, 'amount' => '400'])->assertSessionHasErrors('effective_from');
+    $this->delete("/setup/fee-rates/{$rate->id}")->assertSessionHasErrors('rate');
+    $this->put('/setup/fees', ['start_month' => '2026-02-01', 'max_advance' => 12])->assertSessionHasErrors('start_month');
+    expect($due->fresh())->waived_amount->toBe('300.00')->and(unpaidOf($member)['2026-01-01'])->toBe('0.00');
 });

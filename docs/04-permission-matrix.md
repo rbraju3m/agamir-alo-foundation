@@ -168,7 +168,7 @@ Without `beneficiaries.view`, a user sees that an expense helped a person, but n
 | `POST /imports/finance/{id}/accept`, `/undo` | `imports.accept` |
 | `GET /setup/organization` (one page for all), `/setup/member-types`, `/setup/positions`, `/setup/activity-types`, `/setup/teams` | `setup.organization` |
 | `GET /setup/finance` (one page for all), `/setup/categories`, `/setup/payment-methods`, `/setup/funds` | `setup.finance` |
-| `GET /setup/fees`, `PUT /setup/fees`, `/setup/fee-rates` | `setup.finance` |
+| `GET /setup/fees`, `PUT /setup/fees`, `/setup/fee-rates` (add, change, delete) | `setup.finance` |
 | `GET /settings`, `POST /settings` | `settings.manage` |
 | `GET /users` | `users.view` |
 | `POST /users`, `PUT /users/{id}`, `POST /users/{id}/deactivate`, `/activate` | `users.manage` |

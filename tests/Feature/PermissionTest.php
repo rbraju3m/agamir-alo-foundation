@@ -134,6 +134,7 @@ dataset('protected', [
     'setup.fees' => ['GET', '/setup/fees', Ability::SetupFinance],
     'setup.fees.update' => ['PUT', '/setup/fees', Ability::SetupFinance],
     'setup.rates.store' => ['POST', '/setup/fee-rates', Ability::SetupFinance],
+    'setup.rates.update' => ['PUT', '/setup/fee-rates/{rate}', Ability::SetupFinance],
     'setup.rates.destroy' => ['DELETE', '/setup/fee-rates/{rate}', Ability::SetupFinance],
     'setup.finance' => ['GET', '/setup/finance', Ability::SetupFinance],
     'setup.categories.store' => ['POST', '/setup/categories', Ability::SetupFinance],

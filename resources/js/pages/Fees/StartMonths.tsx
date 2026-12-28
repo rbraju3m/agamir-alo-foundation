@@ -81,7 +81,7 @@ export function StartMonths({ members, earliest, onClose }: Props) {
             </Text>
             <Alert color="yellow">
                 {t(
-                    'Do not choose months whose money is already in the opening balance, or people who paid will show as owing.',
+                    'Do not choose months whose money is already in the opening balance or was written as a donation, or people who paid will show as owing.',
                 )}
             </Alert>
             {isTooEarly && (

@@ -61,13 +61,14 @@ class ReportController extends Controller
         $asked = new Asked($request, $user);
         $report = $reports->make($name, $asked);
         $format = $request->string('format')->toString();
+        $file = "{$group}-{$name}".($asked->wantsDetails() ? '-details' : '');
 
         if (in_array($format, ['xlsx', 'csv', 'pdf'], true)) {
             abort_unless($user->can($export->value), 403);
-            Audit::write('exported', 'reports', label: $titles[$name], new: ['report' => "{$group}/{$name}", 'format' => $format, ...$asked->values()]);
+            Audit::write('exported', 'reports', label: $titles[$name], new: ['report' => "{$group}/{$name}", 'format' => $format, ...($asked->wantsDetails() ? ['details' => true] : []), ...$asked->values()]);
 
             if ($format !== 'pdf') {
-                return $this->download($report, "{$group}-{$name}", $format);
+                return $this->download($report, $file, $format);
             }
         }
 
@@ -84,11 +85,11 @@ class ReportController extends Controller
         }
 
         if ($format === 'pdf') {
-            $file = $this->pdf->make($titles[$name], $report, $rows, $asked->filters(), $more);
+            $pdf = $this->pdf->make($titles[$name], $report, $rows, $asked->filters(), $more);
 
-            return response($file, headers: [
+            return response($pdf, headers: [
                 'Content-Type' => 'application/pdf', 'Cache-Control' => 'no-store, private',
-                'Content-Disposition' => 'attachment; filename="'."{$group}-{$name}-".today()->toDateString().'.pdf"',
+                'Content-Disposition' => 'attachment; filename="'."{$file}-".today()->toDateString().'.pdf"',
             ]);
         }
 
@@ -124,12 +125,14 @@ class ReportController extends Controller
     }
 
     /**
+     * The word "Total" can stand in a column of months, and stays whole.
+     *
      * @param  list<string|int|null>  $cells
      * @param  list<string>  $kinds
      * @return list<string|int|null>
      */
     private function cells(array $cells, array $kinds): array
     {
-        return array_map(fn (string|int|null $cell, string $kind): string|int|null => $kind === 'month' && is_string($cell) ? substr($cell, 0, 7) : $cell, $cells, $kinds);
+        return array_map(fn (string|int|null $cell, string $kind): string|int|null => $kind === 'month' && is_string($cell) && preg_match('/^\d{4}-/', $cell) === 1 ? substr($cell, 0, 7) : $cell, $cells, $kinds);
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\TransactionStatus;
+use App\Enums\TransactionType;
 use App\Models\AuditLog;
 use App\Models\Beneficiary;
 use App\Models\Category;
@@ -11,7 +12,9 @@ use App\Models\Transaction;
 use App\Services\Ledger;
 use App\Services\Transactions;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Page;
 
@@ -362,4 +365,32 @@ test('a member profile shows contributions only with permission to see the ledge
     postedEntry('income', account(), '500', ['member_id' => $member->id]);
     $this->get("/members/{$member->id}")->assertInertia(fn (Page $page) => $page->where('contributions.total', '500.00')->has('contributions.entries', 1));
     $this->actingAs(userWith('members.view'))->get("/members/{$member->id}")->assertInertia(fn (Page $page) => $page->where('contributions', null));
+});
+
+test('an old entry is posted without approval or a receipt number, and new numbers have no gap', function () {
+    $account = account('1000');
+    $old = fn (string $type, string $amount, string $key) => app(Transactions::class)->recordOld(TransactionType::from($type), Arr::except(entryForm($type, $account, $amount, ['transaction_date' => '2026-02-01']), 'request_key'), $key, $this->me);
+    $keys = [(string) Str::uuid(), (string) Str::uuid()];
+    $income = $old('income', '300', $keys[0]);
+    $expense = $old('expense', '1200', $keys[1]);
+
+    expect($old('income', '300', $keys[0])->id)->toBe($income->id)
+        ->and($income)->is_historical->toBeTrue()->document_no->toBeNull()->status->toBe(TransactionStatus::Posted)
+        ->and($expense)->is_historical->toBeTrue()->document_no->toBeNull()->approved_by->toBeNull()
+        ->and(balanceOf($account))->toBe('100.00')
+        ->and(postedEntry('income', $account)->document_no)->toBe(1)
+        ->and(postedEntry('expense', $account, '50')->document_no)->toBe(1);
+    $this->get("/transactions/{$expense->id}")->assertInertia(fn (Page $page) => $page->where('entry.is_historical', true)->where('entry.has_receipt', false));
+    $this->get("/transactions/{$income->id}/receipt")->assertNotFound();
+});
+
+test('an old expense cannot spend what was not there', function () {
+    $form = Arr::except(entryForm('expense', account('1000'), '1001', ['transaction_date' => '2026-02-01']), 'request_key');
+    expect(fn () => app(Transactions::class)->recordOld(TransactionType::Expense, $form, (string) Str::uuid(), $this->me))->toThrow(ValidationException::class)
+        ->and(Transaction::query()->count())->toBe(0);
+});
+
+test('no form can mark an entry as old', function () {
+    $this->post('/income', entryForm('income', account(), changes: ['is_historical' => true]))->assertSessionHasNoErrors();
+    expect(Transaction::query()->sole()->is_historical)->toBeFalse();
 });

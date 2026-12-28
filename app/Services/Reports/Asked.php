@@ -20,6 +20,12 @@ class Asked
         return $this->user->can($ability->value);
     }
 
+    /** Whether a file is wanted with what each amount is made of. The page always has that beside the amounts. */
+    public function wantsDetails(): bool
+    {
+        return $this->request->filled('format') && $this->request->boolean('details');
+    }
+
     public function date(string $name, string $label, string $default): string
     {
         $typed = $this->request->string($name)->toString();
@@ -31,14 +37,14 @@ class Asked
     }
 
     /**
-     * From the start of this year until today, unless something else was asked.
+     * From the start of this year until today, unless the report begins with other days or something else was asked.
      *
      * @return array{string, string}
      */
-    public function period(): array
+    public function period(?string $from = null, ?string $to = null): array
     {
-        $from = $this->date('from', __('From'), today()->startOfYear()->toDateString());
-        $to = $this->date('to', __('To'), today()->toDateString());
+        $from = $this->date('from', __('From'), $from ?? today()->startOfYear()->toDateString());
+        $to = $this->date('to', __('To'), $to ?? today()->toDateString());
 
         return [$from, max($from, $to)];
     }

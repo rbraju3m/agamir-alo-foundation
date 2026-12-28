@@ -104,7 +104,7 @@ Rates, exemptions, monthly dues, a collection page and fee history.
 | Fees | Unpaid by member, by month, and every unpaid month; the register of a year (each member beside twelve months); payments; charged and paid |
 | Income | Every entry; daily, monthly, yearly; by category, member, payment method, account |
 | Expenses | Every entry; daily, monthly, yearly; by category, payment method, account |
-| Financial | Income and expense, cash book with the balance after each entry, financial position, account statements, monthly and yearly summary, fund balances |
+| Financial | Income and expense, cash book with the balance after each entry, monthly cash report (cash from the previous month, income, expense and cash at the end of each month, from the first entry to the last; an amount shows what it is made of under the mouse, or by a tap on the month on a phone; its files can be only the table, or each month on a page of its own: cash from the previous month, every income and expense with their totals, and the cash at its end), financial position, account statements, monthly and yearly summary, fund balances |
 | Activities | Activity list, participation, budget against actual expense |
 
 ### 4.10 Historical import (members in Phase 3, finance in Phase 7)

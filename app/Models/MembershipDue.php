@@ -22,7 +22,7 @@ class MembershipDue extends Model
     /** Made because the month came. */
     public const SYSTEM = 'system';
 
-    /** Made because someone paid before the month came. */
+    /** Made because someone paid before the month came, or kept only because it was paid in the old books. */
     public const ADVANCE = 'advance';
 
     protected $guarded = [];

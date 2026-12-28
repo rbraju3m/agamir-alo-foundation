@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Alert, Button, Checkbox, NumberInput, Select, Stack, Switch, Table, Text } from '@mantine/core';
+import { Alert, Button, Checkbox, Group, NumberInput, Select, Stack, Switch, Text } from '@mantine/core';
 import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useState } from 'react';
 
@@ -16,12 +16,26 @@ import { formatMoney, formatMonth, formatNumber, nameOf, t } from '@/lib/i18n';
 import { useAuth } from '@/lib/useAuth';
 import type { Choice } from '@/types';
 
-type Rate = { id: number; member_type_id: number; from: string; is_applicable: boolean; amount: string };
-type Props = { settings: { start_month: string | null; max_advance: number }; types: Choice[]; rates: Rate[] };
+type Rate = {
+    id: number;
+    member_type_id: number;
+    from: string;
+    is_applicable: boolean;
+    amount: string;
+    is_locked: boolean;
+};
+type Props = {
+    settings: { start_month: string | null; max_advance: number };
+    /** Fees were taken in this software, so the first month stays. */
+    is_locked: boolean;
+    types: Choice[];
+    rates: Rate[];
+};
 
-export default function FeeSetup({ settings, types, rates }: Props) {
+export default function FeeSetup({ settings, is_locked, types, rates }: Props) {
     const { can } = useAuth();
     const [adding, setAdding] = useState(false);
+    const [changing, setChanging] = useState<Rate | null>(null);
     const [deleting, setDeleting] = useState<Rate | null>(null);
     const [editing, setEditing] = useState(false);
 
@@ -82,35 +96,49 @@ export default function FeeSetup({ settings, types, rates }: Props) {
                             <div key={type.id}>
                                 <Text fw={600}>{nameOf(type)}</Text>
                                 {rates.some((rate) => rate.member_type_id === type.id) ? (
-                                    <Table>
-                                        <Table.Tbody>
-                                            {rates
-                                                .filter((rate) => rate.member_type_id === type.id)
-                                                .map((rate) => (
-                                                    <Table.Tr key={rate.id}>
-                                                        <Table.Td>
-                                                            {t('From :month', { month: formatMonth(rate.from) })}
-                                                        </Table.Td>
-                                                        <Table.Td ta="right" fw={600}>
-                                                            {rate.is_applicable
-                                                                ? t(':amount a month', {
-                                                                      amount: formatMoney(rate.amount),
-                                                                  })
-                                                                : t('No fee')}
-                                                        </Table.Td>
-                                                        <Table.Td w={56}>
-                                                            <RowButton
-                                                                label={t('Delete')}
-                                                                of={`${nameOf(type)}, ${formatMonth(rate.from)}`}
-                                                                icon={IconTrash}
-                                                                color="red"
-                                                                onClick={() => setDeleting(rate)}
-                                                            />
-                                                        </Table.Td>
-                                                    </Table.Tr>
-                                                ))}
-                                        </Table.Tbody>
-                                    </Table>
+                                    rates
+                                        .filter((rate) => rate.member_type_id === type.id)
+                                        .map((rate) => (
+                                            <Group
+                                                key={rate.id}
+                                                gap="xs"
+                                                px={{ base: 0, sm: 'md' }}
+                                                py="xs"
+                                                justify="space-between"
+                                            >
+                                                <Text flex={1}>
+                                                    {t('From :month', { month: formatMonth(rate.from) })}
+                                                </Text>
+                                                <Text fw={600}>
+                                                    {rate.is_applicable
+                                                        ? t(':amount a month', { amount: formatMoney(rate.amount) })
+                                                        : t('No fee')}
+                                                </Text>
+                                                {rate.is_locked ? (
+                                                    <Text size="sm" c="dimmed" w="100%">
+                                                        {t(
+                                                            'Fees were taken with this rate, so it cannot change any more.',
+                                                        )}
+                                                    </Text>
+                                                ) : (
+                                                    <Group gap={4} justify="flex-end" w={{ base: '100%', sm: 'auto' }}>
+                                                        <RowButton
+                                                            label={t('Edit')}
+                                                            of={`${nameOf(type)}, ${formatMonth(rate.from)}`}
+                                                            icon={IconPencil}
+                                                            onClick={() => setChanging(rate)}
+                                                        />
+                                                        <RowButton
+                                                            label={t('Delete')}
+                                                            of={`${nameOf(type)}, ${formatMonth(rate.from)}`}
+                                                            icon={IconTrash}
+                                                            color="red"
+                                                            onClick={() => setDeleting(rate)}
+                                                        />
+                                                    </Group>
+                                                )}
+                                            </Group>
+                                        ))
                                 ) : (
                                     <Text size="sm" c="dimmed">
                                         {t('No rate, so no fee is charged.')}
@@ -121,13 +149,12 @@ export default function FeeSetup({ settings, types, rates }: Props) {
                     </Stack>
                 </Card>
             </Stack>
-            {editing && <TimeForm settings={settings} onClose={() => setEditing(false)} />}
+            {editing && <TimeForm settings={settings} isLocked={is_locked} onClose={() => setEditing(false)} />}
             {adding && <RateForm types={types} onClose={() => setAdding(false)} />}
+            {changing && <RateForm types={types} rate={changing} onClose={() => setChanging(null)} />}
             <ConfirmModal
                 title={t('Delete rate')}
-                text={t(
-                    'Months charged with this rate are removed too. This is refused once one of them was paid or waived.',
-                )}
+                text={t('Months charged with this rate are removed too. What was paid in the old books stays paid.')}
                 button={t('Delete')}
                 action={deleting && { method: 'delete', url: `/setup/fee-rates/${deleting.id}` }}
                 onClose={() => setDeleting(null)}
@@ -136,7 +163,15 @@ export default function FeeSetup({ settings, types, rates }: Props) {
     );
 }
 
-function TimeForm({ settings, onClose }: { settings: Props['settings']; onClose: () => void }) {
+function TimeForm({
+    settings,
+    isLocked,
+    onClose,
+}: {
+    settings: Props['settings'];
+    isLocked: boolean;
+    onClose: () => void;
+}) {
     const { can } = useAuth();
     const form = useForm({
         start_month: settings.start_month,
@@ -155,8 +190,13 @@ function TimeForm({ settings, onClose }: { settings: Props['settings']; onClose:
         >
             <MonthField
                 {...dateField(form, 'start_month', 'First month that is charged')}
-                description={t('Everyone pays from this month. Leave it empty to charge nobody.')}
-                clearable
+                description={
+                    isLocked
+                        ? t('Fees have already been taken in this software, so this month cannot change any more.')
+                        : t('Everyone pays from this month. Leave it empty to charge nobody.')
+                }
+                disabled={isLocked}
+                clearable={!isLocked}
             />
             {isNew && can('fees.exempt') && (
                 <>
@@ -168,7 +208,7 @@ function TimeForm({ settings, onClose }: { settings: Props['settings']; onClose:
                     />
                     <Alert color="yellow">
                         {t(
-                            'Do not choose months whose money is already in the opening balance, or people who paid will show as owing.',
+                            'Do not choose months whose money is already in the opening balance or was written as a donation, or people who paid will show as owing.',
                         )}
                     </Alert>
                 </>
@@ -187,31 +227,46 @@ function TimeForm({ settings, onClose }: { settings: Props['settings']; onClose:
     );
 }
 
-function RateForm({ types, onClose }: { types: Choice[]; onClose: () => void }) {
+/** For a new rate, or to correct one that nobody has paid here. */
+function RateForm({ types, rate, onClose }: { types: Choice[]; rate?: Rate; onClose: () => void }) {
     const form = useForm({
-        member_type_id: null as string | null,
-        effective_from: null as string | null,
-        is_applicable: true,
-        amount: '',
+        member_type_id: rate ? String(rate.member_type_id) : (null as string | null),
+        effective_from: (rate?.from ?? null) as string | null,
+        is_applicable: rate?.is_applicable ?? true,
+        amount: rate?.is_applicable ? rate.amount : '',
     });
+    const options = { preserveScroll: true, onSuccess: onClose };
 
     return (
         <FormModal
-            title={t('Add rate')}
+            title={rate ? t('Change rate') : t('Add rate')}
             size="md"
             busy={form.processing}
             onClose={onClose}
-            onSubmit={() => form.post('/setup/fee-rates', { preserveScroll: true, onSuccess: onClose })}
+            onSubmit={() =>
+                rate ? form.put(`/setup/fee-rates/${rate.id}`, options) : form.post('/setup/fee-rates', options)
+            }
         >
             <Select
                 label={t('Member type')}
                 required
+                disabled={rate !== undefined}
                 data={types.map((type) => ({ value: String(type.id), label: nameOf(type) }))}
                 value={form.data.member_type_id}
                 onChange={(id) => form.setData('member_type_id', id)}
                 error={form.errors.member_type_id}
             />
             <MonthField {...dateField(form, 'effective_from', 'First month of this rate')} required />
+            {rate && (
+                <Alert color="yellow">
+                    {t(
+                        'The months of this rate are charged again with what you write here. What was paid in the old books stays paid.',
+                    )}{' '}
+                    {t(
+                        'Do not choose months whose money is already in the opening balance or was written as a donation, or people who paid will show as owing.',
+                    )}
+                </Alert>
+            )}
             <Switch
                 label={t('Members of this type pay a fee')}
                 checked={form.data.is_applicable}
