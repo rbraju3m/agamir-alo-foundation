@@ -62,6 +62,8 @@ export type SharedProps = {
     maintenance: { message: string | null; until: string | null } | null;
     /** Where a phone can open the application, if it can. */
     phone_url: string | null;
+    /** Whether "Ask AI" is set up. */
+    ask_ai: boolean;
     appearance: Appearance;
 };
 

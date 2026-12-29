@@ -9,7 +9,9 @@
         "typecheck": "tsc --noEmit",
         "lint": "eslint .",
         "format": "prettier --write resources",
-        "format:check": "prettier --check resources"
+        "format:check": "prettier --check resources",
+        "ask-ai:test": "node --test workers/ask-ai/test/*.test.js",
+        "ask-ai:guide": "node scripts/ask-ai-guide.mjs"
     },
     "dependencies": {
         "@fontsource-variable/noto-sans-bengali": "^5.3.1",

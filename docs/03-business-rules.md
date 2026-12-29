@@ -241,3 +241,11 @@ Every change to money, accounts or locked months first takes one lock, the `tran
 - **U6.** A change of a member's status never changes their login account. The member's page warns when someone who is not active can still sign in.
 - **U7.** During maintenance only Super Admins and the owner can work. Others are signed out and see the message on the sign-in page.
 - **U8.** The owner is the only Super Admin. Nobody can give that role to someone else. The other built-in roles are Admin, Accountant and Approver, and a Super Admin changes what they may do on the page of roles.
+
+## 13. Ask AI
+
+- **Q1.** It explains how something is done, from the user guide. It gets no records of members, money or anything else in the database, also not for a Super Admin.
+- **Q2.** Only the question, its language and the last four messages of the same conversation go to Cloudflare. What looks like a mobile, NID or account number or an email address is taken out before. A name that someone types cannot be recognised, so the window asks not to write any.
+- **Q3.** The system keeps no questions or answers. The conversation is gone when the page is loaded again or someone signs out.
+- **Q4.** All users together have a number of questions a day (60), a little below what Cloudflare gives for free. The day begins at 6 in the morning in Dhaka.
+- **Q5.** The browser never speaks with Cloudflare itself and never gets the token.

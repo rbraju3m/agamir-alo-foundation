@@ -27,12 +27,14 @@ import {
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { AppearanceButton } from '@/components/AppearancePicker';
+import { AskAi } from '@/components/AskAi';
 import { Brand } from '@/components/Brand';
 import { PageShapes, useLoading } from '@/components/PageLoading';
 import { FlashMessages } from '@/components/FlashMessages';
 import { FullScreenButton } from '@/components/FullScreenButton';
 import { InstallBanner, InstallItem, PhoneWindow } from '@/components/InstallApp';
 import { LanguageButton } from '@/components/LanguageButton';
+import { Logo } from '@/components/Logo';
 import { MaintenanceBanner, MaintenanceForm } from '@/components/Maintenance';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { QuickSearch } from '@/components/QuickSearch';
@@ -90,7 +92,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <FlashMessages />
             <AppShell.Header px="md">
                 <Group h="100%" justify="space-between" wrap="nowrap">
-                    <Box hiddenFrom="md" miw={0}>
+                    {/* With one button more, a phone has room for two or three letters of the name. The logo says it better. */}
+                    {props.ask_ai && (
+                        <Box hiddenFrom="xs">
+                            <Logo size={34} />
+                        </Box>
+                    )}
+                    <Box hiddenFrom="md" visibleFrom={props.ask_ai ? 'xs' : undefined} miw={0}>
                         <Brand size={34} short />
                     </Box>
                     <Group gap="xs" wrap="nowrap" visibleFrom="md">
@@ -110,9 +118,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
                         </Tooltip>
                     </Group>
                     {!user?.must_change_password && (
-                        <Box ml={{ base: 'auto', md: 0 }}>
+                        <Group ml={{ base: 'auto', md: 0 }} gap="xs" wrap="nowrap">
                             <QuickSearch />
-                        </Box>
+                            <AskAi />
+                        </Group>
                     )}
                     <Group ml={{ base: 0, sm: 'auto' }} gap="sm" wrap="nowrap">
                         <Box visibleFrom="sm">

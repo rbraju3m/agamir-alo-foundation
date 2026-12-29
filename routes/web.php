@@ -5,6 +5,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AdvisorController;
 use App\Http\Controllers\AppManifestController;
+use App\Http\Controllers\AskAiController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\CommitteeController;
 use App\Http\Controllers\DashboardController;
@@ -47,6 +48,7 @@ Route::middleware(['auth', 'ready', 'tracked'])->group(function () {
 
     // Open to everyone who is signed in: the service leaves out what someone may not see.
     Route::get('/search', SearchController::class)->name('search');
+    Route::post('/ask', AskAiController::class)->middleware('throttle:10,1')->name('ask');
 
     // Looking someone up to place them. The gate lists who needs it.
     Route::get('/members/choices', [MemberController::class, 'choices'])->name('members.choices')->can(Ability::CHOOSE_MEMBERS);

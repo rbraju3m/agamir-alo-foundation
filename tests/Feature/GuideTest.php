@@ -37,3 +37,14 @@ test('every help button leads to a topic that exists', function () {
 
     expect($used[1])->not->toBeEmpty()->and(array_values(array_diff($used[1], $topics[1])))->toBe([]);
 });
+
+test('every sentence of the help has a Bangla recording with the same words', function () {
+    $texts = json_decode((string) file_get_contents(lang_path('bn.json')), true, flags: JSON_THROW_ON_ERROR);
+    $recordings = json_decode((string) file_get_contents(resource_path('js/lib/voice/recordings.json')), true, flags: JSON_THROW_ON_ERROR);
+    preg_match_all("/\bt\('((?:[^'\\\\]|\\\\.)+)'\)/", str((string) file_get_contents(resource_path('js/lib/help.ts')))->after('export const help')->toString(), $found);
+    $files = array_map(fn (string $file): string => basename($file, '.mp3'), glob(resource_path('js/lib/voice/*.mp3')) ?: []);
+
+    expect($found[1])->not->toBeEmpty()
+        ->and(array_keys($recordings))->toEqualCanonicalizing(array_values(array_unique(array_map(fn (string $key): string => $texts[stripslashes($key)], $found[1]))))
+        ->and($files)->toEqualCanonicalizing(array_values($recordings));
+});

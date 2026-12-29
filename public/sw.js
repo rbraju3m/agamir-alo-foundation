@@ -60,6 +60,11 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
+    // Safari asks for sound in pieces, which a kept file cannot answer.
+    if (url.pathname.endsWith('.mp3')) {
+        return;
+    }
+
     if (url.pathname.startsWith('/build/assets/')) {
         event.respondWith(builtFile(request));
     } else if (request.mode === 'navigate') {

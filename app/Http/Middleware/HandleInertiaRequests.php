@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\Access;
+use App\Services\AskAi;
 use App\Services\Maintenance;
 use App\Services\Parts;
 use App\Services\Settings;
@@ -35,6 +36,7 @@ class HandleInertiaRequests extends Middleware
             },
             'maintenance' => fn (): ?array => app(Maintenance::class)->current(),
             'phone_url' => fn (): ?string => $user === null ? null : PhoneAddress::of($request),
+            'ask_ai' => $user !== null && AskAi::isOn(),
             'appearance' => fn (): array => Appearance::of($request),
             'auth' => fn (): ?array => $user === null ? null : [
                 'id' => $user->id,
