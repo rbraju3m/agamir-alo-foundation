@@ -7,6 +7,7 @@ use App\Enums\MemberStatus;
 use App\Models\Concerns\LogsChanges;
 use App\Models\Concerns\TracksUsers;
 use App\Support\Digits;
+use Carbon\CarbonInterface;
 use Database\Factories\MemberFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * A person in the register. Members cannot sign in unless a user is linked to them.
  * Change status, type and number only through App\Services\MemberRegister.
  *
+ * @property CarbonInterface|null $created_at
  * @property string|null $present_village
  * @property string|null $present_post
  * @property string|null $present_thana

@@ -137,7 +137,7 @@ export const topics: Topic[] = [
                 picture: 'home',
                 steps: [
                     w('Large buttons for the work of every day.', 'রোজকার কাজের বড় বোতাম।'),
-                    w('Here you find a member or a page by its name.', 'নাম লিখে সদস্য বা পাতা খুঁজতে এখানে চাপুন।'),
+                    w('Here you find a member, a receipt or a page.', 'সদস্য, রসিদ বা পাতা খুঁজতে এখানে চাপুন।'),
                     w('Tap here to choose other colours.', 'রং বদলাতে এখানে চাপুন।'),
                     w(
                         'Your own account, the language and {Sign out} are here.',
@@ -156,9 +156,27 @@ export const topics: Topic[] = [
                         'The menu is on the left. Tap a heading to open it.',
                         'মেনু বাঁ পাশে থাকে। কোনো শিরোনামে চাপলে সেটি খোলে।',
                     ),
-                    w('Look for a member or a page here.', 'সদস্য বা পাতা এখানে খুঁজুন।'),
+                    w('Look for a member, a receipt number or a page here.', 'সদস্য, রসিদ নম্বর বা পাতা এখানে খুঁজুন।'),
                     w('Change between Bangla and English.', 'বাংলা ও ইংরেজির মধ্যে বদলান।'),
                     w('Your own account and {Sign out}.', 'আপনার অ্যাকাউন্ট ও {Sign out}।'),
+                ],
+            },
+            {
+                title: w('Figures and charts', 'হিসাবের ছবি'),
+                abilities: ['transactions.view'],
+                steps: [
+                    w(
+                        'On a computer they are below the buttons. On a phone, tap {See more}.',
+                        'কম্পিউটারে বোতামগুলোর নিচেই আছে। ফোনে {See more} চাপুন।',
+                    ),
+                    w(
+                        'On a computer, click a month to see its entries.',
+                        'কম্পিউটারে কোনো মাসে ক্লিক করলে সেই মাসের সব হিসাব খোলে।',
+                    ),
+                    w(
+                        'On a phone, tap a month to see its amounts, and then {See these entries}.',
+                        'ফোনে কোনো মাসে চাপলে তার টাকার পরিমাণ দেখা যায়। তারপর {See these entries} চাপুন।',
+                    ),
                 ],
             },
         ],
@@ -460,8 +478,10 @@ export const topics: Topic[] = [
             {
                 picture: 'entries',
                 steps: [
+                    w('Tap to see only income or only what was spent.', 'শুধু আয় বা শুধু খরচ দেখতে এখানে চাপুন।'),
                     w('Write a name, a receipt number or a word.', 'নাম, রসিদ নম্বর বা কোনো শব্দ লিখুন।'),
-                    w('Search by date, type or account.', 'তারিখ, ধরন বা হিসাব দিয়ে খুঁজতে এখানে চাপুন।'),
+                    w('Choose the month or the year.', 'কোন মাস বা বছরের হিসাব দেখবেন তা বেছে নিন।'),
+                    w('Search by account, category and more.', 'হিসাব, খাত বা অন্য কিছু দিয়ে খুঁজতে এখানে চাপুন।'),
                     w('Tap a line to see all of it.', 'কোনো লেখায় চাপলে তার সব তথ্য দেখা যায়।'),
                 ],
             },
@@ -489,6 +509,7 @@ export const topics: Topic[] = [
                 steps: [
                     w('All unpaid fees together.', 'সবার মোট বাকি চাঁদা।'),
                     w('Look for one person here.', 'একজনকে খুঁজতে এখানে নাম লিখুন।'),
+                    w('Choose who comes first in the list.', 'তালিকায় কে আগে থাকবেন তা বেছে নিন।'),
                     w('Tap a name to see every month of that person.', 'নামে চাপলে তাঁর প্রতি মাসের হিসাব দেখা যায়।'),
                     w('Take the fee from this person.', 'এই সদস্যের চাঁদা নিতে এখানে চাপুন।'),
                     w('Call this person.', 'তাঁকে ফোন করতে এখানে চাপুন।'),
@@ -554,6 +575,7 @@ export const topics: Topic[] = [
                 steps: [
                     w('Tap to see only active or only waiting members.', 'শুধু সক্রিয় বা অপেক্ষমাণ সদস্য দেখতে এখানে চাপুন।'),
                     w('Write a name, number or mobile.', 'নাম, নম্বর বা মোবাইল লিখুন।'),
+                    w('Choose who comes first in the list.', 'তালিকায় কে আগে থাকবেন তা বেছে নিন।'),
                     w('Tap the name to see everything about them.', 'নামে চাপলে তাঁর সব তথ্য দেখা যায়।'),
                     w(
                         'Tap the three dots to call them or see their fees.',
@@ -585,6 +607,10 @@ export const topics: Topic[] = [
                     w('Tap here to call.', 'ফোন করতে এখানে চাপুন।'),
                     w('See which months are paid.', 'কোন কোন মাসের চাঁদা দেওয়া হয়েছে তা দেখুন।'),
                     w('Print the details here, or change the status.', 'তথ্য প্রিন্ট করতে বা অবস্থা বদলাতে এখানে চাপুন।'),
+                    w(
+                        'The rest is in these parts. Tap one, and push the row aside to see all of them.',
+                        'বাকি সব তথ্য এই ভাগগুলোতে আছে। একটিতে চাপুন। সব ভাগ দেখতে সারিটি পাশে সরান।',
+                    ),
                 ],
             },
             {
@@ -618,6 +644,7 @@ export const topics: Topic[] = [
                 abilities: ['expenses.approve'],
                 picture: 'approve-expense',
                 steps: [
+                    w('Tap the line under {To do}, and then {Check}.', '{To do} অংশের লেখায় চাপুন, তারপর {Check} চাপুন।'),
                     w(
                         'Look at the amount first, and at the bill further down.',
                         'আগে টাকার পরিমাণ দেখুন। নিচে বিলের ছবি থাকলে তা-ও দেখুন।',
@@ -634,12 +661,17 @@ export const topics: Topic[] = [
                 abilities: ['members.approve'],
                 picture: 'approve-member',
                 steps: [
+                    w('Tap the line under {To do}, and then {Check}.', '{To do} অংশের লেখায় চাপুন, তারপর {Check} চাপুন।'),
                     w('Accept the member.', 'সদস্য হিসেবে নিতে এখানে চাপুন।'),
                     w('Refuse the application, and write why.', 'আবেদন না নিলে এখানে চেপে কারণ লিখুন।'),
                 ],
             },
         ],
         notes: [
+            w(
+                'After you decide, the next one opens by itself, until nothing is waiting.',
+                'একটির সিদ্ধান্ত দিলে পরেরটি নিজে থেকেই খোলে। এভাবে সব শেষ হওয়া পর্যন্ত চলবে।',
+            ),
             w(
                 'Nobody can approve an expense they wrote themselves. This protects the money and you.',
                 'নিজের লেখা খরচ নিজে অনুমোদন করা যায় না। এতে টাকা নিরাপদ থাকে, আপনিও নিরাপদ থাকেন।',

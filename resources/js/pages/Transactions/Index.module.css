@@ -1,0 +1,12 @@
+/* The first choice of the list: on a phone it takes the whole line, and on the narrowest one its words stand closer. */
+.types {
+    @media (max-width: $mantine-breakpoint-xs) {
+        display: flex;
+    }
+
+    @media (max-width: 22em) {
+        & label {
+            padding-inline: 0.2rem;
+        }
+    }
+}

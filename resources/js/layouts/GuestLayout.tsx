@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { Alert, Box, Button, Group, Text, Title } from '@mantine/core';
 import { IconPhoneCall } from '@tabler/icons-react';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useEffect, type ReactNode } from 'react';
 
 import { AppearanceButton } from '@/components/AppearancePicker';
 import { Brand } from '@/components/Brand';
@@ -10,6 +10,7 @@ import { FlashMessages } from '@/components/FlashMessages';
 import { LanguageButton } from '@/components/LanguageButton';
 import { MaintenanceNotice } from '@/components/Maintenance';
 import { formatDigits, t } from '@/lib/i18n';
+import { forgetRecent } from '@/lib/recent';
 
 import classes from './GuestLayout.module.css';
 
@@ -24,6 +25,9 @@ type Props = {
 
 /** The pages people see before signing in. */
 export function GuestLayout({ title, text, status, phone, children }: Props) {
+    // Also when the sign-in ended by itself.
+    useEffect(forgetRecent, []);
+
     return (
         <div className={classes.page}>
             <Head title={title} />

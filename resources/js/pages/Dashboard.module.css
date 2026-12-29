@@ -1,3 +1,18 @@
+/* On a computer the money stands beside the greeting, left of the sun. */
+.welcome {
+    display: grid;
+    gap: var(--mantine-spacing-md);
+    margin-top: var(--mantine-spacing-xs);
+
+    @media (min-width: $mantine-breakpoint-md) {
+        grid-template-columns: auto auto;
+        justify-content: start;
+        align-items: end;
+        column-gap: 4rem;
+        margin-top: 0;
+    }
+}
+
 /* Two columns in which the cards follow each other without holes, as they differ in height. */
 .columns {
     column-gap: var(--mantine-spacing-md);

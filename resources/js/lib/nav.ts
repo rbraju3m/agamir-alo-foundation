@@ -44,7 +44,7 @@ export const navigation: { title: string | null; folds?: boolean; items: NavItem
     {
         title: null,
         items: [
-            { label: t('Dashboard'), href: '/dashboard', icon: IconHome },
+            { label: t('Dashboard'), short: t('Home'), href: '/dashboard', icon: IconHome },
             { label: t('Take fees'), href: '/fees/collection', icon: IconCash, ability: 'fees.collect' },
             {
                 label: t('Income and expenses'),

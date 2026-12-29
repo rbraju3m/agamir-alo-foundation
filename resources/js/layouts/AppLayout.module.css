@@ -96,7 +96,10 @@
     }
 }
 
+/* Lines that are too long are hard to follow on a wide screen. */
 .page {
+    max-width: 90rem;
+    margin-inline: auto;
     animation: appear 240ms ease-out;
 
     /* New lines of the same list are on their way. */

@@ -21,6 +21,22 @@
             padding-inline: 0.6rem;
         }
 
+        /* Long words go on in a second line, because half a word helps nobody. */
+        & > :global(.mantine-Button-root) {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: auto;
+            min-height: 48px;
+            padding-block: 0.3rem;
+        }
+
+        & :global(.mantine-Button-label) {
+            height: auto;
+            line-height: 1.25;
+            white-space: normal;
+        }
+
         /* The main one comes first. */
         & > :not([data-variant='default'], [data-variant='light'], [data-variant='outline'], [data-variant='subtle']) {
             order: -1;

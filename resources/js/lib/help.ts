@@ -56,6 +56,7 @@ export const help: Record<string, [icon: Icon, text: string][]> = {
     '/dashboard': [
         [IconHandFinger, t('Tap the picture of the work you want to do.')],
         [IconMenu2, t('Everything else is in the menu.')],
+        [IconSearch, t('To find a member or a receipt, tap the magnifying glass above.')],
         [IconHome, t('Tap Home to come back here at any time.')],
     ],
     '/fees/collection': [

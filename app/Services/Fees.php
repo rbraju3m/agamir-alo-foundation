@@ -63,6 +63,28 @@ class Fees
         return self::dues()->where('month', '<=', self::thisMonth())->where('unpaid', '>', 0);
     }
 
+    /**
+     * The charged months of a member with the state of each, the newest first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function monthsOf(Member $member, ?int $last = null): array
+    {
+        return array_values(self::dues()->where('member_id', $member->id)->orderByDesc('month')->when($last !== null, fn (Builder $query) => $query->limit((int) $last))->get()->map(fn (object $due): array => [
+            'id' => $due->id,
+            'month' => $due->month,
+            'amount' => $due->amount,
+            'paid' => $due->paid,
+            'unpaid' => $due->unpaid,
+            'waive_reason' => $due->waive_reason,
+            'state' => match (true) {
+                Money::toPaisa($due->unpaid) === 0 => $due->waived_at === null ? 'paid' : 'waived',
+                $due->unpaid !== $due->amount => 'partial',
+                default => 'unpaid',
+            },
+        ])->all());
+    }
+
     /** Nothing is charged before the first month is chosen and a rate exists. */
     public function isSetUp(): bool
     {

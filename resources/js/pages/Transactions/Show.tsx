@@ -1,5 +1,5 @@
 import { Link, useForm } from '@inertiajs/react';
-import { Alert, Anchor, Button, FileInput, Group, Menu, Paper, SimpleGrid, Stack, Text, Timeline } from '@mantine/core';
+import { Alert, Anchor, Button, FileInput, Group, Menu, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
 import {
     IconArrowBackUp,
     IconCheck,
@@ -10,64 +10,30 @@ import {
     IconSend,
     IconTrash,
 } from '@tabler/icons-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
 import { Card } from '@/components/Card';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { Effect } from '@/components/EntryTable';
-import { FeeMonths } from '@/components/FeeMonths';
-import { Facts } from '@/components/Facts';
+import type { FileInfo } from '@/components/FileList';
 import { FormModal } from '@/components/FormModal';
 import { MoreMenu } from '@/components/MoreMenu';
 import { PageHeader } from '@/components/PageHeader';
-import { PartyName, partyText } from '@/components/PartyName';
+import { partyText } from '@/components/PartyName';
 import { ReasonModal } from '@/components/ReasonModal';
+import { RowButton } from '@/components/RowButton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatDate, formatDateTime, formatDigits, formatMoney, formatNumber, nameOf, t } from '@/lib/i18n';
-import { entryTypeLabels, eventLabels, labelOf, stageLabels } from '@/lib/labels';
+import { entryTypeLabels, labelOf, stageLabels } from '@/lib/labels';
 import { useAuth } from '@/lib/useAuth';
-import type { Entry, FeeMonth } from '@/types';
+import type { Entry } from '@/types';
 
-import { EntryForm, type Draft, type EntryChoices } from './Form';
-import { RowButton } from '@/components/RowButton';
+import { EntryFacts, EntryHistory, type EntryDetails, type Reference } from './EntryParts';
+import { EntryForm } from './Form';
 
-type Reference = { id: number; code: string };
-type Request = {
-    id: number;
-    reason: string;
-    status: 'waiting' | 'approved' | 'refused';
-    by: string | null;
-    at: string;
-    decided_by: string | null;
-    decided_at: string | null;
-    note: string | null;
-    is_mine: boolean;
-};
-type FileInfo = { id: number; name: string; mime: string; size: number };
-type Props = {
-    entry: Entry & {
-        return_reason: string | null;
-        cancel_reason: string | null;
-        approved_by: string | null;
-        twin: Entry | null;
-        reverses: Reference | null;
-        reversal: Reference | null;
-        has_receipt: boolean;
-        is_historical: boolean;
-        months: FeeMonth[];
-        over_budget: boolean;
-    };
-    files: FileInfo[] | null;
-    requests: Request[];
-    form: EntryChoices | null;
-    draft: Draft | null;
-    may_approve: boolean;
-    reversal_overdraws: boolean;
-    history: { id: number; event: string; at: string; by: string | null; reason: string | null }[];
-};
 type Step = 'post' | 'submit' | 'approve' | 'reverse';
 
-export default function EntryPage(props: Props) {
+export default function EntryPage(props: EntryDetails) {
     const { entry, files, requests, form, draft, may_approve, reversal_overdraws, history } = props;
     const [editing, setEditing] = useState(false);
     const { can } = useAuth();
@@ -302,77 +268,7 @@ export default function EntryPage(props: Props) {
                 </Paper>
                 <SimpleGrid cols={{ base: 1, lg: 2 }}>
                     <Card title={t('Details')}>
-                        <Facts
-                            short
-                            facts={[
-                                [t('Date'), formatDate(entry.date)],
-                                ...(entry.document
-                                    ? [
-                                          [
-                                              isIncome ? t('Receipt number') : t('Voucher number'),
-                                              formatDigits(entry.document),
-                                          ] as [string, string],
-                                      ]
-                                    : []),
-                                ...(entry.category
-                                    ? ([
-                                          [t('Category'), nameOf(entry.category)],
-                                          [
-                                              isIncome ? t('Received from') : t('Paid to'),
-                                              <PartyName key="party" party={entry.party} />,
-                                          ],
-                                          [t('Payment method'), entry.method && nameOf(entry.method)],
-                                      ] as [string, string][])
-                                    : []),
-                                ...(entry.months.length > 0
-                                    ? ([[t('Months'), <FeeMonths key="months" months={entry.months} />]] as [
-                                          string,
-                                          ReactNode,
-                                      ][])
-                                    : []),
-                                [t('Account'), nameOf(entry.account)],
-                                ...(entry.twin
-                                    ? ([
-                                          [
-                                              entry.twin.type === 'transfer_in' ? t('To account') : t('From account'),
-                                              nameOf(entry.twin.account),
-                                          ],
-                                      ] as [string, string][])
-                                    : []),
-                                [t('Fund'), nameOf(entry.fund)],
-                                ...(entry.activity
-                                    ? ([
-                                          [
-                                              t('Activity'),
-                                              can('activities.view') ? (
-                                                  <Anchor
-                                                      key="activity"
-                                                      component={Link}
-                                                      href={`/activities/${entry.activity.id}`}
-                                                  >
-                                                      {entry.activity.name}
-                                                  </Anchor>
-                                              ) : (
-                                                  entry.activity.name
-                                              ),
-                                          ],
-                                      ] as [string, ReactNode][])
-                                    : []),
-                                [t('bKash, cheque or bill number'), entry.reference_no],
-                                [t('Description'), entry.description],
-                                ...(entry.is_historical
-                                    ? [
-                                          [
-                                              t('From old records'),
-                                              t('Written in the old books, so it has no receipt or voucher number.'),
-                                          ] as [string, string],
-                                      ]
-                                    : []),
-                                ...(entry.approved_by
-                                    ? [[t('Approved by'), entry.approved_by] as [string, string]]
-                                    : []),
-                            ]}
-                        />
+                        <EntryFacts entry={entry} />
                     </Card>
                     <Stack>
                         {isEntry && (
@@ -380,16 +276,7 @@ export default function EntryPage(props: Props) {
                         )}
                         {history.length > 0 && (
                             <Card title={t('What happened')}>
-                                <Timeline bulletSize={14} lineWidth={2} active={0}>
-                                    {history.map((line) => (
-                                        <Timeline.Item key={line.id} title={labelOf(eventLabels, line.event)}>
-                                            <Text size="sm" c="dimmed">
-                                                {[formatDateTime(line.at), line.by].filter(Boolean).join(' · ')}
-                                            </Text>
-                                            {line.reason && <Text size="sm">{line.reason}</Text>}
-                                        </Timeline.Item>
-                                    ))}
-                                </Timeline>
+                                <EntryHistory history={history} />
                             </Card>
                         )}
                     </Stack>

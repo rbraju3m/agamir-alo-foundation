@@ -7,3 +7,29 @@
         max-width: none;
     }
 }
+
+/* On a narrow phone the tabs go on beside the screen, and one can be seen in part, so that people push them. */
+.tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    & > button {
+        flex: none;
+        font-weight: 600;
+
+        @media (max-width: $mantine-breakpoint-xs) {
+            padding-inline: 0.7rem;
+
+            & svg {
+                display: none;
+            }
+        }
+    }
+}
+
+@media print {
+    .panel {
+        display: block !important;
+    }
+}

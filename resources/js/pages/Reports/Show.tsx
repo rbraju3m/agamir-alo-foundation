@@ -23,6 +23,7 @@ import {
 } from '@/lib/i18n';
 import { groupTitles } from '@/lib/labels';
 import { openRow } from '@/lib/openRow';
+import { periods } from '@/lib/periods';
 import type { MemberSummary } from '@/types';
 
 import { AmountDetails, DetailLines, DetailTotal, type Detail } from './AmountDetails';
@@ -84,19 +85,6 @@ const show = (value: Cell, kind: Kind): string => {
         default:
             return String(value);
     }
-};
-
-/** First and last day of common periods, for one click. */
-const periods = () => {
-    const [year, month] = today().split('-').map(Number) as [number, number];
-    const day = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
-
-    return [
-        { label: t('This month'), from: day(year, month - 1, 1), to: today() },
-        { label: t('Previous month'), from: day(year, month - 2, 1), to: day(year, month - 1, 0) },
-        { label: t('This year'), from: day(year, 0, 1), to: today() },
-        { label: t('Last year'), from: day(year - 1, 0, 1), to: day(year - 1, 11, 31) },
-    ];
 };
 
 export default function Report(props: Props) {

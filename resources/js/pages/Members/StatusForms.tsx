@@ -8,7 +8,7 @@ import { nameOf, t, today } from '@/lib/i18n';
 import { labelOf, statusLabels } from '@/lib/labels';
 import type { MemberStatus } from '@/types';
 
-import type { Responsibility } from './Show';
+import type { Responsibility } from './types';
 
 type StatusProps = { id: number; next: MemberStatus[]; responsibilities: Responsibility[]; onClose: () => void };
 

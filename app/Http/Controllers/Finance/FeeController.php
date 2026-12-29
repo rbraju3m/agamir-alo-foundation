@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\Fees;
 use App\Support\Digits;
 use App\Support\Money;
+use App\Support\Sort;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -38,6 +39,8 @@ class FeeController extends Controller
     {
         $filters = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'show' => ['nullable', Rule::in(['owing', 'clear', 'all'])]]);
         $show = $filters['show'] ?? 'owing';
+        $sort = Sort::asked($request, ['owed', 'since', 'paid'], '-owed');
+        $column = ['owed' => 'owed.owed', 'since' => 'owed.since', 'paid' => 'paid.last_paid'][$sort->column];
         $owed = Fees::owed()->groupBy('member_id')->selectRaw('member_id, sum(unpaid) as owed, count(*) as months, min(month) as since');
         $paid = Transaction::query()->fees()->where('status', TransactionStatus::Posted)->where('is_reversal', false)->toBase()->groupBy('member_id')->selectRaw('member_id, max(transaction_date) as last_paid');
         $total = DB::query()->fromSub($owed, 'owed')->selectRaw('coalesce(sum(owed), 0) as owed, count(*) as members')->first();
@@ -49,7 +52,7 @@ class FeeController extends Controller
                 ->when($show === 'owing', fn (Builder $query) => $query->whereNotNull('owed.owed'))
                 ->when($show === 'clear', fn (Builder $query) => $query->whereNull('owed.owed'))
                 ->when($show !== 'owing', fn (Builder $query) => $query->whereIn('members.id', MembershipDue::query()->select('member_id')))
-                ->orderByDesc('owed.owed')->orderBy('member_no')->select('members.*', 'owed.owed', 'owed.months', 'owed.since', 'paid.last_paid')
+                ->orderByRaw("{$column} is null")->orderBy($column, $sort->direction)->orderBy('member_no')->select('members.*', 'owed.owed', 'owed.months', 'owed.since', 'paid.last_paid')
                 ->paginate(25)->withQueryString()->through(fn (Member $member): array => [
                     ...$member->summary(),
                     'mobile' => $user->can(Ability::MembersView->value) ? $member->mobile : null,
@@ -59,6 +62,7 @@ class FeeController extends Controller
                     'last_paid' => $member->getAttribute('last_paid'),
                 ]),
             'filters' => ['search' => $filters['search'] ?? '', 'show' => $show],
+            'sort' => $sort->value,
             'totals' => [
                 'owed' => $total->owed ?? '0.00',
                 'members' => (int) ($total->members ?? 0),
@@ -92,19 +96,7 @@ class FeeController extends Controller
             'owed' => (string) Fees::owed()->where('member_id', $member->id)->selectRaw('coalesce(sum(unpaid), 0) as total')->value('total'),
             'paid' => (string) $this->payments()->where('member_id', $member->id)->toBase()->selectRaw('coalesce(sum(effect), 0) as total')->value('total'),
             'not_charged' => count($this->fees->missing($member->id)),
-            'dues' => Fees::dues()->where('member_id', $member->id)->orderByDesc('month')->get()->map(fn (object $due): array => [
-                'id' => $due->id,
-                'month' => $due->month,
-                'amount' => $due->amount,
-                'paid' => $due->paid,
-                'unpaid' => $due->unpaid,
-                'waive_reason' => $due->waive_reason,
-                'state' => match (true) {
-                    Money::toPaisa($due->unpaid) === 0 => $due->waived_at === null ? 'paid' : 'waived',
-                    $due->unpaid !== $due->amount => 'partial',
-                    default => 'unpaid',
-                },
-            ]),
+            'dues' => Fees::monthsOf($member),
             'payments' => $payments->map(fn (Transaction $entry): array => [...$entry->summary(false), 'months' => $entry->feeMonths()]),
             'exemptions' => $member->feeExemptions()->with('approver')->latest('from_month')->get()->map(fn (FeeExemption $exemption): array => [
                 'id' => $exemption->id,

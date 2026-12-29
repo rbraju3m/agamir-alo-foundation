@@ -20,6 +20,7 @@ use App\Services\MemberRegister;
 use App\Services\Responsibilities;
 use App\Services\Settings;
 use App\Support\Photo;
+use App\Support\Sort;
 use App\Support\Spreadsheet;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,9 +40,15 @@ class MemberController extends Controller
     public function index(Request $request, #[CurrentUser] User $viewer): Response
     {
         $filters = $this->filters($request);
+        $sort = Sort::asked($request, ['number', 'name', 'joined'], 'number');
+        $column = match ($sort->column) {
+            'name' => app()->getLocale() === 'en' ? 'coalesce(name_en, name_bn)' : 'name_bn',
+            'joined' => 'joined_on',
+            default => 'member_no',
+        };
 
         return Inertia::render('Members/Index', [
-            'members' => $this->filtered($filters)->with('type')->paginate(24)->withQueryString()->through(fn (Member $member): array => [
+            'members' => $this->filtered($filters)->reorder()->orderByRaw("{$column} {$sort->direction}")->orderBy('member_no')->with('type')->paginate(24)->withQueryString()->through(fn (Member $member): array => [
                 ...$member->summary(),
                 'mobile' => $member->mobile,
                 'father_name' => $member->father_name,
@@ -49,8 +56,11 @@ class MemberController extends Controller
                 'type' => $this->type($member->type),
             ]),
             'filters' => $filters,
+            'sort' => $sort->value,
             'counts' => Member::query()->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
             'types' => $this->types(),
+            // Asked for when an approver checks who waits, one member after the other.
+            'review' => Inertia::optional(fn (): ?array => $this->review($request, $viewer)),
             // For the pop-up that adds a member.
             'form' => $viewer->can(Ability::MembersCreate->value) ? ['types' => $this->types(true), 'next_number' => $this->register->nextNumber()] : null,
         ]);
@@ -132,6 +142,7 @@ class MemberController extends Controller
             ] : null,
             'fees' => $viewer->can(Ability::FeesView->value)
                 ? Fees::owed()->where('member_id', $member->id)->selectRaw('coalesce(sum(unpaid), 0) as owed, count(*) as months')->first() : null,
+            'fee_months' => $viewer->can(Ability::FeesView->value) ? Fees::monthsOf($member, 12) : [],
             'may_pay' => $viewer->can(Ability::FeesCollect->value) && $fees->payers($member->id) !== [],
             'documents' => $sensitive ? $member->documents()->latest('id')->get()->map(fn (MemberDocument $document): array => [
                 'id' => $document->id,
@@ -242,6 +253,27 @@ class MemberController extends Controller
             ->when($filters['status'] !== '', fn (Builder $query) => $query->where('status', $filters['status']))
             ->when($filters['type'] !== '', fn (Builder $query) => $query->where('member_type_id', $filters['type']))
             ->orderBy('member_no');
+    }
+
+    /**
+     * What is needed to decide about someone who wants to become a member.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function review(Request $request, User $viewer): ?array
+    {
+        $member = $viewer->can(Ability::MembersApprove->value) ? Member::query()->with('type', 'creator')->find($request->integer('review')) : null;
+
+        return $member === null ? null : [
+            ...$member->summary(),
+            ...$member->only(['father_name', 'mother_name', 'mobile', 'occupation', 'notes', 'present_village', 'present_post', 'present_thana', 'present_district']),
+            'type' => $this->type($member->type),
+            'date_of_birth' => $member->date_of_birth?->toDateString(),
+            'joined_on' => $member->joined_on->toDateString(),
+            'has_nid' => $member->nid_hash !== null,
+            'added_by' => $member->creator?->name,
+            'added_at' => $member->created_at?->toIso8601String(),
+        ];
     }
 
     /** @return array<string, mixed> */

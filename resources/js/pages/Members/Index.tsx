@@ -13,7 +13,6 @@ import {
     SimpleGrid,
     Table,
     TextInput,
-    VisuallyHidden,
 } from '@mantine/core';
 import { useDebouncedCallback, useLocalStorage } from '@mantine/hooks';
 import {
@@ -32,20 +31,26 @@ import {
 } from '@tabler/icons-react';
 import { useState } from 'react';
 
+import { CheckButton } from '@/components/CheckButton';
 import { PhoneTable } from '@/components/PhoneTable';
 import { EmptyState } from '@/components/EmptyState';
+import { FilterChips } from '@/components/FilterChips';
 import { ListFooter } from '@/components/ListFooter';
 import { MemberName } from '@/components/MemberName';
 import { PageHeader } from '@/components/PageHeader';
 import { PersonCard } from '@/components/PersonCard';
+import { SortSelect } from '@/components/SortSelect';
+import { SortTitle } from '@/components/SortTitle';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatDate, formatDigits, formatNumber, nameOf, t } from '@/lib/i18n';
 import { labelOf, statusLabels } from '@/lib/labels';
 import { useAsked } from '@/lib/useAsked';
 import { useAuth } from '@/lib/useAuth';
+import { useReview } from '@/lib/useReview';
 import type { MemberStatus, MemberSummary, Named, Paginated } from '@/types';
 
 import { MemberForm, type MemberTypes } from './Form';
+import { MemberReview, type Applicant } from './MemberReview';
 import { DecisionForm } from './StatusForms';
 
 type Row = MemberSummary & { mobile: string | null; father_name: string | null; joined_on: string; type: Named };
@@ -53,15 +58,20 @@ type Filters = { search: string; status: string; type: string };
 type Props = {
     members: Paginated<Row>;
     filters: Filters;
+    sort: string;
     counts: Partial<Record<MemberStatus, number>>;
     types: MemberTypes;
     /** Null for someone who may not add members. */
     form: { types: MemberTypes; next_number: number } | null;
+    /** Only after it was asked for, by someone who may approve. */
+    review?: Applicant | null;
 };
 
+/** The order that needs no word in the address. */
+const USUAL = 'number';
 const statuses: MemberStatus[] = ['pending', 'active', 'inactive', 'suspended', 'resigned', 'rejected', 'deceased'];
 
-export default function Members({ members, filters, counts, types, form }: Props) {
+export default function Members({ members, filters, sort, counts, types, form, review: applicant }: Props) {
     const [adding, setAdding] = useState(useAsked() !== null);
     const [deciding, setDeciding] = useState<Deciding | null>(null);
     const [view, setView] = useLocalStorage<'cards' | 'table'>({
@@ -71,11 +81,33 @@ export default function Members({ members, filters, counts, types, form }: Props
     });
     const { can } = useAuth();
     const [search, setSearch] = useState(filters.search);
+    const mayCheck = filters.status === 'pending' && can('members.approve');
+    const review = useReview(mayCheck ? members.data.map(({ id }) => id) : [], applicant?.id);
     const wanted = (changes: Partial<Filters> = {}) =>
         Object.fromEntries(Object.entries({ ...filters, search, ...changes }).filter(([, value]) => value !== ''));
-    const show = (changes: Partial<Filters>) =>
-        router.get('/members', wanted(changes), { preserveState: true, replace: true });
+    const show = (changes: Partial<Filters>, order = sort) =>
+        router.get(
+            '/members',
+            { ...wanted(changes), ...(order === USUAL ? {} : { sort: order }) },
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
+    const sorting = { sort, onSort: (order: string) => show({}, order) };
     const searchSoon = useDebouncedCallback((value: string) => show({ search: value }), 300);
+    const clear = (changes: Partial<Filters>) => {
+        // A word that is still being typed must not come back.
+        searchSoon.cancel();
+        setSearch(changes.search ?? search);
+        show(changes);
+    };
+    const clearAll = () => clear({ search: '', status: '', type: '' });
+    const type = types.find(({ id }) => String(id) === filters.type);
+    // The status stands in the row of buttons above, so it needs no second word here.
+    const chips = [
+        ...(filters.search
+            ? [{ label: t('Search'), value: filters.search, onRemove: () => clear({ search: '' }) }]
+            : []),
+        ...(type ? [{ label: t('Member type'), value: nameOf(type), onRemove: () => clear({ type: '' }) }] : []),
+    ];
 
     return (
         <>
@@ -135,7 +167,7 @@ export default function Members({ members, filters, counts, types, form }: Props
                     )}
                 </Group>
             </ScrollArea>
-            <Group mb="md" gap="sm" className="no-print">
+            <Group mb="md" gap="sm" className="filters no-print">
                 <TextInput
                     aria-label={t('Search')}
                     placeholder={t('Search by name, number or mobile')}
@@ -158,7 +190,18 @@ export default function Members({ members, filters, counts, types, form }: Props
                     onChange={(type) => show({ type: type ?? '' })}
                     data={types.map((type) => ({ value: String(type.id), label: nameOf(type) }))}
                 />
+                <SortSelect
+                    phoneOnly={view === 'table'}
+                    {...sorting}
+                    data={[
+                        { value: 'number', label: t('By number') },
+                        { value: 'name', label: t('By name') },
+                        { value: '-joined', label: t('Newest first') },
+                        { value: 'joined', label: t('Oldest first') },
+                    ]}
+                />
                 <SegmentedControl
+                    className="whole-line"
                     ml="auto"
                     aria-label={t('How to show the list')}
                     value={view}
@@ -169,9 +212,23 @@ export default function Members({ members, filters, counts, types, form }: Props
                     ]}
                 />
             </Group>
+            {chips.length > 0 && (
+                <Box mb="md">
+                    <FilterChips chips={chips} onClear={clearAll} />
+                </Box>
+            )}
             {members.data.length === 0 ? (
                 <Paper>
-                    <EmptyState text={t('No members were found.')} />
+                    <EmptyState
+                        text={t('No members were found.')}
+                        action={
+                            (chips.length > 0 || filters.status !== '') && (
+                                <Button variant="light" onClick={clearAll}>
+                                    {t('Clear all filters')}
+                                </Button>
+                            )
+                        }
+                    />
                 </Paper>
             ) : view === 'cards' ? (
                 <>
@@ -183,7 +240,13 @@ export default function Members({ members, filters, counts, types, form }: Props
                                 serial={(members.from ?? 1) + index}
                                 note={nameOf(member.type)}
                                 corner={<MemberMenu member={member} onDecide={setDeciding} />}
-                            />
+                            >
+                                {mayCheck && (
+                                    <Box mt="sm">
+                                        <CheckButton of={nameOf(member)} onClick={() => review.open(member.id)} />
+                                    </Box>
+                                )}
+                            </PersonCard>
                         ))}
                     </SimpleGrid>
                     <ListFooter list={members} />
@@ -194,11 +257,11 @@ export default function Members({ members, filters, counts, types, form }: Props
                         <Table highlightOnHover>
                             <Table.Thead>
                                 <Table.Tr>
-                                    <Table.Th>{t('Name')}</Table.Th>
+                                    <SortTitle label={t('Name')} first="name" {...sorting} />
                                     <Table.Th>{t("Father's name")}</Table.Th>
                                     <Table.Th>{t('Mobile number')}</Table.Th>
                                     <Table.Th>{t('Member type')}</Table.Th>
-                                    <Table.Th>{t('Joined on')}</Table.Th>
+                                    <SortTitle label={t('Joined on')} first="-joined" {...sorting} />
                                     <Table.Th>{t('Status')}</Table.Th>
                                     <Table.Th />
                                 </Table.Tr>
@@ -217,7 +280,15 @@ export default function Members({ members, filters, counts, types, form }: Props
                                             <StatusBadge status={member.status} />
                                         </Table.Td>
                                         <Table.Td ta="right">
-                                            <MemberMenu member={member} onDecide={setDeciding} />
+                                            <Group gap="xs" wrap="nowrap" justify="flex-end">
+                                                {mayCheck && (
+                                                    <CheckButton
+                                                        of={nameOf(member)}
+                                                        onClick={() => review.open(member.id)}
+                                                    />
+                                                )}
+                                                <MemberMenu member={member} onDecide={setDeciding} />
+                                            </Group>
                                         </Table.Td>
                                     </Table.Tr>
                                 ))}
@@ -227,6 +298,7 @@ export default function Members({ members, filters, counts, types, form }: Props
                     <ListFooter list={members} />
                 </Paper>
             )}
+            {review.isOpen && <MemberReview review={review} member={applicant} />}
             {deciding && <DecisionForm id={deciding.id} approve={deciding.approve} onClose={() => setDeciding(null)} />}
             {adding && form && (
                 <MemberForm
@@ -297,9 +369,6 @@ function MemberMenu({ member, onDecide }: { member: Row; onDecide: (deciding: De
 const ViewLabel = ({ icon: Picture, text }: { icon: Icon; text: string }) => (
     <Center style={{ gap: 6 }}>
         <Picture size={18} aria-hidden />
-        <Box component="span" visibleFrom="xs">
-            {text}
-        </Box>
-        <VisuallyHidden hiddenFrom="xs">{text}</VisuallyHidden>
+        {text}
     </Center>
 );

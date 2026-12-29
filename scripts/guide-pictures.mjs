@@ -92,6 +92,13 @@ const pictures = (t) => {
     const donation = t.language === 'bn' ? 'সাধারণ অনুদান' : 'General Donation';
     const medical = t.language === 'bn' ? 'চিকিৎসা সহায়তা' : 'Medical Assistance';
     const card = (page, text) => page.locator('main .mantine-Paper-root', { hasText: t(text) }).first();
+    const order = (page) => page.locator('main').getByRole('combobox', { name: t('Order of the list') });
+    // The panel in which someone decides about what waits.
+    const panel = (page) => page.getByRole('dialog');
+    const check = async (page) => {
+        await page.locator('main button:visible', { hasText: t('Check') }).first().click();
+        await button(panel(page), 'Approve').waitFor();
+    };
     const inputs = (page) => page.locator('main input:visible');
     const summary = (page) => form(page).locator('dl').locator('..');
     const bar = (page) => page.getByRole('navigation', { name: t('Main pages') });
@@ -114,15 +121,15 @@ const pictures = (t) => {
         'income-check': { url: '/transactions?add=income', height: 900, first: (p) => write(p, donation, 2), marks: (p) => [summary(p), form(p).locator('label', { has: p.locator('input[type=radio]') }).last(), button(p, 'More details (not required)'), submit(p)] },
         'expense-amount': { url: '/transactions?add=expense', height: 1000, first: (p) => write(p, medical), marks: (p) => [field(p, 'Amount').first(), tile(p, medical), submit(p)] },
         'expense-check': { url: '/transactions?add=expense', height: 900, first: (p) => write(p, medical, 2, t.language === 'bn' ? 'সেবা ফার্মেসি' : 'Seba Pharmacy'), marks: (p) => [summary(p), button(p, 'More details (not required)'), submit(p)] },
-        entries: { url: '/transactions', height: 900, marks: (p) => [p.getByPlaceholder(t('Search by name, number or description')), button(p, 'More filters'), rows(p).first()] },
+        entries: { url: '/transactions', height: 900, marks: (p) => [p.getByRole('radiogroup').first(), p.getByPlaceholder(t('Name, number or description')), p.locator('main').getByRole('combobox', { name: t('Period') }), button(p, 'More filters'), rows(p).first()] },
         receipt: { url: '/transactions?type=income', height: 900, first: async (p) => { await rows(p).first().locator('a').first().click(); await link(p, 'Receipt').click(); await p.waitForURL('**/receipt'); }, marks: (p) => [button(p, 'Print'), link(p, 'Back')] },
-        fees: { url: '/fees', height: 900, marks: (p) => [card(p, 'Unpaid monthly fees'), p.getByPlaceholder(t('Search by name, number or mobile')), rows(p).first().locator('a').first(), rows(p).first().locator('a[href*="collection"]'), rows(p).first().locator('a[href^="tel:"]')] },
+        fees: { url: '/fees', height: 900, marks: (p) => [card(p, 'Unpaid monthly fees'), p.getByPlaceholder(t('Search by name, number or mobile')), order(p), rows(p).first().locator('a').first(), rows(p).first().locator('a[href*="collection"]'), rows(p).first().locator('a[href^="tel:"]')] },
         'fee-member': { url: '/fees', height: 900, first: async (p) => { await rows(p).first().locator('a').first().click(); await p.waitForURL('**/fees/members/*'); }, marks: (p) => [card(p, 'Owes now'), p.locator('main [data-state]').first()] },
-        members: { url: '/members', height: 860, marks: (p) => [p.locator('main label', { hasText: t('Active') }).or(p.locator('main button', { hasText: t('Active') })).first(), p.getByPlaceholder(t('Search by name, number or mobile')), p.locator('main a[href*="/members/"]').first(), p.getByRole('button', { name: t.language === 'bn' ? /– মেনু$/ : /^Menu of/ }).first()] },
+        members: { url: '/members', height: 860, marks: (p) => [p.locator('main label', { hasText: t('Active') }).or(p.locator('main button', { hasText: t('Active') })).first(), p.getByPlaceholder(t('Search by name, number or mobile')), order(p), p.locator('main a[href*="/members/"]').first(), p.getByRole('button', { name: t.language === 'bn' ? /– মেনু$/ : /^Menu of/ }).first()] },
         'member-form': { url: '/members?add=1', height: 800, marks: (p) => [field(p, 'Name in Bangla').first(), field(p, 'Mobile number').first(), form(p).locator('label', { has: p.locator('input[type=radio]') }).first(), form(p).getByText(t('Take or choose a photo')), button(p, 'More details (not required)'), submit(p)] },
-        member: { url: '/members/1', height: 760, marks: (p) => [link(p.locator('main'), 'Take fee'), link(p, 'Call'), link(p, 'Fee history'), button(p.locator('main'), 'More')] },
-        'approve-expense': { url: '/transactions?type=expense', height: 760, first: async (p) => { await rows(p).first().locator('a').first().click(); await p.waitForURL(/transactions\/\d+$/); }, marks: (p) => [p.locator('main').getByText('৳').first(), button(p, 'Approve'), button(p, 'Return')] },
-        'approve-member': { url: '/members/6', height: 700, marks: (p) => [button(p, 'Approve'), button(p, 'Reject')] },
+        member: { url: '/members/1', height: 820, marks: (p) => [link(p.locator('main'), 'Take fee'), link(p, 'Call'), link(p, 'Fee history'), button(p.locator('main'), 'More'), p.getByRole('tablist')] },
+        'approve-expense': { url: '/transactions?stage=waiting', height: 760, first: check, marks: (p) => [null, panel(p).getByText('৳').first(), button(panel(p), 'Approve'), button(panel(p), 'Return')] },
+        'approve-member': { url: '/members?status=pending', height: 760, first: check, marks: (p) => [null, button(panel(p), 'Approve'), button(panel(p), 'Reject')] },
         reversal: { url: '/transactions?type=income', height: 760, first: async (p) => { await rows(p).first().locator('a').first().click(); await p.waitForURL(/transactions\/\d+$/); }, marks: (p) => [button(p, 'Ask for a reversal')] },
         accounts: { url: '/accounts', height: 760, marks: (p) => [card(p, 'Money in all accounts'), p.locator('main .mantine-Paper-root').nth(1), link(p, 'Statement').first()] },
         compare: { url: '/accounts/1/statement', height: 640, first: (p) => button(p, 'Compare balance').click(), marks: (p) => [null, field(p, 'Statement or counted cash').first(), field(p, 'Reason').first()] },

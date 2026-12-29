@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Group, Paper, Text, ThemeIcon } from '@mantine/core';
 import type { Icon } from '@tabler/icons-react';
+import type { ReactNode } from 'react';
 
 import { formatNumber } from '@/lib/i18n';
 
@@ -10,7 +11,7 @@ type Props = {
     href?: string;
     icon?: Icon;
     color?: string;
-    note?: string;
+    note?: ReactNode;
     tone?: 'red' | 'green';
 };
 
@@ -26,7 +27,7 @@ export function Figure({ label, value, href, icon: Picture, color, note, tone }:
                     {typeof value === 'number' ? formatNumber(value) : value}
                 </Text>
                 {note && (
-                    <Text size="xs" c="dimmed">
+                    <Text component="div" size="xs" c="dimmed">
                         {note}
                     </Text>
                 )}

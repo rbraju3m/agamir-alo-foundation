@@ -13,10 +13,12 @@ type Props = {
     onClose: () => void;
     /** Red is for what is hard to undo. */
     color?: 'red' | 'green';
+    /** Leaves the page as it is after confirming, such as the panel that goes on with the next one. */
+    stays?: boolean;
 };
 
 /** Asks before something that is hard to undo. A refusal by the server is shown in the same place. */
-export function ConfirmModal({ title, text, button, action, onClose, color = 'red' }: Props) {
+export function ConfirmModal({ title, text, button, action, onClose, color = 'red', stays = false }: Props) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const close = () => {
@@ -29,7 +31,7 @@ export function ConfirmModal({ title, text, button, action, onClose, color = 're
                 method: action.method,
                 preserveScroll: true,
                 // Otherwise the page starts anew after a refusal, and the reason is lost.
-                preserveState: 'errors',
+                preserveState: stays || 'errors',
                 onStart: () => setBusy(true),
                 onFinish: () => setBusy(false),
                 onSuccess: close,

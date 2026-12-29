@@ -13,7 +13,7 @@ import { dueLabels, labelOf } from '@/lib/labels';
 import classes from './FeeCalendar.module.css';
 
 type State = 'paid' | 'partial' | 'unpaid' | 'waived';
-type Month = { id: number; month: string; unpaid: string; state: State };
+export type FeeState = { id: number; month: string; unpaid: string; state: State };
 
 const pictures: Record<State, Icon> = {
     paid: IconCircleCheckFilled,
@@ -23,7 +23,7 @@ const pictures: Record<State, Icon> = {
 };
 
 /** The fees of one member as a calendar: which months are paid is seen before it is read. */
-export function FeeCalendar<M extends Month>({ months, onOpen }: { months: M[]; onOpen: (month: M) => void }) {
+export function FeeCalendar<M extends FeeState>({ months, onOpen }: { months: M[]; onOpen: (month: M) => void }) {
     const years = [...new Set(months.map(({ month }) => month.slice(0, 4)))].sort().reverse();
 
     return (

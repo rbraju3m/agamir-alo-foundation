@@ -1,14 +1,15 @@
 import { router } from '@inertiajs/react';
-import { Badge, Button, Group, Modal, Paper, Select, Table, Text } from '@mantine/core';
+import { Badge, Box, Button, Group, Modal, Paper, Select, Table, Text } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { useState } from 'react';
 
 import { AuditDetails, eventColors, subjectOf, type Log } from '@/components/AuditDetails';
-import { PhoneTable } from '@/components/PhoneTable';
 import { EmptyState } from '@/components/EmptyState';
+import { FilterChips } from '@/components/FilterChips';
+import { PhoneTable } from '@/components/PhoneTable';
 import { ListFooter } from '@/components/ListFooter';
 import { PageHeader } from '@/components/PageHeader';
-import { formatDateTime, t } from '@/lib/i18n';
+import { formatDate, formatDateTime, t } from '@/lib/i18n';
 import { eventLabels, labelOf, moduleLabels } from '@/lib/labels';
 import type { Paginated } from '@/types';
 
@@ -21,6 +22,19 @@ export default function AuditLog({ logs, filters, modules, users }: Props) {
         const wanted = Object.entries({ ...filters, ...changes }).filter(([, value]) => value !== null);
         router.get('/audit-log', Object.fromEntries(wanted), { preserveState: true, replace: true });
     };
+    const clearAll = () => show({ from: null, to: null, module: null, user: null });
+    const chips = (
+        [
+            ['from', t('From'), filters.from && formatDate(filters.from)],
+            ['to', t('To'), filters.to && formatDate(filters.to)],
+            ['module', t('Part of the system'), filters.module && labelOf(moduleLabels, filters.module)],
+            [
+                'user',
+                t('User'),
+                filters.user && (users.find(({ id }) => String(id) === String(filters.user))?.name ?? '–'),
+            ],
+        ] as const
+    ).flatMap(([name, label, value]) => (value ? [{ label, value, onRemove: () => show({ [name]: null }) }] : []));
 
     return (
         <>
@@ -61,8 +75,22 @@ export default function AuditLog({ logs, filters, modules, users }: Props) {
                         onChange={(user) => show({ user })}
                     />
                 </Group>
+                {chips.length > 0 && (
+                    <Box px="md" pb="md">
+                        <FilterChips chips={chips} onClear={clearAll} />
+                    </Box>
+                )}
                 {logs.data.length === 0 ? (
-                    <EmptyState text={t('Nothing was recorded for this choice.')} />
+                    <EmptyState
+                        text={t('Nothing was recorded for this choice.')}
+                        action={
+                            chips.length > 0 && (
+                                <Button variant="light" onClick={clearAll}>
+                                    {t('Clear all filters')}
+                                </Button>
+                            )
+                        }
+                    />
                 ) : (
                     <PhoneTable minWidth={760}>
                         <Table highlightOnHover>

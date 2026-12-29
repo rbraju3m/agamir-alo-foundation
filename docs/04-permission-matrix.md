@@ -158,6 +158,7 @@ Without `beneficiaries.view`, a user sees that an expense helped a person, but n
 | Address | Permission |
 |---|---|
 | `GET /dashboard` | Signed in; each part follows its module's view permission |
+| `GET /search` (finds records while typing, answers with JSON) | Signed in; each kind of record is looked for only with its own view permission, and people who received help only with `beneficiaries.view` |
 | `GET /guide/{topic?}` | Signed in; the page shows only topics about work the person may do. The text itself is not secret |
 | `GET /reports/members/{report?}`, without a name the list of reports | `reports.members` |
 | `GET /reports/activities/{report?}` | `reports.activities` |

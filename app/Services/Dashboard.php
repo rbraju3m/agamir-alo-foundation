@@ -13,6 +13,7 @@ use App\Enums\TransactionStatus;
 use App\Models\Activity;
 use App\Models\AdvisoryAssignment;
 use App\Models\AuditLog;
+use App\Models\Category;
 use App\Models\Committee;
 use App\Models\CommitteeMember;
 use App\Models\FinancialAccount;
@@ -49,7 +50,11 @@ class Dashboard
                 'expenses' => Transaction::query()->atStage('waiting')->count(),
                 'reversals' => ReversalRequest::query()->waiting()->count(),
             ] : null,
-            'fees' => $may(Ability::FeesView) ? $this->fees() : null,
+            'fees' => $may(Ability::FeesView) ? [
+                ...$this->fees(),
+                // The chart leads to the payments behind it, for those who may see them.
+                'category' => $may(Ability::TransactionsView) ? Category::query()->where('system_key', Category::MEMBERSHIP_FEE)->value('id') : null,
+            ] : null,
             'activities' => $may(Ability::ActivitiesView) ? $this->activities() : null,
             'reminders' => $may(Ability::MeetingsView) ? Meetings::reminders()->count() : null,
             'recent' => $may(Ability::TransactionsView)
@@ -71,7 +76,7 @@ class Dashboard
             'inactive' => (int) $counts->where('status', MemberStatus::Inactive->value)->sum('total'),
             'suspended' => (int) $counts->where('status', MemberStatus::Suspended->value)->sum('total'),
             'pending' => (int) $counts->where('status', MemberStatus::Pending->value)->sum('total'),
-            'types' => MemberType::query()->inOrder()->get()->map(fn (MemberType $type): array => [...$type->named(), 'count' => (int) $active->where('member_type_id', $type->id)->sum('total')])->values()->all(),
+            'types' => MemberType::query()->inOrder()->get()->map(fn (MemberType $type): array => ['id' => $type->id, ...$type->named(), 'count' => (int) $active->where('member_type_id', $type->id)->sum('total')])->values()->all(),
             'recent' => Member::query()->latest('id')->limit(5)->get()->map(fn (Member $member): array => [...$member->summary(), 'joined_on' => $member->joined_on->toDateString()])->all(),
         ];
     }

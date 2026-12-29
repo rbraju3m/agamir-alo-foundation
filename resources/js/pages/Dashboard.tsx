@@ -15,7 +15,7 @@ import {
     UnstyledButton,
     VisuallyHidden,
 } from '@mantine/core';
-import { useLocalStorage } from '@mantine/hooks';
+import { useLocalStorage, useMediaQuery } from '@mantine/hooks';
 import {
     IconAward,
     IconCalendarExclamation,
@@ -58,6 +58,7 @@ import {
 } from '@/lib/i18n';
 import { eventLabels, labelOf, moduleLabels } from '@/lib/labels';
 import { fromPaisa, toPaisa } from '@/lib/money';
+import { wholeOf } from '@/lib/periods';
 import { actions, navigation } from '@/lib/nav';
 import { useAuth } from '@/lib/useAuth';
 import type { Entry, MemberSummary, Named } from '@/types';
@@ -83,7 +84,7 @@ type Props = {
         inactive: number;
         suspended: number;
         pending: number;
-        types: (Named & { count: number })[];
+        types: (Named & { id: number; count: number })[];
         recent: (MemberSummary & { joined_on: string })[];
     } | null;
     committee:
@@ -105,7 +106,14 @@ type Props = {
         expense_by: ByCategory[];
     } | null;
     waiting: { expenses: number; reversals: number } | null;
-    fees: { owed: string; members: number; month: string; months: { part: string; amount: string }[] } | null;
+    fees: {
+        owed: string;
+        members: number;
+        month: string;
+        months: { part: string; amount: string }[];
+        /** The category of the fees, or null for someone who may not see the entries. */
+        category: number | null;
+    } | null;
     activities: {
         ongoing: number;
         planned: number;
@@ -122,6 +130,10 @@ const MAIN = 'var(--mantine-primary-color-filled)';
 /** More bars than this are hard to read, so the smallest are added up. */
 const BARS = 7;
 
+/** The entries that a column or a line of a chart is made of. */
+const entriesOf = (filters: Record<string, string | number>) =>
+    `/transactions?${new URLSearchParams(Object.entries(filters).map(([name, value]) => [name, String(value)]))}`;
+
 const bars = (items: ByCategory[]) => {
     const rest = items.slice(BARS).reduce((sum, item) => sum + (toPaisa(item.amount) ?? 0), 0);
 
@@ -131,6 +143,7 @@ const bars = (items: ByCategory[]) => {
             name: nameOf(item),
             value: toPaisa(item.amount) ?? 0,
             text: formatMoney(item.amount),
+            href: entriesOf({ category: item.id, ...wholeOf(today().slice(0, 4)) }),
         })),
         ...(rest > 0 ? [{ key: 'rest', name: t('All others'), value: rest, text: formatMoney(fromPaisa(rest)) }] : []),
     ];
@@ -139,7 +152,8 @@ const bars = (items: ByCategory[]) => {
 export default function Dashboard(props: Props) {
     const { members, committee, teams, accounts, money, waiting, fees, activities, reminders, steps } = props;
     const { can } = useAuth();
-    // Figures and charts are for those who look for them. Everyone else sees what to do.
+    // A computer has room for every figure and chart. On a phone they would be a long way to scroll.
+    const isWide = useMediaQuery('(min-width: 62em)', true, { getInitialValueInEffect: false });
     const [more, setMore] = useLocalStorage({
         key: 'dashboard-more',
         defaultValue: false,
@@ -154,8 +168,9 @@ export default function Dashboard(props: Props) {
                 <Welcome total={accounts?.total} />
                 <Daily />
                 <Waiting members={members} waiting={waiting} teams={teams} reminders={reminders} />
+                <MoneyFigures money={money} fees={fees} />
                 {steps && <Steps steps={steps} />}
-                {!isEmpty && (
+                {!isEmpty && !isWide && (
                     <Button
                         variant="default"
                         size="lg"
@@ -168,7 +183,7 @@ export default function Dashboard(props: Props) {
                         {more ? t('See less') : t('See more')}
                     </Button>
                 )}
-                {more && <Details {...props} />}
+                {(isWide || more) && <Details {...props} />}
                 {isEmpty && (
                     <Links
                         items={navigation
@@ -181,50 +196,76 @@ export default function Dashboard(props: Props) {
     );
 }
 
-/** Every figure, chart and list that this person may see. */
+/** The money of this month, beside that of the month before. A month that has just begun makes no fair percentage. */
+function MoneyFigures({ money, fees }: Pick<Props, 'money' | 'fees'>) {
+    const before = (amount: string | undefined) =>
+        t('Previous month: :amount', { amount: formatMoney(amount ?? '0.00') });
+
+    return (
+        (money || fees) && (
+            <Section title={t('Money')}>
+                {money && (
+                    <>
+                        <Figure
+                            label={t('Income this month')}
+                            value={formatMoney(money.month.income)}
+                            note={
+                                <>
+                                    <div>{before(money.months.at(-2)?.income)}</div>
+                                    <div>{t('So far: :amount', { amount: formatMoney(money.all.income) })}</div>
+                                </>
+                            }
+                            icon={IconTrendingUp}
+                            href={entriesOf({ type: 'income', ...wholeOf(today().slice(0, 7)) })}
+                        />
+                        <Figure
+                            label={t('Expenses this month')}
+                            value={formatMoney(money.month.expense)}
+                            note={
+                                <>
+                                    <div>{before(money.months.at(-2)?.expense)}</div>
+                                    <div>{t('So far: :amount', { amount: formatMoney(money.all.expense) })}</div>
+                                </>
+                            }
+                            icon={IconTrendingDown}
+                            color="orange"
+                            href={entriesOf({ type: 'expense', ...wholeOf(today().slice(0, 7)) })}
+                        />
+                    </>
+                )}
+                {fees && (
+                    <>
+                        <Figure
+                            label={t('Fees taken this month')}
+                            value={formatMoney(fees.month)}
+                            note={before(fees.months.at(-2)?.amount)}
+                            icon={IconCash}
+                            href={
+                                fees.category === null
+                                    ? undefined
+                                    : entriesOf({ category: fees.category, ...wholeOf(today().slice(0, 7)) })
+                            }
+                        />
+                        <Figure
+                            label={t('Unpaid fees')}
+                            value={formatMoney(fees.owed)}
+                            note={t(':count members', { count: formatNumber(fees.members) })}
+                            icon={IconCalendarExclamation}
+                            color="orange"
+                            href="/fees"
+                        />
+                    </>
+                )}
+            </Section>
+        )
+    );
+}
+
+/** Every other figure, chart and list that this person may see. */
 function Details({ members, committee, advisors, teams, accounts, money, fees, activities, recent, changes }: Props) {
     return (
         <>
-            {(money || fees) && (
-                <Section title={t('Money')}>
-                    {money && (
-                        <>
-                            <Figure
-                                label={t('Income this month')}
-                                value={formatMoney(money.month.income)}
-                                note={t('So far: :amount', { amount: formatMoney(money.all.income) })}
-                                icon={IconTrendingUp}
-                                href="/transactions?type=income"
-                            />
-                            <Figure
-                                label={t('Expenses this month')}
-                                value={formatMoney(money.month.expense)}
-                                note={t('So far: :amount', { amount: formatMoney(money.all.expense) })}
-                                icon={IconTrendingDown}
-                                color="orange"
-                                href="/transactions?type=expense"
-                            />
-                        </>
-                    )}
-                    {fees && (
-                        <>
-                            <Figure
-                                label={t('Fees taken this month')}
-                                value={formatMoney(fees.month)}
-                                icon={IconCash}
-                            />
-                            <Figure
-                                label={t('Unpaid fees')}
-                                value={formatMoney(fees.owed)}
-                                note={t(':count members', { count: formatNumber(fees.members) })}
-                                icon={IconCalendarExclamation}
-                                color="orange"
-                                href="/fees"
-                            />
-                        </>
-                    )}
-                </Section>
-            )}
+            {money && money.years.length > 0 && <MoneyCharts money={money} />}
             {(members || teams || activities || advisors !== null) && (
                 <Section title={activities ? t('People and work') : t('Organization')}>
                     {members && (
@@ -260,7 +301,6 @@ function Details({ members, committee, advisors, teams, accounts, money, fees, a
                     )}
                 </Section>
             )}
-            {money && money.years.length > 0 && <MoneyCharts money={money} />}
             <div className={classes.columns}>
                 {fees && fees.months.some(({ amount }) => toPaisa(amount) !== 0) && (
                     <Card title={t('Monthly fees taken')}>
@@ -273,6 +313,10 @@ function Details({ members, committee, advisors, teams, accounts, money, fees, a
                                 title: formatMonth(part),
                                 short: formatMonthShort(part),
                                 amounts: [amount],
+                                href:
+                                    fees.category === null
+                                        ? undefined
+                                        : entriesOf({ category: fees.category, ...wholeOf(part.slice(0, 7)) }),
                             }))}
                         />
                     </Card>
@@ -296,7 +340,8 @@ function Details({ members, committee, advisors, teams, accounts, money, fees, a
                         <BarList
                             color={MAIN}
                             items={members.types.map((type) => ({
-                                key: type.name,
+                                key: type.id,
+                                href: `/members?type=${type.id}&status=active`,
                                 name: nameOf(type),
                                 value: type.count,
                                 text: formatNumber(type.count),
@@ -417,31 +462,33 @@ function Daily() {
     );
 }
 
-/** The greeting, and the money there is now. */
+/** The greeting, and the money there is now: beside each other on a computer, and below each other on a phone. */
 function Welcome({ total }: { total?: string }) {
     const { user } = useAuth();
 
     return (
-        <Sunrise p={{ base: 'md', sm: 'xl' }}>
+        <Sunrise px={{ base: 'md', sm: 'xl' }} py={{ base: 'md', sm: 'lg' }}>
             <Group justify="space-between" wrap="nowrap" align="flex-start">
                 <Text size="sm" opacity={0.85}>
                     {formatDay(today())}
                 </Text>
                 <HelpButton className="no-print" />
             </Group>
-            <Title order={1} size="h2" lh={1.4} mt="xs">
-                {t('Welcome, :name', { name: user?.name ?? '' })}
-            </Title>
-            {total !== undefined && (
-                <Anchor component={Link} href="/accounts" c="inherit" display="inline-block" mt="md">
-                    <Text size="sm" opacity={0.85}>
-                        {t('Money in all accounts')}
-                    </Text>
-                    <Text fz={{ base: 30, sm: 40 }} fw={700} lh={1.5}>
-                        <CountUp amount={total} />
-                    </Text>
-                </Anchor>
-            )}
+            <div className={classes.welcome}>
+                <Title order={1} size="h2" lh={1.4}>
+                    {t('Welcome, :name', { name: user?.name ?? '' })}
+                </Title>
+                {total !== undefined && (
+                    <Anchor component={Link} href="/accounts" c="inherit">
+                        <Text size="sm" opacity={0.85}>
+                            {t('Money in all accounts')}
+                        </Text>
+                        <Text fz={{ base: 30, sm: 36 }} fw={700} lh={1.35}>
+                            <CountUp amount={total} />
+                        </Text>
+                    </Anchor>
+                )}
+            </div>
         </Sunrise>
     );
 }
@@ -555,12 +602,14 @@ function MoneyCharts({ money }: { money: NonNullable<Props['money']> }) {
                   title: formatMonth(part),
                   short: formatMonthShort(part),
                   amounts: [income, expense],
+                  href: entriesOf(wholeOf(part.slice(0, 7))),
               }))
             : money.years.map(({ part, income, expense }) => ({
                   key: part,
                   title: formatDigits(part),
                   short: formatDigits(part),
                   amounts: [income, expense],
+                  href: entriesOf(wholeOf(part)),
               }));
 
     return (
@@ -597,10 +646,18 @@ function MoneyCharts({ money }: { money: NonNullable<Props['money']> }) {
             {(money.income_by.length > 0 || money.expense_by.length > 0) && (
                 <SimpleGrid cols={{ base: 1, lg: 2 }}>
                     <Card title={t('Where income came from this year')}>
-                        <BarList color={IN} items={bars(money.income_by)} />
+                        {money.income_by.length === 0 ? (
+                            <Text c="dimmed">{t('Nothing has been posted yet.')}</Text>
+                        ) : (
+                            <BarList color={IN} items={bars(money.income_by)} />
+                        )}
                     </Card>
                     <Card title={t('What was paid for this year')}>
-                        <BarList color={OUT} items={bars(money.expense_by)} />
+                        {money.expense_by.length === 0 ? (
+                            <Text c="dimmed">{t('Nothing has been posted yet.')}</Text>
+                        ) : (
+                            <BarList color={OUT} items={bars(money.expense_by)} />
+                        )}
                     </Card>
                 </SimpleGrid>
             )}

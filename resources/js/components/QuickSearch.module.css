@@ -33,3 +33,8 @@
         background: var(--mantine-primary-color-light);
     }
 }
+
+.hint {
+    flex: none;
+    max-width: 45%;
+}

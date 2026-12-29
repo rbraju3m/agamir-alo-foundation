@@ -107,6 +107,13 @@ body {
         }
     }
 
+    /* On the narrowest phones two fields beside each other would cut off their words. */
+    @media (max-width: 22em) {
+        .filters {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
     /* Three figures: the first in a line of its own, so that the list below comes sooner. */
     .figures > div:first-of-type {
         grid-column: 1 / -1;
@@ -150,6 +157,11 @@ tbody tr:has(a[href]) {
     .paper-only {
         display: none !important;
     }
+}
+
+/* Digits of one width, so that amounts below each other can be compared. */
+.mantine-Table-td {
+    font-variant-numeric: tabular-nums;
 }
 
 .mantine-Table-thead {

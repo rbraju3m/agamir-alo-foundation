@@ -24,6 +24,8 @@ import { Figure } from '@/components/Figure';
 import { ListFooter } from '@/components/ListFooter';
 import { PageHeader } from '@/components/PageHeader';
 import { RowCard } from '@/components/RowCard';
+import { SortSelect } from '@/components/SortSelect';
+import { SortTitle } from '@/components/SortTitle';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatDate, formatDigits, formatMoney, formatMonth, formatNumber, nameOf, t } from '@/lib/i18n';
 import { useAuth } from '@/lib/useAuth';
@@ -44,6 +46,7 @@ type Debtor = MemberSummary & {
 type Props = {
     members: Paginated<Debtor>;
     filters: Filters;
+    sort: string;
     totals: { owed: string; members: number; collected: string };
     is_set_up: boolean;
     earliest: string | null;
@@ -52,7 +55,10 @@ type Props = {
     missing: { months: number; members: number; amount: string } | null;
 };
 
-export default function Fees({ members, filters, totals, is_set_up, earliest, starts, missing }: Props) {
+/** The order that needs no word in the address. */
+const USUAL = '-owed';
+
+export default function Fees({ members, filters, sort, totals, is_set_up, earliest, starts, missing }: Props) {
     const { can } = useAuth();
     const [search, setSearch] = useState(filters.search);
     const [busy, setBusy] = useState(false);
@@ -64,12 +70,13 @@ export default function Fees({ members, filters, totals, is_set_up, earliest, st
             onSuccess: () => setStarting('open'),
             onFinish: () => setStarting((now) => (now === 'asked' ? null : now)),
         });
-    const show = (changes: Partial<Filters>) =>
+    const show = (changes: Partial<Filters>, order = sort) =>
         router.get(
             '/fees',
-            { ...filters, search, ...changes },
+            { ...filters, search, ...changes, ...(order === USUAL ? {} : { sort: order }) },
             { preserveState: true, preserveScroll: true, replace: true },
         );
+    const sorting = { sort, onSort: (order: string) => show({}, order) };
     const searchSoon = useDebouncedCallback((text: string) => show({ search: text }), 300);
 
     return (
@@ -82,7 +89,6 @@ export default function Fees({ members, filters, totals, is_set_up, earliest, st
                 )}
                 {can('fees.exempt') && is_set_up && (
                     <Button
-                        px={{ base: 4, xs: 'md' }}
                         variant="default"
                         leftSection={<IconCalendarPlus size={18} aria-hidden />}
                         loading={starting === 'asked'}
@@ -161,11 +167,42 @@ export default function Fees({ members, filters, totals, is_set_up, earliest, st
                             { value: 'all', label: t('All') },
                         ]}
                     />
+                    <SortSelect
+                        phoneOnly
+                        wide
+                        {...sorting}
+                        data={[
+                            { value: '-owed', label: t('Owes most first') },
+                            { value: 'owed', label: t('Owes least first') },
+                            { value: 'since', label: t('Unpaid longest first') },
+                            { value: '-since', label: t('Unpaid shortest first') },
+                            { value: 'paid', label: t('Paid longest ago first') },
+                            { value: '-paid', label: t('Paid last first') },
+                        ]}
+                    />
                 </Group>
                 {members.data.length === 0 ? (
                     <>
                         <EmptyState
-                            text={filters.show === 'owing' ? t('Nobody owes a monthly fee.') : t('Nobody was found.')}
+                            text={
+                                filters.show === 'owing' && filters.search === ''
+                                    ? t('Nobody owes a monthly fee.')
+                                    : t('Nobody was found.')
+                            }
+                            action={
+                                filters.search !== '' && (
+                                    <Button
+                                        variant="light"
+                                        onClick={() => {
+                                            searchSoon.cancel();
+                                            setSearch('');
+                                            show({ search: '', show: 'all' });
+                                        }}
+                                    >
+                                        {t('Show everyone')}
+                                    </Button>
+                                )
+                            }
                         />
                         {totals.members === 0 && is_set_up && can('fees.exempt') && (
                             <Text ta="center" px="md" pb="xl" c="dimmed">
@@ -189,9 +226,9 @@ export default function Fees({ members, filters, totals, is_set_up, earliest, st
                                         <Table.Tr>
                                             <Table.Th>{t('Member')}</Table.Th>
                                             <Table.Th>{t('Status')}</Table.Th>
-                                            <Table.Th>{t('Unpaid since')}</Table.Th>
-                                            <Table.Th>{t('Last payment')}</Table.Th>
-                                            <Table.Th ta="right">{t('Owes')}</Table.Th>
+                                            <SortTitle label={t('Unpaid since')} first="since" {...sorting} />
+                                            <SortTitle label={t('Last payment')} first="-paid" {...sorting} />
+                                            <SortTitle label={t('Owes')} first="-owed" right {...sorting} />
                                             <Table.Th className="no-print" />
                                         </Table.Tr>
                                     </Table.Thead>

@@ -37,9 +37,27 @@
     border-radius: 4px;
 
     &:hover,
-    &:focus-visible {
+    &:focus-visible,
+    &[data-chosen] {
         background: var(--mantine-color-default-hover);
     }
+}
+
+/* The month or year that was tapped, in words. */
+.shown {
+    display: grid;
+    gap: 0.2rem;
+    margin-top: var(--mantine-spacing-md);
+    padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+    border-radius: var(--mantine-radius-md);
+    background: var(--mantine-color-default-hover);
+}
+
+/* The colour of a series before its amount in the small window. */
+.stroke {
+    width: 12px;
+    height: 3px;
+    border-radius: 2px;
 }
 
 .column {
@@ -76,6 +94,31 @@
     width: 12px;
     height: 12px;
     border-radius: 3px;
+}
+
+.bars {
+    display: grid;
+    gap: 0.25rem;
+    margin-inline: -0.5rem;
+}
+
+.still,
+.opens {
+    display: block;
+    padding: 0.35rem 0.5rem;
+    border-radius: var(--mantine-radius-sm);
+    color: inherit;
+    text-decoration: none;
+}
+
+.opens {
+    @mixin hover {
+        background: var(--mantine-color-default-hover);
+    }
+
+    &:active {
+        background: var(--mantine-primary-color-light);
+    }
 }
 
 .track {

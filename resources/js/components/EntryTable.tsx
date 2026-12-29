@@ -5,11 +5,14 @@ import { IconArrowsExchange } from '@tabler/icons-react';
 import { formatDate, formatDigits, formatMoney, nameOf, t, today, yesterday } from '@/lib/i18n';
 import { entryTypeLabels, labelOf, stageLabels } from '@/lib/labels';
 import { pictureOf } from '@/lib/pictures';
+import { columnOf, type Sorting } from '@/lib/sort';
 import type { Entry } from '@/types';
 
+import { CheckButton } from './CheckButton';
 import { PartyName, partyText } from './PartyName';
 import { PhoneTable } from './PhoneTable';
 import { RowCard } from './RowCard';
+import { SortTitle } from './SortTitle';
 import { StatusBadge } from './StatusBadge';
 
 type Props = {
@@ -18,6 +21,10 @@ type Props = {
     hide?: ('party' | 'account' | 'stage')[];
     /** The balance after each entry, for a statement. */
     withBalance?: boolean;
+    /** For a list that can be put in another order. */
+    sorting?: Sorting;
+    /** For someone who may approve: opens the panel that shows what waits. */
+    onCheck?: (id: number) => void;
 };
 
 /** Money that came in is green with a plus, money that went out has a minus. */
@@ -38,14 +45,17 @@ const dayName = (date: string) =>
 const titleOf = (entry: Entry) => (entry.category ? nameOf(entry.category) : labelOf(entryTypeLabels, entry.type));
 
 /** The same list for a phone: a picture, what it was for and how much, under the day. */
-function EntryCards({ entries, hide = [], withBalance = false }: Props) {
+function EntryCards({ entries, hide = [], withBalance = false, sorting, onCheck }: Props) {
+    // By amount, every line would have a day of its own above it.
+    const byDay = !sorting || columnOf(sorting.sort) === 'date';
+
     return entries.map((entry, index) => {
         const counts = entry.stage === 'posted' || entry.stage === 'reversed';
         const Picture = entry.category ? pictureOf(entry.category) : IconArrowsExchange;
 
         return (
             <div key={entry.id}>
-                {entry.date !== entries[index - 1]?.date && (
+                {byDay && entry.date !== entries[index - 1]?.date && (
                     <Text size="sm" fw={650} c="dimmed" px="md" pt="md" pb={6}>
                         {dayName(entry.date)}
                     </Text>
@@ -67,6 +77,7 @@ function EntryCards({ entries, hide = [], withBalance = false }: Props) {
                     lines={
                         <>
                             {[
+                                !byDay && dayName(entry.date),
                                 !hide.includes('party') && partyText(entry.party),
                                 !hide.includes('account') && nameOf(entry.account),
                             ]
@@ -92,7 +103,9 @@ function EntryCards({ entries, hide = [], withBalance = false }: Props) {
                             )}
                         </>
                     }
-                />
+                >
+                    {onCheck && <CheckButton of={titleOf(entry)} onClick={() => onCheck(entry.id)} />}
+                </RowCard>
             </div>
         );
     });
@@ -112,7 +125,7 @@ export function EntryTable(props: Props) {
     );
 }
 
-function WideTable({ entries, hide = [], withBalance = false }: Props) {
+function WideTable({ entries, hide = [], withBalance = false, sorting, onCheck }: Props) {
     const shows = (column: 'party' | 'account' | 'stage') => !hide.includes(column);
 
     return (
@@ -120,13 +133,22 @@ function WideTable({ entries, hide = [], withBalance = false }: Props) {
             <Table highlightOnHover>
                 <Table.Thead>
                     <Table.Tr>
-                        <Table.Th>{t('Date')}</Table.Th>
+                        {sorting ? (
+                            <SortTitle label={t('Date')} first="-date" {...sorting} />
+                        ) : (
+                            <Table.Th>{t('Date')}</Table.Th>
+                        )}
                         <Table.Th>{t('What for')}</Table.Th>
                         {shows('party') && <Table.Th>{t('From or to')}</Table.Th>}
                         {shows('account') && <Table.Th>{t('Account')}</Table.Th>}
                         {shows('stage') && <Table.Th>{t('Status')}</Table.Th>}
-                        <Table.Th ta="right">{t('Amount')}</Table.Th>
+                        {sorting ? (
+                            <SortTitle label={t('Amount')} first="-amount" right {...sorting} />
+                        ) : (
+                            <Table.Th ta="right">{t('Amount')}</Table.Th>
+                        )}
                         {withBalance && <Table.Th ta="right">{t('Balance')}</Table.Th>}
+                        {onCheck && <Table.Th className="no-print" />}
                     </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -162,6 +184,11 @@ function WideTable({ entries, hide = [], withBalance = false }: Props) {
                             {withBalance && (
                                 <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
                                     {formatMoney(entry.balance ?? '0.00')}
+                                </Table.Td>
+                            )}
+                            {onCheck && (
+                                <Table.Td ta="right" className="no-print">
+                                    <CheckButton of={titleOf(entry)} onClick={() => onCheck(entry.id)} />
                                 </Table.Td>
                             )}
                         </Table.Tr>

@@ -1,0 +1,32 @@
+.content {
+    display: flex;
+    flex-direction: column;
+}
+
+.body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+.words {
+    flex: 1;
+}
+
+/* The decision stays in sight, however much there is to read. */
+.actions {
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: var(--mantine-spacing-sm);
+    margin: var(--mantine-spacing-md) calc(var(--mantine-spacing-md) * -1) calc(var(--mantine-spacing-md) * -1);
+    padding: var(--mantine-spacing-md);
+    padding-bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom));
+    background: var(--mantine-color-body);
+    border-top: 1px solid var(--mantine-color-default-border);
+
+    & > * {
+        padding-inline: var(--mantine-spacing-xs);
+    }
+}

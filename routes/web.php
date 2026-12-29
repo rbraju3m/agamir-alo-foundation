@@ -23,6 +23,7 @@ use App\Http\Controllers\MemberDocumentController;
 use App\Http\Controllers\MemberImportController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\Setup\FeeSetupController;
 use App\Http\Controllers\Setup\FinanceSetupController;
@@ -43,6 +44,9 @@ Route::middleware(['auth', 'ready', 'tracked'])->group(function () {
     Route::get('/account', [AccountController::class, 'show'])->name('account.show');
     Route::get('/account/phone-code', [AccountController::class, 'phoneCode'])->name('account.phone-code');
     Route::put('/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:6,1')->name('account.password');
+
+    // Open to everyone who is signed in: the service leaves out what someone may not see.
+    Route::get('/search', SearchController::class)->name('search');
 
     // Looking someone up to place them. The gate lists who needs it.
     Route::get('/members/choices', [MemberController::class, 'choices'])->name('members.choices')->can(Ability::CHOOSE_MEMBERS);

@@ -38,6 +38,7 @@ import { OfflineBanner } from '@/components/OfflineBanner';
 import { QuickSearch } from '@/components/QuickSearch';
 import { locale, t } from '@/lib/i18n';
 import { navigation, placeOf } from '@/lib/nav';
+import { forgetRecent } from '@/lib/recent';
 import { useAuth } from '@/lib/useAuth';
 
 import { BottomBar } from './BottomBar';
@@ -164,7 +165,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
                                 )}
                                 <Menu.Item
                                     leftSection={<IconLogout size={18} />}
-                                    onClick={() => router.post('/logout')}
+                                    onClick={() => {
+                                        forgetRecent();
+                                        router.post('/logout');
+                                    }}
                                 >
                                     {t('Sign out')}
                                 </Menu.Item>

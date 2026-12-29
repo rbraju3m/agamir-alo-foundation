@@ -254,7 +254,7 @@ test('whoever places members can look them up, and nobody else', function () {
 });
 
 test('no address is left without a permission by mistake', function () {
-    $open = ['dashboard', 'guide', 'account.show', 'account.password', 'account.phone-code']; // For everyone who is signed in.
+    $open = ['dashboard', 'guide', 'account.show', 'account.password', 'account.phone-code', 'search']; // For everyone who is signed in.
     $unprotected = collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($route) => in_array('ready', $route->gatherMiddleware(), true))
         ->reject(fn ($route) => collect($route->gatherMiddleware())->contains(fn ($name) => is_string($name) && str_starts_with($name, 'can:')))
