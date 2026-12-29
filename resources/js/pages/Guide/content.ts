@@ -1,6 +1,7 @@
 import {
     IconAdjustments,
     IconAward,
+    IconBell,
     IconBuildingBank,
     IconBuildingCommunity,
     IconCalendarEvent,
@@ -138,10 +139,13 @@ export const topics: Topic[] = [
                 steps: [
                     w('Large buttons for the work of every day.', 'রোজকার কাজের বড় বোতাম।'),
                     w('Here you find a member, a receipt or a page.', 'সদস্য, রসিদ বা পাতা খুঁজতে এখানে চাপুন।'),
-                    w('Tap here to choose other colours.', 'রং বদলাতে এখানে চাপুন।'),
                     w(
-                        'Your own account, the language and {Sign out} are here.',
-                        'আপনার অ্যাকাউন্ট, ভাষা ও {Sign out} এখানে আছে।',
+                        'The bell tells you what waits for you. The red number says how many are new.',
+                        'আপনার জন্য কোনো কাজ থাকলে ঘণ্টায় জানা যায়। লাল সংখ্যাটি বলে নতুন কয়টি।',
+                    ),
+                    w(
+                        'Your own account, the language, {Colours} and {Sign out} are here.',
+                        'আপনার অ্যাকাউন্ট, ভাষা, {Colours} ও {Sign out} এখানে আছে।',
                     ),
                     w('A short explanation of the page you are on.', 'যে পাতায় আছেন তার ছোট নিয়ম এখানে পাবেন।'),
                     w('Tap here to come back home.', 'হোমে ফিরতে এখানে চাপুন।'),
@@ -184,6 +188,59 @@ export const topics: Topic[] = [
             w(
                 'You see only the buttons and pages that belong to your work. Others may see more or fewer.',
                 'আপনার কাজের বোতাম ও পাতাগুলোই শুধু দেখবেন। অন্যরা কম বা বেশি দেখতে পারেন।',
+            ),
+        ],
+    },
+    {
+        id: 'notices',
+        group: 'start',
+        icon: IconBell,
+        title: w('Notifications under the bell', 'ঘণ্টার নোটিফিকেশন'),
+        intro: w(
+            'The bell tells you when work waits for you, and what became of your own work.',
+            'আপনার জন্য কোনো কাজ থাকলে, বা আপনার কাজের কোনো খবর হলে ঘণ্টায় জানা যায়।',
+        ),
+        href: '/notifications',
+        parts: [
+            {
+                picture: 'notices',
+                steps: [
+                    w(
+                        'Tap the bell at the top of any page. The red number says how many are new.',
+                        'যেকোনো পাতার উপরে ঘণ্টার ছবিতে চাপুন। লাল সংখ্যাটি বলে নতুন কয়টি।',
+                    ),
+                    w('Tap a line to open what it is about.', 'কোনো লেখায় চাপলে সেই হিসাব বা সদস্যের পাতা খুলবে।'),
+                    w('A dot means that you have not read it yet.', 'গোল চিহ্ন থাকলে সেটি এখনো পড়া হয়নি।'),
+                    w('Tap here when you have read them all.', 'সব দেখা হয়ে গেলে এখানে চাপুন।'),
+                    w('The older ones are here too.', 'আগের গুলোও এখানে পাবেন।'),
+                ],
+            },
+            {
+                title: w('What you hear about', 'কী কী জানা যায়'),
+                steps: [
+                    w(
+                        'Something waits for you: an expense, a new member or a wrong entry to be reversed.',
+                        'কোনো কাজ আপনার অপেক্ষায় আছে। যেমন খরচ, নতুন সদস্য বা ভুল হিসাব বাতিল।',
+                    ),
+                    w(
+                        'Someone approved, returned or refused what you wrote. The reason stands there too.',
+                        'আপনার লেখা কেউ অনুমোদন করেছেন, ফেরত দিয়েছেন বা নাকচ করেছেন। কারণও লেখা থাকে।',
+                    ),
+                    w(
+                        'Each day, what is still waiting, and who owes fees.',
+                        'প্রতিদিন একবার, যা এখনো বাকি আছে এবং কার চাঁদা বাকি।',
+                    ),
+                ],
+            },
+        ],
+        notes: [
+            w(
+                'You hear only about what belongs to your work. When somebody else has done it, it is no longer new to you.',
+                'আপনার কাজের খবরই শুধু পাবেন। অন্য কেউ কাজটি করে ফেললে সেটি আর নতুন দেখাবে না।',
+            ),
+            w(
+                'It works while the application is open. No SMS is sent.',
+                'অ্যাপ খোলা থাকলে তবেই জানা যায়। কোনো এসএমএস যায় না।',
             ),
         ],
     },

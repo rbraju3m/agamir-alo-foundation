@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Request;
 
-/** Writes the audit log. Call it inside the database transaction that saves the change. */
+/** Writes the audit log, which also tells the people who should hear of it. Call it inside the database transaction that saves the change. */
 class Audit
 {
     /**
@@ -26,7 +26,7 @@ class Audit
     ): AuditLog {
         $by = $userId ?? Auth::id();
 
-        return AuditLog::create([
+        $log = AuditLog::create([
             'user_id' => $by,
             'sign_in_id' => SignIns::currentId($by === null ? null : (int) $by),
             'event' => $event,
@@ -39,5 +39,11 @@ class Audit
             'reason' => $reason,
             'ip_address' => app()->runningInConsole() && ! app()->runningUnitTests() ? null : Request::ip(),
         ]);
+
+        if ($subject !== null) {
+            app(Notices::class)->hear($log, $subject);
+        }
+
+        return $log;
     }
 }

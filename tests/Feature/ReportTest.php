@@ -325,7 +325,7 @@ test('dates and amounts on paper look like those on the screen', function () {
 
 test('reports about members count their rows and leave out the member number', function () {
     $this->actingAs(superAdmin());
-    $members = collect([701, 702, 703])->map(fn (int $number): Member => Member::factory()->create(['member_no' => $number, 'status' => MemberStatus::Active]));
+    $members = collect([701, 702, 703])->map(fn (int $number): Member => Member::factory()->create(['member_no' => $number, 'status' => MemberStatus::Active, 'mobile' => null]));
     $list = reportPage('members/list');
     expect($list->columns[0])->toMatchArray(['title' => __('SL'), 'kind' => 'serial'])
         ->and(array_map(fn (array $row): mixed => $row['cells'][0], $list->rows))->toBe(range(1, count($list->rows)))

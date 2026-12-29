@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $permanent_post
  * @property string|null $permanent_thana
  * @property string|null $permanent_district
+ * @property int|null $created_by
  */
 class Member extends Model
 {

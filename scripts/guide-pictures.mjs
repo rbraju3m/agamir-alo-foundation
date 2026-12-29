@@ -95,6 +95,8 @@ const pictures = (t) => {
     const order = (page) => page.locator('main').getByRole('combobox', { name: t('Order of the list') });
     // The panel in which someone decides about what waits.
     const panel = (page) => page.getByRole('dialog');
+    // Its name also says how many are new.
+    const bell = (page) => page.locator('header').getByRole('button', { name: new RegExp(`^${t('Notifications')}`) });
     const check = async (page) => {
         await page.locator('main button:visible', { hasText: t('Check') }).first().click();
         await button(panel(page), 'Approve').waitFor();
@@ -107,8 +109,9 @@ const pictures = (t) => {
 
     return {
         'sign-in': { guest: true, url: '/login', height: 880, marks: (p) => [p.locator('[autocomplete=username]'), p.locator('[autocomplete=current-password]'), button(p, 'Show the password'), p.getByText(t('Stay signed in')), button(p, 'Sign in'), p.locator('a[href^="tel:"]')] },
-        home: { url: '/dashboard', marks: (p) => [p.locator('main section a').first(), p.locator('header').getByRole('button', { name: t('Search') }).first(), p.locator('header').getByRole('button', { name: t('Colours') }), p.locator('header [aria-haspopup=menu]').last(), button(p, 'Help'), bar(p).locator('a').first(), bar(p).locator('button').last()] },
+        home: { url: '/dashboard', marks: (p) => [p.locator('main section a').first(), p.locator('header').getByRole('button', { name: t('Search') }).first(), bell(p), p.locator('header [aria-haspopup=menu]').last(), button(p, 'Help'), bar(p).locator('a').first(), bar(p).locator('button').last()] },
         'home-computer': { url: '/dashboard', width: 1280, height: 720, marks: (p) => [p.locator('nav a').nth(1), p.locator('header').getByRole('button', { name: t('Search') }).first(), p.locator('header').getByRole('button', { name: t.language === 'bn' ? 'English' : 'বাংলা' }), p.locator('header [aria-haspopup=menu]').last()] },
+        notices: { url: '/dashboard', height: 760, first: async (p) => { await bell(p).click(); await link(panel(p), 'See all notifications').waitFor(); }, marks: (p) => [null, panel(p).locator('[data-unread]').first(), null, button(panel(p), 'Mark all as read'), link(panel(p), 'See all notifications')] },
         account: { url: '/account', height: 900, marks: (p) => [button(p, 'Change password'), card(p, 'Your details'), card(p, 'Colours')] },
         'fee-find': { url: '/fees/collection', marks: (p) => [p.getByPlaceholder(t('Search by name or number')), firstMember(p).nth(1)] },
         'fee-amount': { url: '/fees/collection', height: 600, first: (p) => takeFee(p), marks: (p) => [tile(p, t('One month')), tile(p, t('All that is unpaid')), tile(p, t('Another amount')), submit(p)] },

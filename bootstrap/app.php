@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureAccountIsReady;
 use App\Http\Middleware\EnsureNotUnderMaintenance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RemindOfTheDay;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TrackVisit;
@@ -25,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [SecurityHeaders::class, SetLocale::class, EnsureNotUnderMaintenance::class, HandleInertiaRequests::class]);
         // Written by the browser, and only two words from a fixed list.
         $middleware->encryptCookies(except: [Appearance::COOKIE]);
-        $middleware->alias(['ready' => EnsureAccountIsReady::class, 'tracked' => TrackVisit::class]);
+        $middleware->alias(['ready' => EnsureAccountIsReady::class, 'tracked' => TrackVisit::class, 'reminded' => RemindOfTheDay::class]);
         // The live site is behind Cloudflare, which passes on the address of the visitor. Nobody else is believed.
         $middleware->trustProxies(at: Cloudflare::ADDRESSES, headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
     })

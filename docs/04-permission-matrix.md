@@ -160,6 +160,8 @@ Without `beneficiaries.view`, a user sees that an expense helped a person, but n
 | `GET /dashboard` | Signed in; each part follows its module's view permission |
 | `GET /search` (finds records while typing, answers with JSON) | Signed in; each kind of record is looked for only with its own view permission, and people who received help only with `beneficiaries.view` |
 | `POST /ask` ("Ask AI", answers with JSON) | Signed in, at most ten questions a minute; answers only from the user guide, whose text is not secret |
+| `GET /notifications`, `POST /notifications/read`, `/notifications/seen` and `/notifications/{id}/open` | Signed in; only one's own notifications, with details only of records that the person may see |
+| `GET /notifications/recent` (the bell, answers with JSON) | Signed in; the same, and not counted as working (rule N7) |
 | `GET /guide/{topic?}` | Signed in; the page shows only topics about work the person may do. The text itself is not secret |
 | `GET /reports/members/{report?}`, without a name the list of reports | `reports.members` |
 | `GET /reports/activities/{report?}` | `reports.activities` |

@@ -75,6 +75,7 @@ erDiagram
     permissions ||--o{ permission_role : allows
     users ||--o{ audit_logs : causes
     users ||--o{ sign_ins : starts
+    users ||--o{ notices : hears
     sign_ins ||--o{ page_visits : has
     sign_ins |o--o{ audit_logs : has
     import_batches ||--o{ import_rows : contains
@@ -309,6 +310,8 @@ Paid, Partial and Unpaid are calculated, not stored. A month of the source `adva
 **sign_ins**: `user_id`, `ip_address`?, `device_type`? (phone, tablet, computer), `device`?, `platform`?, `browser`?, `user_agent`?, `is_remembered`, `created_at`, `last_seen_at`, `ended_at`? (empty when someone left without signing out).
 
 **page_visits**: `sign_in_id`, `path`, `subject`?, `ip_address`?, `created_at`. Removed after a year.
+
+**notices**: `user_id`, `kind` (such as `expense.approve`), `subject_type`? and `subject_id`? (the record; empty for a reminder), `actor_id`? (who did it), `data`? (json: the number of the audit line that has the reason, or how many members an import has), `seen_at`? (the bell was opened), `read_at`? (opened, or dealt with by someone), `created_at`. Never a name or an amount. Removed 90 days after it was read, and in any case after a year.
 
 **settings**: `key` (unique), `value` (json). Includes organization details, fee start month, the longest advance payment, team rules and the books-locked-until date.
 

@@ -7,6 +7,7 @@ import {
     Burger,
     Group,
     Menu,
+    Modal,
     NavLink,
     ScrollArea,
     Text,
@@ -21,12 +22,13 @@ import {
     IconLayoutSidebarLeftCollapse,
     IconLayoutSidebarLeftExpand,
     IconLogout,
+    IconPalette,
     IconTool,
     IconUserCircle,
 } from '@tabler/icons-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { AppearanceButton } from '@/components/AppearancePicker';
+import { AppearanceButton, AppearanceChoices } from '@/components/AppearancePicker';
 import { AskAi } from '@/components/AskAi';
 import { Brand } from '@/components/Brand';
 import { PageShapes, useLoading } from '@/components/PageLoading';
@@ -36,6 +38,7 @@ import { InstallBanner, InstallItem, PhoneWindow } from '@/components/InstallApp
 import { LanguageButton } from '@/components/LanguageButton';
 import { Logo } from '@/components/Logo';
 import { MaintenanceBanner, MaintenanceForm } from '@/components/Maintenance';
+import { NoticeBell } from '@/components/NoticeBell';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { QuickSearch } from '@/components/QuickSearch';
 import { locale, t } from '@/lib/i18n';
@@ -52,6 +55,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     const [opened, { toggle, close }] = useDisclosure();
     const [phoning, setPhoning] = useState(false);
     const [maintaining, setMaintaining] = useState(false);
+    const [colouring, setColouring] = useState(false);
     const [narrow, setNarrow] = useLocalStorage({
         key: 'narrow-menu',
         defaultValue: false,
@@ -128,10 +132,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
                             <LanguageButton />
                         </Box>
                         <Group gap={4} wrap="nowrap">
-                            <AppearanceButton />
-                            <Box visibleFrom="sm">
+                            {!user?.must_change_password && <NoticeBell />}
+                            <Group gap={4} wrap="nowrap" visibleFrom="sm">
+                                <AppearanceButton />
                                 <FullScreenButton />
-                            </Box>
+                            </Group>
                         </Group>
                         <Menu position="bottom-end" width={220}>
                             <Menu.Target>
@@ -155,6 +160,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
                                     onClick={() => router.put('/locale', { locale: otherLocale })}
                                 >
                                     {otherLocale === 'bn' ? 'বাংলা' : 'English'}
+                                </Menu.Item>
+                                <Menu.Item
+                                    hiddenFrom="sm"
+                                    leftSection={<IconPalette size={18} />}
+                                    onClick={() => setColouring(true)}
+                                >
+                                    {t('Colours')}
                                 </Menu.Item>
                                 <Menu.Item
                                     visibleFrom="md"
@@ -289,6 +301,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 isOpen={opened}
             />
             {phoning && <PhoneWindow onClose={() => setPhoning(false)} />}
+            <Modal opened={colouring} onClose={() => setColouring(false)} title={t('Colours')}>
+                <AppearanceChoices />
+            </Modal>
             {maintaining && <MaintenanceForm onClose={() => setMaintaining(false)} />}
         </AppShell>
     );

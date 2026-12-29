@@ -79,6 +79,25 @@ export const formatMonth = (month: string) => months.format(new Date(`${month.sl
 export const formatPeriod = (from: string, to: string | null, open?: string) =>
     [formatDate(from), to ? formatDate(to) : open].filter(Boolean).join(' – ');
 
+const ago = new Intl.RelativeTimeFormat(region, { numeric: 'auto' });
+
+/** "5 minutes ago" or "yesterday", and after a week the date. */
+export const formatAgo = (iso: string) => {
+    const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+
+    if (minutes < 1) {
+        return t('Just now');
+    }
+
+    return minutes < 60
+        ? ago.format(-minutes, 'minute')
+        : minutes < 1440
+          ? ago.format(-Math.floor(minutes / 60), 'hour')
+          : minutes < 10080
+            ? ago.format(-Math.floor(minutes / 1440), 'day')
+            : formatDateTime(iso);
+};
+
 /** Today in Bangladesh, as 2026-12-25. */
 export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Dhaka' }).format(new Date());
 

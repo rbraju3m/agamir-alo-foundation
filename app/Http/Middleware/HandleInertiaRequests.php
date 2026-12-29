@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Services\Access;
 use App\Services\AskAi;
 use App\Services\Maintenance;
+use App\Services\Notices;
 use App\Services\Parts;
 use App\Services\Settings;
 use App\Support\Appearance;
@@ -45,6 +46,7 @@ class HandleInertiaRequests extends Middleware
                 'must_change_password' => $user->must_change_password,
                 'can' => array_values(array_diff(app(Access::class)->abilitiesOf($user), app(Parts::class)->hidden())),
             ],
+            'news' => fn (): array => $user === null ? ['count' => 0, 'last' => 0] : Notices::newsFor($user),
             'hidden' => fn (): array => app(Parts::class)->hidden(),
             'flash' => fn (): array => [
                 'success' => $request->session()->get('success'),

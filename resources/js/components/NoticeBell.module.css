@@ -1,0 +1,42 @@
+.number {
+    font-weight: 700;
+    pointer-events: none;
+    animation: arrive 260ms ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes arrive {
+    from {
+        opacity: 0;
+        scale: 0.4;
+    }
+}
+
+.window {
+    overflow: hidden;
+}
+
+.head {
+    min-height: 3.25rem;
+    padding: 0.5rem var(--mantine-spacing-md);
+    border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.all {
+    padding: 0.6rem;
+    border-top: 1px solid var(--mantine-color-default-border);
+}
+
+/* On a phone the lines go from side to side. */
+.body {
+    padding: 0;
+}
+
+.read {
+    justify-content: flex-end;
+    padding: 0 0.5rem 0.5rem;
+    border-bottom: 1px solid var(--mantine-color-default-border);
+}

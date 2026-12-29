@@ -249,3 +249,14 @@ Every change to money, accounts or locked months first takes one lock, the `tran
 - **Q3.** The system keeps no questions or answers. The conversation is gone when the page is loaded again or someone signs out.
 - **Q4.** All users together have a number of questions a day (60), a little below what Cloudflare gives for free. The day begins at 6 in the morning in Dhaka.
 - **Q5.** The browser never speaks with Cloudflare itself and never gets the token.
+
+## 14. Notifications
+
+- **N1.** Work that waits is told to every active user whose permissions let them do it: an expense to approve or to post, income that its writer may not post, a reversal to decide, a new member to approve. Nobody is asked to approve an expense they wrote, changed or sent.
+- **N2.** What becomes of someone's work is told to them: an expense to its writer and its sender, a reversal to who asked for it and, when approved, to the writer of the entry, a member to who added them. The reason is shown with it.
+- **N3.** Nobody is told of what they did themselves. Fees taken, transfers, the old books and each single member of an import tell nobody; members of an import that wait for approval are one message.
+- **N4.** When a decision is made, or the expense is changed or cancelled, the waiting is over for everyone who was told.
+- **N5.** At the first page of each day people are reminded of what has waited for them since before that day, of members with unpaid fees (those who may see and take fees), and of absences under C10 (while meetings are in use). New reminders take the place of the old ones.
+- **N6.** A notification keeps no name and no amount. They are looked up for the reader, with the permissions they have at that moment, so a person who received help stays hidden, and someone who lost a permission sees no details.
+- **N7.** The bell asks for news once a minute, but not when the page is out of sight or was not touched for ten minutes. It does not count as working: it neither changes when someone was last seen nor adds an opened page.
+- **N8.** Everyone sees and changes only their own notifications.

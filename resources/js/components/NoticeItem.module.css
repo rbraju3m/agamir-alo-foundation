@@ -1,0 +1,82 @@
+.item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.85rem var(--mantine-spacing-md);
+    border-top: 1px solid var(--mantine-color-default-border);
+    transition: background-color 120ms ease;
+
+    &:first-child {
+        border-top: 0;
+    }
+
+    &[data-unread] {
+        /* Lighter than the circle of a picture, which can have the same colour. */
+        background: color-mix(in srgb, var(--mantine-primary-color-light) 45%, transparent);
+    }
+
+    @mixin hover {
+        background: var(--mantine-color-default-hover);
+
+        &[data-unread] {
+            background: color-mix(in srgb, var(--mantine-primary-color-light) 80%, transparent);
+        }
+    }
+
+    /* The list has no room for an outline around its lines. */
+    &:focus-visible {
+        outline-offset: -3px;
+    }
+}
+
+.words {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    & > * {
+        display: block;
+    }
+}
+
+.text {
+    line-height: 1.45;
+
+    [data-unread] & {
+        font-weight: 600;
+    }
+}
+
+.line,
+.people {
+    margin-top: 0.15rem;
+    font-size: var(--mantine-font-size-sm);
+    line-height: 1.45;
+}
+
+.people {
+    margin-top: 0.4rem;
+    padding: 0.4rem 0.7rem;
+    border-radius: var(--mantine-radius-md);
+    background: var(--mantine-color-body);
+
+    & > * {
+        display: block;
+    }
+}
+
+.when {
+    margin-top: 0.25rem;
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-xs);
+}
+
+.dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    margin-top: 0.45rem;
+    border-radius: 50%;
+    background: var(--mantine-primary-color-filled);
+}

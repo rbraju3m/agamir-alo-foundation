@@ -24,6 +24,7 @@ import { t } from './i18n';
 /** The topic of the user guide (pages/Guide/content.ts) about a page, by its address. */
 export const guide: Record<string, string> = {
     '/dashboard': 'home',
+    '/notifications': 'notices',
     '/account': 'account',
     '/fees/collection': 'take-fee',
     '/fees': 'who-owes',

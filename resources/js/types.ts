@@ -64,6 +64,8 @@ export type SharedProps = {
     phone_url: string | null;
     /** Whether "Ask AI" is set up. */
     ask_ai: boolean;
+    /** What the bell has not shown yet: how many, and the newest of them. */
+    news: News;
     appearance: Appearance;
 };
 
@@ -104,6 +106,22 @@ export type Entry = {
         | null;
     reference_no: string | null;
     description: string | null;
+};
+
+export type News = { count: number; last: number };
+
+/** One line under the bell, as App\Services\Notices::describe() sends it. `lib/notices.ts` has the words. */
+export type Notice = {
+    id: number;
+    kind: string;
+    at: string;
+    is_read: boolean;
+    actor: string | null;
+    entry: Entry | null;
+    member: MemberSummary | null;
+    reason: string | null;
+    /** What a reminder is about, as it is now. */
+    waits: { count: number; total?: string; people?: (Choice & { amount: string | null })[] } | null;
 };
 
 /** The part of a fee payment that covers one month. */

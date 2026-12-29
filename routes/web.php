@@ -22,6 +22,7 @@ use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MemberDocumentController;
 use App\Http\Controllers\MemberImportController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SearchController;
@@ -39,7 +40,11 @@ Route::put('/locale', LocaleController::class)->name('locale');
 Route::get('/manifest.webmanifest', AppManifestController::class)->name('manifest');
 Route::get('/logo', [SettingsController::class, 'logo'])->name('logo');
 
-Route::middleware(['auth', 'ready', 'tracked'])->group(function () {
+// The bell asks for news by itself, so this must not count as somebody working (rule N7). It has a counter of its own:
+// otherwise its questions would use up the attempts for changing a password or asking the AI.
+Route::get('/notifications/recent', [NotificationController::class, 'recent'])->middleware(['auth', 'ready', 'throttle:60,1,bell'])->name('notifications.recent');
+
+Route::middleware(['auth', 'ready', 'tracked', 'reminded'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::inertia('/guide/{topic?}', 'Guide/Index')->where('topic', '[a-z-]+')->name('guide');
     Route::get('/account', [AccountController::class, 'show'])->name('account.show');
@@ -49,6 +54,14 @@ Route::middleware(['auth', 'ready', 'tracked'])->group(function () {
     // Open to everyone who is signed in: the service leaves out what someone may not see.
     Route::get('/search', SearchController::class)->name('search');
     Route::post('/ask', AskAiController::class)->middleware('throttle:10,1')->name('ask');
+
+    // Everyone reads only their own.
+    Route::controller(NotificationController::class)->prefix('notifications')->name('notifications.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/seen', 'seen')->name('seen');
+        Route::post('/read', 'readAll')->name('read');
+        Route::post('/{id}/open', 'open')->whereNumber('id')->name('open');
+    });
 
     // Looking someone up to place them. The gate lists who needs it.
     Route::get('/members/choices', [MemberController::class, 'choices'])->name('members.choices')->can(Ability::CHOOSE_MEMBERS);
