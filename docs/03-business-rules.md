@@ -241,6 +241,7 @@ Every change to money, accounts or locked months first takes one lock, the `tran
 - **U6.** A change of a member's status never changes their login account. The member's page warns when someone who is not active can still sign in.
 - **U7.** During maintenance only Super Admins and the owner can work. Others are signed out and see the message on the sign-in page.
 - **U8.** The owner is the only Super Admin. Nobody can give that role to someone else. The other built-in roles are Admin, Accountant and Approver, and a Super Admin changes what they may do on the page of roles.
+- **U9.** A user can have their own photo. Without one, the photo of the linked member is shown, and without that the first letters of the name. Users change their own photo; for others it takes the same right as changing the rest of the account. Removing it brings back the photo of the member, which is changed only on the member's page.
 
 ## 13. Ask AI
 

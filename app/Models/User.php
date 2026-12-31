@@ -19,7 +19,7 @@ class User extends Authenticatable implements HasLocalePreference
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, LogsChanges, Notifiable;
 
-    protected $fillable = ['name', 'email', 'mobile', 'member_id', 'password', 'locale', 'is_active', 'must_change_password'];
+    protected $fillable = ['name', 'email', 'mobile', 'member_id', 'photo_path', 'password', 'locale', 'is_active', 'must_change_password'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -70,6 +70,26 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->belongsTo(Member::class);
     }
 
+    /** Their own photo, or else the one of the member they are linked to (rule U9). */
+    public function shownPhotoPath(): ?string
+    {
+        return $this->photo_path ?? $this->member?->photo_path;
+    }
+
+    /** Everyone may see their own photo, also without permission to see users. */
+    public function photoUrl(self $viewer): ?string
+    {
+        $path = $this->shownPhotoPath();
+
+        if ($path === null) {
+            return null;
+        }
+
+        $version = ['v' => substr(md5($path), 0, 8)];
+
+        return $viewer->is($this) ? route('account.photo', $version) : route('users.photo', ['user' => $this, ...$version]);
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->isOwner() || $this->hasRole(BuiltInRole::SuperAdmin->value);
@@ -93,7 +113,7 @@ class User extends Authenticatable implements HasLocalePreference
     /** @return list<string> */
     public function auditMasked(): array
     {
-        return ['password'];
+        return ['password', 'photo_path'];
     }
 
     /** @return list<string> */

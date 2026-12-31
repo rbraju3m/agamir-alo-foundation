@@ -27,7 +27,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -81,13 +80,7 @@ class MemberController extends Controller
 
     public function store(MemberRequest $request): RedirectResponse
     {
-        $details = $request->details();
-
-        if ($request->hasFile('photo')) {
-            $details['photo_path'] = Photo::store($request->file('photo'), 'members/photos');
-        }
-
-        $member = $this->register->add($details);
+        $member = $this->register->add([...$request->details(), ...Photo::chosen($request, 'members/photos')]);
 
         return back()->with('success', __('The member has been added and waits for approval.'))->with('link', $request->user()?->can(Ability::MembersView->value) ? route('members.show', $member, false) : null);
     }
@@ -156,16 +149,7 @@ class MemberController extends Controller
 
     public function update(MemberRequest $request, Member $member): RedirectResponse
     {
-        $details = $request->details();
-
-        // An old photo stays on the disk, because the audit log refers to it.
-        if ($request->hasFile('photo')) {
-            $details['photo_path'] = Photo::store($request->file('photo'), 'members/photos');
-        } elseif ($request->boolean('remove_photo')) {
-            $details['photo_path'] = null;
-        }
-
-        $this->register->update($member, $details);
+        $this->register->update($member, [...$request->details(), ...Photo::chosen($request, 'members/photos')]);
 
         return back()->with('success', __('The member has been saved.'));
     }
@@ -195,9 +179,7 @@ class MemberController extends Controller
 
     public function photo(Member $member): StreamedResponse
     {
-        abort_if($member->photo_path === null || ! Storage::exists($member->photo_path), 404);
-
-        return Storage::response($member->photo_path, headers: ['Cache-Control' => 'private, max-age=86400']);
+        return Photo::response($member->photo_path);
     }
 
     public function export(Request $request): StreamedResponse

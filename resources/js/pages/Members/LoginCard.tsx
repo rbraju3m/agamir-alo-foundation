@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Alert, Badge, Button, Group, Stack, Text } from '@mantine/core';
+import { Alert, Avatar, Badge, Button, Group, Stack, Text } from '@mantine/core';
 import { IconKey, IconPencil } from '@tabler/icons-react';
 import { useState } from 'react';
 
@@ -57,6 +57,7 @@ export function LoginCard({ login, member }: { login: Login; member: FoundMember
             {user ? (
                 <Stack gap="sm">
                     <Group gap="sm">
+                        <Avatar src={user.photo} name={user.name} color="initials" radius="xl" alt="" />
                         <Text fw={600}>{user.name}</Text>
                         <Badge color={user.is_active ? 'green' : 'gray.5'} variant="dot">
                             {user.is_active ? t('Active') : t('Inactive')}

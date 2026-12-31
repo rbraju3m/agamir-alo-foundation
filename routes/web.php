@@ -49,6 +49,8 @@ Route::middleware(['auth', 'ready', 'tracked', 'reminded'])->group(function () {
     Route::inertia('/guide/{topic?}', 'Guide/Index')->where('topic', '[a-z-]+')->name('guide');
     Route::get('/account', [AccountController::class, 'show'])->name('account.show');
     Route::get('/account/phone-code', [AccountController::class, 'phoneCode'])->name('account.phone-code');
+    Route::get('/account/photo', [AccountController::class, 'photo'])->name('account.photo');
+    Route::post('/account/photo', [AccountController::class, 'updatePhoto'])->middleware('throttle:20,1,photo')->name('account.photo.update');
     Route::put('/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:6,1')->name('account.password');
 
     // Open to everyone who is signed in: the service leaves out what someone may not see.
@@ -276,6 +278,7 @@ Route::middleware(['auth', 'ready', 'tracked', 'reminded'])->group(function () {
         Route::get('/', 'index')->name('index')->can(Ability::UsersView);
         Route::post('/', 'store')->name('store')->can(Ability::UsersManage);
         Route::put('/{user}', 'update')->name('update')->can(Ability::UsersManage);
+        Route::get('/{user}/photo', 'photo')->name('photo')->can(Ability::UsersView);
         Route::post('/{user}/deactivate', 'deactivate')->name('deactivate')->can(Ability::UsersManage);
         Route::post('/{user}/activate', 'activate')->name('activate')->can(Ability::UsersManage);
     });

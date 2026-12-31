@@ -42,6 +42,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => fn (): ?array => $user === null ? null : [
                 'id' => $user->id,
                 'name' => $user->name,
+                'photo' => $user->photoUrl($user),
                 'is_super_admin' => $user->isSuperAdmin(),
                 'must_change_password' => $user->must_change_password,
                 'can' => array_values(array_diff(app(Access::class)->abilitiesOf($user), app(Parts::class)->hidden())),

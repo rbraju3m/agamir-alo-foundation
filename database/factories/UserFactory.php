@@ -20,6 +20,9 @@ class UserFactory extends Factory
             'mobile' => '017'.fake()->unique()->numerify('########'),
             'password' => static::$password ??= Hash::make('password1'),
             'locale' => 'en',
+            // Named here, because actingAs() takes the user as made, and a missing column is an error.
+            'member_id' => null,
+            'photo_path' => null,
         ];
     }
 

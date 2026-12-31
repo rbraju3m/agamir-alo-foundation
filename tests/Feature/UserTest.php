@@ -7,8 +7,12 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Access;
 use App\Services\Owner;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+
+beforeEach(fn () => Storage::fake());
 
 /** @param  array<string, mixed>  $changes */
 function userInput(array $changes = []): array
@@ -171,4 +175,73 @@ test('the login account and contact of a member are sent only to those who may s
 
     $this->actingAs(userWith('users.manage'));
     expect($this->getJson('/members/choices?contact=1')->json('0.mobile'))->toBe('01812345678');
+});
+
+/** A photo that is on the disk. */
+function savedPhoto(string $path): string
+{
+    Storage::put($path, 'a photo');
+
+    return $path;
+}
+
+test('users change their own photo, also before they chose a password', function () {
+    $user = User::factory()->create(['must_change_password' => true]);
+    $this->actingAs($user)->get('/account/photo')->assertNotFound();
+    $this->post('/account/photo', ['photo' => UploadedFile::fake()->image('me.png', 1600, 1200)])->assertSessionHasNoErrors()->assertSessionHas('success');
+
+    [$width, $height] = getimagesizefromstring((string) Storage::get((string) $user->refresh()->photo_path));
+    expect([$width, $height])->toBe([700, 525])
+        ->and(AuditLog::query()->where('module', 'users')->where('event', 'updated')->sole()->new_values)->toBe(['photo_path' => '•••']);
+    $this->get('/account/photo')->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    expect($this->get('/account')->inertiaProps('auth.photo'))->toContain('/account/photo?v=');
+});
+
+test('a photo must be a picture', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->post('/account/photo', [])->assertSessionHasErrors('photo');
+    $this->post('/account/photo', ['photo' => UploadedFile::fake()->create('me.html', 5, 'text/html')])->assertSessionHasErrors('photo');
+    expect($user->refresh()->photo_path)->toBeNull();
+});
+
+test('without a photo of their own, a user has the one of their member', function () {
+    $member = Member::factory()->create(['photo_path' => savedPhoto('members/photos/member.jpg')]);
+    $user = User::factory()->create(['member_id' => $member->id, 'photo_path' => savedPhoto('users/photos/own.jpg')]);
+    $this->actingAs($user);
+    expect($user->shownPhotoPath())->toBe('users/photos/own.jpg');
+
+    $this->post('/account/photo', ['remove_photo' => true])->assertSessionHasNoErrors();
+    expect($user->refresh()->photo_path)->toBeNull()
+        ->and($user->shownPhotoPath())->toBe('members/photos/member.jpg')
+        ->and($member->refresh()->photo_path)->toBe('members/photos/member.jpg')
+        ->and($this->get('/account')->inertiaProps('account.has_own_photo'))->toBeFalse();
+    $this->get('/account/photo')->assertOk();
+    $this->get("/members/{$member->id}/photo")->assertForbidden();
+});
+
+test('whoever manages a user sets their photo in the form, also without a role', function () {
+    $photo = fn () => UploadedFile::fake()->image('me.jpg', 300, 300);
+    $this->actingAs(superAdmin())->post('/users', userInput(['roles' => '', 'photo' => $photo()]))->assertSessionHasNoErrors();
+    $user = User::query()->where('email', 'karim@example.com')->sole();
+    $first = $user->photo_path;
+    expect($first)->not->toBeNull()->and($user->roles)->toBeEmpty();
+    $this->get("/users/{$user->id}/photo")->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+
+    // As the browser sends it: a file needs POST.
+    $save = fn (array $changes) => $this->post("/users/{$user->id}", userInput(['_method' => 'put', 'password' => '', 'roles' => '', ...$changes]));
+    $save(['photo' => $photo()])->assertSessionHasNoErrors();
+    $second = $user->refresh()->photo_path;
+    expect($second)->not->toBeNull()->not->toBe($first);
+
+    $save([])->assertSessionHasNoErrors();
+    expect($user->refresh()->photo_path)->toBe($second);
+    $save(['remove_photo' => '1'])->assertSessionHasNoErrors();
+    expect($user->refresh()->photo_path)->toBeNull();
+});
+
+test('nobody changes the photo of a user with more access', function () {
+    $user = userWith('users.view', 'users.manage', 'settings.manage');
+    $this->actingAs(userWith('users.view', 'users.manage'))
+        ->put("/users/{$user->id}", userInput(['password' => '', 'photo' => UploadedFile::fake()->image('me.jpg')]))->assertForbidden();
+    expect($user->refresh()->photo_path)->toBeNull();
 });

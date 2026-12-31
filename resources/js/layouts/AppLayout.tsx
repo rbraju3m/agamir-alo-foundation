@@ -142,7 +142,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                             <Menu.Target>
                                 <UnstyledButton aria-label={t('My account')}>
                                     <Group gap="xs" wrap="nowrap">
-                                        <Avatar name={user?.name} radius="xl" />
+                                        <Avatar src={user?.photo} name={user?.name} radius="xl" alt="" />
                                         <Text visibleFrom="sm" fw={600} size="sm">
                                             {user?.name}
                                         </Text>

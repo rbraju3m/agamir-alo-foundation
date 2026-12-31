@@ -1,6 +1,18 @@
 import { useForm } from '@inertiajs/react';
-import { Alert, Badge, Button, Group, Paper, PasswordInput, SimpleGrid, Stack, Text, Title } from '@mantine/core';
-import { IconKey } from '@tabler/icons-react';
+import {
+    Alert,
+    Avatar,
+    Badge,
+    Button,
+    Group,
+    Paper,
+    PasswordInput,
+    SimpleGrid,
+    Stack,
+    Text,
+    Title,
+} from '@mantine/core';
+import { IconCamera, IconKey } from '@tabler/icons-react';
 import { useState, type ReactNode } from 'react';
 
 import { AppearanceChoices } from '@/components/AppearancePicker';
@@ -8,15 +20,27 @@ import { Card } from '@/components/Card';
 import { FormModal } from '@/components/FormModal';
 import { NewPasswordFields } from '@/components/NewPasswordFields';
 import { PageHeader } from '@/components/PageHeader';
+import { PhotoField } from '@/components/PhotoField';
 import { formatDigits, nameOf, t } from '@/lib/i18n';
 import { useAuth } from '@/lib/useAuth';
 import type { Named } from '@/types';
 
-type Props = { account: { name: string; email: string | null; mobile: string | null; roles: Named[] } };
+type Props = {
+    account: {
+        name: string;
+        email: string | null;
+        mobile: string | null;
+        /** Their own, or else the one of the member. */
+        photo: string | null;
+        has_own_photo: boolean;
+        roles: Named[];
+    };
+};
 
 export default function Account({ account }: Props) {
     const { user } = useAuth();
     const [open, setOpen] = useState(user?.must_change_password ?? false);
+    const [picturing, setPicturing] = useState(false);
 
     return (
         <>
@@ -35,6 +59,23 @@ export default function Account({ account }: Props) {
                     <Title order={2} size="h4" mb="md">
                         {t('Your details')}
                     </Title>
+                    <Group mb="md">
+                        <Avatar
+                            src={account.photo}
+                            name={account.name}
+                            color="initials"
+                            size={84}
+                            radius="50%"
+                            alt=""
+                        />
+                        <Button
+                            variant="light"
+                            leftSection={<IconCamera size={18} aria-hidden />}
+                            onClick={() => setPicturing(true)}
+                        >
+                            {t('Change photo')}
+                        </Button>
+                    </Group>
                     <Stack gap="sm">
                         <Detail label={t('Name')}>{account.name}</Detail>
                         <Detail label={t('Email')}>{account.email ?? '–'}</Detail>
@@ -50,7 +91,7 @@ export default function Account({ account }: Props) {
                         </Detail>
                     </Stack>
                     <Text size="sm" c="dimmed" mt="md">
-                        {t('Ask an administrator to change these.')}
+                        {t('Ask an administrator to change your name, email, mobile or roles.')}
                     </Text>
                 </Paper>
                 <Card title={t('Colours')}>
@@ -61,7 +102,24 @@ export default function Account({ account }: Props) {
                 </Card>
             </SimpleGrid>
             {open && <PasswordForm onClose={() => setOpen(false)} />}
+            {picturing && <PhotoForm account={account} onClose={() => setPicturing(false)} />}
         </>
+    );
+}
+
+function PhotoForm({ account, onClose }: Props & { onClose: () => void }) {
+    const form = useForm({ photo: null as File | null, remove_photo: false });
+
+    return (
+        <FormModal
+            title={t('Change photo')}
+            size="md"
+            busy={form.processing}
+            onClose={onClose}
+            onSubmit={() => form.post('/account/photo', { preserveScroll: true, onSuccess: onClose })}
+        >
+            <PhotoField form={form} current={account.photo} removable={account.has_own_photo} size="lg" />
+        </FormModal>
     );
 }
 

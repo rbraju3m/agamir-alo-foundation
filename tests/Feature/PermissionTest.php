@@ -170,6 +170,7 @@ dataset('protected', [
     'users.index' => ['GET', '/users', Ability::UsersView],
     'users.store' => ['POST', '/users', Ability::UsersManage],
     'users.update' => ['PUT', '/users/{user}', Ability::UsersManage],
+    'users.photo' => ['GET', '/users/{user}/photo', Ability::UsersView],
     'users.deactivate' => ['POST', '/users/{user}/deactivate', Ability::UsersManage],
     'users.activate' => ['POST', '/users/{user}/activate', Ability::UsersManage],
     'roles.index' => ['GET', '/roles', Ability::RolesManage],
@@ -254,7 +255,7 @@ test('whoever places members can look them up, and nobody else', function () {
 });
 
 test('no address is left without a permission by mistake', function () {
-    $open = ['dashboard', 'guide', 'account.show', 'account.password', 'account.phone-code', 'search', 'ask',
+    $open = ['dashboard', 'guide', 'account.show', 'account.password', 'account.phone-code', 'account.photo', 'account.photo.update', 'search', 'ask',
         'notifications.index', 'notifications.recent', 'notifications.seen', 'notifications.read', 'notifications.open']; // For everyone who is signed in.
     $unprotected = collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($route) => in_array('ready', $route->gatherMiddleware(), true))

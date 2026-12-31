@@ -55,7 +55,14 @@ export type Ability =
 export type SharedProps = {
     locale: 'bn' | 'en';
     organization: { name_bn: string; name_en: string; logo: string | null };
-    auth: { id: number; name: string; is_super_admin: boolean; must_change_password: boolean; can: Ability[] } | null;
+    auth: {
+        id: number;
+        name: string;
+        photo: string | null;
+        is_super_admin: boolean;
+        must_change_password: boolean;
+        can: Ability[];
+    } | null;
     /** What belongs to a part that is switched off, for everyone. */
     hidden: Ability[];
     flash: { success: string | null; error: string | null; link: string | null };

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\User;
 use App\Support\Digits;
+use App\Support\Photo;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -36,8 +37,10 @@ class UserRequest extends FormRequest
             // Temporary: the user must choose their own at the first sign-in.
             'password' => [$user === null ? 'required' : 'nullable', 'string', Password::default()],
             'member_id' => ['nullable', 'integer', 'exists:members,id', $unique('member_id')],
-            'roles' => ['present', 'array'],
+            // Empty when no role is chosen, because a form with a file cannot hold an empty list.
+            'roles' => ['present', 'nullable', 'array'],
             'roles.*' => ['integer', 'distinct', 'exists:roles,id'],
+            ...Photo::rules(),
         ];
     }
 
@@ -51,7 +54,11 @@ class UserRequest extends FormRequest
         ];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * What to save, without the photo and the roles.
+     *
+     * @return array<string, mixed>
+     */
     public function details(): array
     {
         $details = $this->safe(['name', 'email', 'mobile', 'member_id']);

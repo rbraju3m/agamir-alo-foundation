@@ -94,6 +94,7 @@ erDiagram
 | mobile | varchar(15)? | Unique. Email or mobile is required, and either can be used to sign in |
 | password | varchar(255) | Hashed |
 | member_id | FK? | Unique; set when the user is also a member |
+| photo_path | varchar? | Private storage. Their own photo; without one the photo of the member is shown |
 | locale | varchar(5) | Default `bn` |
 | is_active | boolean | |
 | must_change_password | boolean | |

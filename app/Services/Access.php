@@ -64,6 +64,8 @@ class Access
             'email' => $user->email,
             'mobile' => $user->mobile,
             'member' => $user->member?->summary(),
+            'photo' => $user->photoUrl($viewer),
+            'has_own_photo' => $user->photo_path !== null,
             'is_active' => $user->is_active,
             'is_owner' => $user->isOwner(),
             'roles' => $user->roles->map->only(['id', 'name', 'name_bn'])->values(),

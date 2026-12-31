@@ -174,10 +174,10 @@ Without `beneficiaries.view`, a user sees that an expense helped a person, but n
 | `GET /setup/finance` (one page for all), `/setup/categories`, `/setup/payment-methods`, `/setup/funds` | `setup.finance` |
 | `GET /setup/fees`, `PUT /setup/fees`, `/setup/fee-rates` (add, change, delete) | `setup.finance` |
 | `GET /settings`, `POST /settings` | `settings.manage` |
-| `GET /users` | `users.view` |
-| `POST /users`, `PUT /users/{id}`, `POST /users/{id}/deactivate`, `/activate` | `users.manage` |
+| `GET /users`, `GET /users/{id}/photo` | `users.view` |
+| `POST /users`, `PUT /users/{id}` (with a photo sent as `POST` with `_method`), `POST /users/{id}/deactivate`, `/activate` | `users.manage` |
 | `GET /roles`, `POST /roles`, `PUT /roles/{id}`, `DELETE /roles/{id}` (unused, not built-in) | `roles.manage` |
 | `GET /audit-log`, `GET /sign-ins`, `GET /sign-ins/{id}` | `audit.view` |
 | `PUT /maintenance`, `DELETE /maintenance` | Super Admin only; no role can be given this |
-| `GET /account`, `PUT /account/password` | Signed in; own account only |
+| `GET /account`, `GET /account/photo`, `POST /account/photo`, `PUT /account/password` | Signed in; own account only |
 | `GET /manifest.webmanifest`, `GET /logo`, `PUT /locale` | Everyone |

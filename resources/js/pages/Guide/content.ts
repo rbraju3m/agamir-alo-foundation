@@ -287,7 +287,7 @@ export const topics: Topic[] = [
         id: 'account',
         group: 'start',
         icon: IconUserCircle,
-        title: w('Your password and colours', 'নিজের পাসওয়ার্ড ও রং'),
+        title: w('Your password, photo and colours', 'নিজের পাসওয়ার্ড, ছবি ও রং'),
         intro: w('Tap your name at the top, then {My account}.', 'উপরে আপনার নামে চাপুন, তারপর {My account} চাপুন।'),
         href: '/account',
         parts: [
@@ -301,6 +301,10 @@ export const topics: Topic[] = [
                     w(
                         'Your name, mobile and email. Ask an administrator to change them.',
                         'আপনার নাম, মোবাইল ও ইমেইল। এগুলো বদলাতে অ্যাডমিনকে বলুন।',
+                    ),
+                    w(
+                        'Tap here for your photo. Take one, or choose one from the phone.',
+                        'নিজের ছবি দিতে এখানে চাপুন। ছবি তুলুন বা ফোন থেকে বেছে নিন।',
                     ),
                     w('Tap the colour you like.', 'যে রং ভালো লাগে তাতে চাপুন।'),
                 ],
@@ -1123,6 +1127,10 @@ export const topics: Topic[] = [
             w(
                 'When someone stops working here, tap {Deactivate}. They cannot get in any more, and their work stays.',
                 'কেউ কাজ ছেড়ে দিলে {Deactivate} চাপুন। তিনি আর ঢুকতে পারবেন না, কিন্তু তাঁর করা কাজ থেকে যাবে।',
+            ),
+            w(
+                'You can also add a photo in the form. If you leave it out, the photo of the member is shown.',
+                'ফরমে ছবিও দিতে পারেন। না দিলে সদস্যের ছবিটি দেখা যাবে।',
             ),
             w(
                 'If someone forgot the password, open {Edit} and give a new one.',

@@ -2,15 +2,50 @@
 
 namespace App\Support;
 
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Saves a person's photo as a small JPEG, which also drops hidden data such as where it was taken. */
+/** The photo of a person. It is saved as a small JPEG, which also drops hidden data such as where it was taken. */
 class Photo
 {
     private const LONGEST_SIDE = 700;
+
+    /** @return array<string, list<string>> */
+    public static function rules(): array
+    {
+        return [
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:max_width=8000,max_height=8000'],
+            'remove_photo' => ['boolean'],
+        ];
+    }
+
+    /**
+     * What a form with a photo changes: a new one, none any more, or nothing.
+     * An old photo stays on the disk, because the audit log refers to it.
+     *
+     * @return array{photo_path?: string|null}
+     */
+    public static function chosen(Request $request, string $folder): array
+    {
+        $file = $request->file('photo');
+
+        return match (true) {
+            $file instanceof UploadedFile => ['photo_path' => self::store($file, $folder)],
+            $request->boolean('remove_photo') => ['photo_path' => null],
+            default => [],
+        };
+    }
+
+    public static function response(?string $path): StreamedResponse
+    {
+        abort_if($path === null || ! Storage::exists($path), 404);
+
+        return Storage::response($path, headers: ['Cache-Control' => 'private, max-age=86400']);
+    }
 
     public static function store(UploadedFile $file, string $folder, string $field = 'photo'): string
     {

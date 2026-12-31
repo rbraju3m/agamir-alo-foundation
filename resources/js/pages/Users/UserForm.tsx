@@ -3,6 +3,7 @@ import { Alert, Checkbox, PasswordInput, SimpleGrid, Stack, Text, TextInput } fr
 
 import { FormModal } from '@/components/FormModal';
 import { MemberSelect, type FoundMember } from '@/components/MemberSelect';
+import { PhotoField } from '@/components/PhotoField';
 import { nameOf, t } from '@/lib/i18n';
 import { shownAbilityGroups } from '@/lib/labels';
 import { useAuth } from '@/lib/useAuth';
@@ -14,6 +15,9 @@ export type User = {
     email: string | null;
     mobile: string | null;
     member: MemberSummary | null;
+    /** Their own, or else the one of the member. */
+    photo: string | null;
+    has_own_photo: boolean;
     is_active: boolean;
     roles: (Named & { id: number })[];
     may_manage: boolean;
@@ -40,7 +44,15 @@ export function UserForm({ user, roles, onDone, member }: Props) {
         member_id: user?.member?.id ?? member?.id ?? null,
         password: '',
         roles: user?.roles.map((role) => String(role.id)) ?? [],
+        photo: null as File | null,
+        remove_photo: false,
     });
+    // A photo can only be sent with POST, and a form with a file leaves out an empty list.
+    form.transform((data) => ({
+        ...data,
+        roles: data.roles.length > 0 ? data.roles : '',
+        ...(user && { _method: 'put' }),
+    }));
 
     return (
         <FormModal
@@ -48,10 +60,7 @@ export function UserForm({ user, roles, onDone, member }: Props) {
             busy={form.processing}
             onClose={onDone}
             onSubmit={() =>
-                form.submit(user ? 'put' : 'post', user ? `/users/${user.id}` : '/users', {
-                    preserveScroll: true,
-                    onSuccess: onDone,
-                })
+                form.post(user ? `/users/${user.id}` : '/users', { preserveScroll: true, onSuccess: onDone })
             }
         >
             {user?.is_owner && (
@@ -103,6 +112,7 @@ export function UserForm({ user, roles, onDone, member }: Props) {
                     error={form.errors.email}
                 />
             </SimpleGrid>
+            <PhotoField form={form} current={user?.photo} removable={user?.has_own_photo} />
             {!own && (
                 <PasswordInput
                     label={user ? t('New temporary password') : t('Temporary password')}

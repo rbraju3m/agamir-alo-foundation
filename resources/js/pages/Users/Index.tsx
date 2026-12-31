@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { Badge, Button, Group, Menu, Paper, SegmentedControl, Table, Text, TextInput } from '@mantine/core';
+import { Avatar, Badge, Button, Group, Menu, Paper, SegmentedControl, Table, Text, TextInput } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { IconHistory, IconPencil, IconPlus, IconSearch, IconUserCheck, IconUserOff } from '@tabler/icons-react';
 import { useState } from 'react';
@@ -82,15 +82,28 @@ export default function Users({ users, filters, roles }: Props) {
                                 {users.data.map((user) => (
                                     <Table.Tr key={user.id}>
                                         <Table.Td fw={600}>
-                                            <Group gap={6}>
-                                                {user.name}
-                                                {user.is_owner && <Badge color="gold">{t('Software owner')}</Badge>}
+                                            <Group gap="sm" wrap="nowrap">
+                                                <Avatar
+                                                    src={user.photo}
+                                                    name={user.name}
+                                                    color="initials"
+                                                    radius="xl"
+                                                    alt=""
+                                                />
+                                                <div>
+                                                    <Group gap={6}>
+                                                        {user.name}
+                                                        {user.is_owner && (
+                                                            <Badge color="gold">{t('Software owner')}</Badge>
+                                                        )}
+                                                    </Group>
+                                                    {user.member && (
+                                                        <Text size="sm" c="dimmed">
+                                                            {t('Member')}
+                                                        </Text>
+                                                    )}
+                                                </div>
                                             </Group>
-                                            {user.member && (
-                                                <Text size="sm" c="dimmed">
-                                                    {t('Member')}
-                                                </Text>
-                                            )}
                                         </Table.Td>
                                         <Table.Td>
                                             {user.mobile && <Text size="sm">{formatDigits(user.mobile)}</Text>}

@@ -8,6 +8,7 @@ use App\Models\Member;
 use App\Services\Import\MemberImport;
 use App\Support\Digits;
 use App\Support\Nid;
+use App\Support\Photo;
 use App\Support\Refuse;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Query\Builder;
@@ -55,8 +56,7 @@ class MemberRequest extends FormRequest
                 ->where(fn (Builder $query) => $query->where('is_active', true)->orWhere('id', $member->member_type_id ?? 0))],
             'notes' => ['nullable', 'string', 'max:2000'],
             'nid' => $this->maySeeNid() ? ['nullable', 'regex:'.Nid::PATTERN] : ['exclude'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:max_width=8000,max_height=8000'],
-            'remove_photo' => ['boolean'],
+            ...Photo::rules(),
             'confirm_duplicate' => ['boolean'],
         ];
     }

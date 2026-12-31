@@ -1,25 +1,12 @@
 import { useForm } from '@inertiajs/react';
-import {
-    Alert,
-    Avatar,
-    Button,
-    Checkbox,
-    FileInput,
-    Group,
-    Select,
-    SimpleGrid,
-    Stack,
-    Text,
-    Textarea,
-    TextInput,
-} from '@mantine/core';
-import { IconCamera } from '@tabler/icons-react';
+import { Alert, Button, Checkbox, Group, Select, SimpleGrid, Stack, Text, Textarea, TextInput } from '@mantine/core';
 import type { ReactNode } from 'react';
 
 import { ChoiceTiles } from '@/components/ChoiceTiles';
 import { DateField } from '@/components/DateField';
 import { FormModal } from '@/components/FormModal';
 import { MoreDetails } from '@/components/MoreDetails';
+import { PhotoField } from '@/components/PhotoField';
 import { dateField, textField } from '@/lib/form';
 import { formatDigits, nameOf, t, today } from '@/lib/i18n';
 import { genderLabels } from '@/lib/labels';
@@ -110,29 +97,7 @@ export function MemberForm({ member, types, nextNumber = 1, onClose }: Props) {
                 onChange={(type) => form.setData('member_type_id', type)}
                 error={form.errors.member_type_id}
             />
-            <Group align="flex-end">
-                {member?.photo && <Avatar src={member.photo} size={64} radius="md" alt={t('Photo')} />}
-                <FileInput
-                    flex={1}
-                    size="lg"
-                    label={t('Photo')}
-                    description={t('PNG, JPG or WebP, up to 5 MB.')}
-                    placeholder={t('Take or choose a photo')}
-                    leftSection={<IconCamera size={24} aria-hidden />}
-                    accept="image/png,image/jpeg,image/webp"
-                    clearable
-                    value={form.data.photo}
-                    onChange={(photo) => form.setData('photo', photo)}
-                    error={form.errors.photo}
-                />
-            </Group>
-            {member?.photo && (
-                <Checkbox
-                    label={t('Remove the photo')}
-                    checked={form.data.remove_photo}
-                    onChange={(event) => form.setData('remove_photo', event.currentTarget.checked)}
-                />
-            )}
+            <PhotoField form={form} current={member?.photo} removable={Boolean(member?.photo)} size="lg" />
             <MoreDetails opened={member !== null} hasError={Object.keys(form.errors).some((name) => !FIRST.has(name))}>
                 <Section title={t('Person')}>
                     <SimpleGrid cols={{ base: 1, sm: 2 }}>
