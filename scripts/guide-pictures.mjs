@@ -139,6 +139,7 @@ const pictures = (t) => {
         transfer: { url: '/transactions', height: 860, first: (p) => button(p, 'Move money').click(), marks: (p) => [field(p, 'From account').first(), field(p, 'To account').first(), field(p, 'Amount').first()] },
         people: { url: '/beneficiaries', height: 620, marks: (p) => [button(p, 'Add person'), p.getByPlaceholder(t('Type a name or mobile')), rows(p).first().locator('a').first()] },
         report: { url: '/reports/finance/statement', height: 860, marks: (p) => [button(p, 'This year'), p.locator('main a[href="/reports/finance"]').first(), button(p, 'View PDF'), p.locator('main button', { hasText: t('Download') }).first()] },
+        'share-month': { url: '/reports/finance/monthly', height: 1240, first: async (p) => { await button(p, 'Share a month').click(); await p.getByRole('dialog').locator('img').waitFor(); }, marks: (p) => [p.getByRole('dialog').getByRole('combobox'), p.getByRole('dialog').getByText(t('Show the cash at month end')), p.getByRole('dialog').locator('img'), p.getByRole('dialog').getByRole('link', { name: t('Save the picture') })] },
         committee: { url: '/committees/1', height: 900, marks: (p) => [button(p, 'Add member'), inputs(p).first(), button(p, 'Start committee')] },
         advisors: { url: '/advisors', height: 640, marks: (p) => [p.getByRole('tab').last(), p.locator('main a[href*="/members/"]').first()] },
         team: { url: '/teams/1', height: 900, marks: (p) => [button(p, 'Add member'), button(p, 'Activate'), rows(p).first()] },

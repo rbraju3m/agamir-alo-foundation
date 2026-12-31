@@ -906,6 +906,23 @@ export const topics: Topic[] = [
                     w('Get it as an Excel file, or as a PDF straight away.', 'এক্সেল ফাইল নামান, বা সরাসরি PDF নামান।'),
                 ],
             },
+            {
+                title: w('A picture of the month for everyone', 'সবার জন্য মাসের হিসাবের ছবি'),
+                abilities: ['reports.finance'],
+                picture: 'share-month',
+                steps: [
+                    w(
+                        'Open {Monthly cash report}, tap {Share a month} and choose the month.',
+                        '{Monthly cash report} খুলে {Share a month} চাপুন, তারপর মাস বেছে নিন।',
+                    ),
+                    w('Switch off what the picture should not show.', 'ছবিতে যা দেখাতে চান না তা বন্ধ করুন।'),
+                    w('Look at the picture. It has no names.', 'ছবিটি দেখে নিন। এতে কারও নাম থাকে না।'),
+                    w(
+                        'Save it and send it to your group. On a phone you can also send it from here.',
+                        'সেভ করে আপনাদের গ্রুপে দিন। ফোনে এখান থেকেই পাঠানো যায়।',
+                    ),
+                ],
+            },
         ],
         notes: [
             w(

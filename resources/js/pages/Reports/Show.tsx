@@ -1,6 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Alert, Anchor, Button, Group, Menu, Modal, Paper, Select, SimpleGrid, Table, Text } from '@mantine/core';
-import { IconDownload, IconFileTypePdf, IconPrinter } from '@tabler/icons-react';
+import { IconDownload, IconFileTypePdf, IconPrinter, IconShare } from '@tabler/icons-react';
 import { useMediaQuery } from '@mantine/hooks';
 import { Fragment, useState } from 'react';
 
@@ -22,12 +22,14 @@ import {
     today,
 } from '@/lib/i18n';
 import { groupTitles } from '@/lib/labels';
+import type { MonthInShort } from '@/lib/monthPicture';
 import { openRow } from '@/lib/openRow';
 import { periods } from '@/lib/periods';
 import type { MemberSummary } from '@/types';
 
 import { AmountDetails, DetailLines, DetailTotal, type Detail } from './AmountDetails';
 import { ReportCards } from './ReportCards';
+import { ShareMonth } from './ShareMonth';
 
 type Kind = 'text' | 'code' | 'number' | 'money' | 'date' | 'month' | 'fee' | 'serial';
 type Cell = string | number | null;
@@ -55,6 +57,8 @@ type Props = {
     figures: { label: string; value: string | number; kind: Kind }[];
     has_more: boolean;
     may_export: boolean;
+    /** Of the monthly cash report, once a month was chosen to share. */
+    shared_month?: MonthInShort | null;
 };
 
 const show = (value: Cell, kind: Kind): string => {
@@ -88,7 +92,8 @@ const show = (value: Cell, kind: Kind): string => {
 };
 
 export default function Report(props: Props) {
-    const { group, name, reports, filters, columns, rows, total, note, figures, has_more, may_export } = props;
+    const { group, name, reports, filters, columns, rows, total, note, figures, has_more, may_export, shared_month } =
+        props;
     const { organization } = usePage().props;
     const title = reports.find((report) => report.name === name)?.title ?? '';
     const values = (changes: Record<string, string> = {}) => ({
@@ -103,6 +108,8 @@ export default function Report(props: Props) {
     const [choosing, setChoosing] = useState(false);
     const shown =
         hasPeriod && isUsual && !choosing ? filters.filter((filter) => !['from', 'to'].includes(filter.name)) : filters;
+    const isMonthly = group === 'finance' && name === 'monthly' && rows.length > 0;
+    const [sharing, setSharing] = useState(false);
     const [viewing, setViewing] = useState<'table' | 'details' | null>(null);
     /** A file can be the table as it stands here, or have under each row what its amounts are made of. */
     const hasDetails = rows.some((row) => row.details);
@@ -171,6 +178,15 @@ export default function Report(props: Props) {
                         </Menu.Dropdown>
                     </Menu>
                 )}
+                {isMonthly && (
+                    <Button
+                        variant={may_export ? 'default' : 'filled'}
+                        leftSection={<IconShare size={18} aria-hidden />}
+                        onClick={() => setSharing(true)}
+                    >
+                        {t('Share a month')}
+                    </Button>
+                )}
                 <Button
                     visibleFrom="sm"
                     variant="default"
@@ -214,6 +230,13 @@ export default function Report(props: Props) {
                     ))}
                 <Text size="sm">{t('Printed: :time', { time: formatDateTime(new Date().toISOString()) })}</Text>
             </div>
+            {sharing && (
+                <ShareMonth
+                    months={rows.map(({ cells }) => String(cells[0]))}
+                    found={shared_month ?? null}
+                    onClose={() => setSharing(false)}
+                />
+            )}
             {viewing && (
                 <PdfViewer
                     url={file('pdf', viewing === 'details')}

@@ -149,7 +149,7 @@ The foundation therefore needs **at least two people** with finance access.
 | `POST /fees/members/{id}/exemptions`, `POST /fees/exemptions/{id}/end` | `fees.exempt` |
 | `POST /fees/dues/{id}/waive`, `/restore` | `fees.exempt` |
 
-The receipt of a monthly fee also opens with `fees.view` or `fees.collect`. Whoever opens a receipt can send it; the mobile number of the member comes along only with `members.view`. Viewing a full account number is written to the audit log.
+The receipt of a monthly fee also opens with `fees.view` or `fees.collect`. Whoever opens a receipt can send it; the mobile number of the member comes along only with `members.view`. The picture of a month needs only `reports.finance`, not the right to download, because it has nothing but totals. Viewing a full account number is written to the audit log.
 
 Without `beneficiaries.view`, a user sees that an expense helped a person, but not who, and cannot open its files. NID numbers of beneficiaries need `beneficiaries.manage`.
 

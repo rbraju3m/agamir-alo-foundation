@@ -4,8 +4,10 @@ use App\Enums\MemberStatus;
 use App\Enums\TeamRole;
 use App\Enums\TeamStatus;
 use App\Enums\TransactionType;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AuditLog;
 use App\Models\Beneficiary;
+use App\Models\Category;
 use App\Models\FeeRate;
 use App\Models\FinancialAccount;
 use App\Models\Member;
@@ -208,6 +210,71 @@ test('the monthly cash report runs from the first entry to the last, and says wh
     User::query()->update(['locale' => 'bn']);
     $this->actingAs(User::query()->firstOrFail());
     expect($this->get('/reports/finance/monthly?format=csv')->streamedContent())->toContain('মোট', '2026-03');
+});
+
+/** What the picture of a month is made of, asked for as the page does. */
+function sharedMonth(string $month): ?array
+{
+    return test()->get("/reports/finance/monthly?share={$month}", [
+        'X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'Reports/Show', 'X-Inertia-Partial-Data' => 'shared_month',
+    ])->assertOk()->json('props.shared_month');
+}
+
+test('the picture of a month has the amounts of the monthly cash report, and no names', function () {
+    [$account] = someMoney();
+    $person = Beneficiary::create(['name' => 'Secret Person']);
+    postedEntry('expense', $account, '20', ['beneficiary_id' => $person->id, 'transaction_date' => '2026-05-05', 'description' => 'For Secret Person']);
+    $this->actingAs(userWith('reports.finance'));
+    $page = reportPage('finance/monthly');
+    expect(property_exists($page, 'shared_month'))->toBeFalse();
+
+    foreach ($page->rows as ['cells' => [$month, , $income, $expense, $cash]]) {
+        $shared = sharedMonth($month);
+        expect($shared)->toMatchArray(['month' => $month, 'income' => $income, 'expense' => $expense, 'cash' => $cash, 'fees' => null])
+            ->and(array_sum(array_map(fn (array $part): int => Money::toPaisa($part['amount']), $shared['spent'])))->toBe(Money::toPaisa($expense))
+            ->and(json_encode($shared))->not->toContain('Secret');
+    }
+
+    // The month that is not over says until when it is.
+    expect(sharedMonth('2026-12-01')['until'])->toBe('2026-12-25')->and(sharedMonth('2026-05-01')['until'])->toBeNull();
+
+    foreach (['', '2026-13-01', '2026-05-02', 'nothing'] as $wrong) {
+        expect(sharedMonth($wrong))->toBeNull();
+    }
+
+    $this->actingAs(userWith('reports.fees'))->get('/reports/finance/monthly?share=2026-05-01')->assertForbidden();
+});
+
+test('the picture of a month puts small expenses together', function () {
+    $account = account('1000');
+    $categories = Category::query()->where('type', 'expense')->orderBy('id')->take(8)->get();
+
+    foreach ($categories as $index => $category) {
+        postedEntry('expense', $account, (string) (10 + $index), ['category_id' => $category->id, 'transaction_date' => '2026-05-05']);
+    }
+
+    $spent = sharedMonth('2026-05-01')['spent'];
+    expect(array_column($spent, 'amount'))->toBe(['17.00', '16.00', '15.00', '14.00', '13.00', '33.00'])->and($spent[5]['name'])->toBe('All other expenses');
+});
+
+test('the picture of a month counts who has paid the whole fee of it', function () {
+    $members = Member::factory()->count(5)->create();
+    $states = [['paid' => '300'], ['paid' => '100'], [], ['waived' => '300'], ['waived' => '100', 'paid' => '200']];
+
+    foreach ($members as $index => $member) {
+        $due = $member->dues()->create(['month' => '2026-05-01', 'amount' => '300', 'source' => 'system']);
+        $state = $states[$index];
+        DB::table('membership_dues')->where('id', $due->id)->update(['waived_amount' => $state['waived'] ?? 0, 'waived_at' => isset($state['waived']) ? now() : null]);
+
+        if (isset($state['paid'])) {
+            $entry = postedEntry('income', account(), $state['paid'], ['member_id' => $member->id, 'transaction_date' => '2026-05-05']);
+            DB::table('fee_allocations')->insert(['transaction_id' => $entry->id, 'membership_due_id' => $due->id, 'amount' => $state['paid']]);
+        }
+    }
+
+    // Someone whose whole month was waived had nothing to pay.
+    expect(sharedMonth('2026-05-01')['fees'])->toBe(['paid' => 2, 'all' => 4]);
 });
 
 test('the monthly cash report shows a hundred lines of an amount, and its file has all of them', function () {

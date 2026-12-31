@@ -1,20 +1,11 @@
-import { usePage } from '@inertiajs/react';
 import { Button, type ButtonProps } from '@mantine/core';
 import { IconBrandWhatsapp, IconPhoto } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 
-import logo from '@/images/logo.webp';
-import { nameOf, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
+import { canSend, send } from '@/lib/picture';
 import { receiptPicture, receiptText, whatsappLink, type Received } from '@/lib/receipt';
-
-const useFoundation = () => {
-    const { organization } = usePage().props;
-
-    return {
-        name: nameOf({ name: organization.name_en, name_bn: organization.name_bn }),
-        logo: organization.logo ?? logo,
-    };
-};
+import { useFoundation } from '@/lib/useFoundation';
 
 /** Opens WhatsApp with a thank-you and the receipt in words. Nothing is sent before the person sends it there. */
 export function WhatsAppButton({ entries, ...button }: { entries: Received[] } & ButtonProps) {
@@ -45,7 +36,7 @@ export function SendPictureButton({ entry, inWords }: { entry: Received; inWords
 
         if (typeof navigator.canShare === 'function') {
             receiptPicture(entry, inWords, name, logo)
-                .then((file) => isHere && navigator.canShare({ files: [file] }) && setPicture(file))
+                .then((file) => isHere && canSend(file) && setPicture(file))
                 .catch(console.error);
         }
 
@@ -59,10 +50,7 @@ export function SendPictureButton({ entry, inWords }: { entry: Received; inWords
             <Button
                 variant="default"
                 leftSection={<IconPhoto size={20} aria-hidden />}
-                onClick={() => {
-                    // Refused when the person changes their mind, which needs no message.
-                    navigator.share({ files: [picture], text: receiptText([entry], name) }).catch(() => undefined);
-                }}
+                onClick={() => send(picture, receiptText([entry], name))}
             >
                 {t('Send as a picture')}
             </Button>

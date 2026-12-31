@@ -44,10 +44,13 @@ class ReportController extends Controller
 
     public function finance(Request $request, FinanceReports $reports, ?string $report = null): Response|StreamedResponse|Answer
     {
-        return $this->answer($request, 'finance', $reports, $report, Ability::TransactionsExport);
+        return $this->answer($request, 'finance', $reports, $report, Ability::TransactionsExport, $report !== 'monthly' ? [] : [
+            'shared_month' => Inertia::optional(fn (): ?array => $reports->ofMonth($request->string('share')->toString())),
+        ]);
     }
 
-    private function answer(Request $request, string $group, Group $reports, ?string $name, Ability $export): Response|StreamedResponse|Answer
+    /** @param  array<string, mixed>  $more  What only the page of this report gets */
+    private function answer(Request $request, string $group, Group $reports, ?string $name, Ability $export, array $more = []): Response|StreamedResponse|Answer
     {
         $user = $request->user() ?? abort(403);
         $titles = $reports->titles();
@@ -73,11 +76,11 @@ class ReportController extends Controller
         }
 
         $rows = [];
-        $more = false;
+        $hasMore = false;
 
         foreach ($report->rows as $row) {
             if (count($rows) === self::ROWS) {
-                $more = true;
+                $hasMore = true;
                 break;
             }
 
@@ -85,7 +88,7 @@ class ReportController extends Controller
         }
 
         if ($format === 'pdf') {
-            $pdf = $this->pdf->make($titles[$name], $report, $rows, $asked->filters(), $more);
+            $pdf = $this->pdf->make($titles[$name], $report, $rows, $asked->filters(), $hasMore);
 
             return response($pdf, headers: [
                 'Content-Type' => 'application/pdf', 'Cache-Control' => 'no-store, private',
@@ -103,8 +106,9 @@ class ReportController extends Controller
             'total' => $report->total,
             'note' => $report->note,
             'figures' => $report->figures,
-            'has_more' => $more,
+            'has_more' => $hasMore,
             'may_export' => $user->can($export->value),
+            ...$more,
         ]);
     }
 

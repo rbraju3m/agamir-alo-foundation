@@ -9,6 +9,7 @@ use App\Models\FinancialAccount;
 use App\Models\Fund;
 use App\Models\PaymentMethod;
 use App\Models\Transaction;
+use App\Services\Fees;
 use App\Services\Ledger;
 use App\Services\Parts;
 use App\Support\Money;
@@ -27,6 +28,9 @@ class FinanceReports extends Group
 
     /** A window beside an amount is not the place for more. The list of all entries has them. */
     private const LINES = 100;
+
+    /** How many kinds of expenses the picture of a month has. */
+    private const SPENT = 6;
 
     public function __construct(private readonly Ledger $ledger) {}
 
@@ -125,6 +129,43 @@ class FinanceReports extends Group
         return new Report([
             __('Month') => 'month', __('Cash from the previous month') => 'money', __('Income') => 'money', __('Expense') => 'money', __('Cash at month end') => 'money',
         ], $rows, [__('Total'), $start, $income, $expense, $end], $note, $figures);
+    }
+
+    /**
+     * One month in a few figures, to share with everyone. It has no names, only sums and how many (rule F31).
+     *
+     * @param  string  $month  Its first day
+     * @return array{month: string, until: string|null, income: string, expense: string, spent: list<array{name: string, amount: string}>, cash: string, fees: array{paid: int, all: int}|null}|null
+     */
+    public function ofMonth(string $month): ?array
+    {
+        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])-01$/', $month) !== 1) {
+            return null;
+        }
+
+        $last = today()->parse($month)->endOfMonth()->toDateString();
+        $sums = $this->entries($month, $last)->selectRaw(self::INCOME.' as income, '.self::EXPENSE.' as expense')->first();
+        $spent = $this->entries($month, $last)->where('transactions.type', 'expense')->join('categories', 'categories.id', '=', 'transactions.category_id')
+            ->groupBy('categories.id', 'name_bn', 'name_en')->selectRaw($this->nameIn('categories').' as name, '.self::EXPENSE.' as amount')
+            ->having('amount', '<>', 0)->orderByDesc('amount')->orderBy('categories.id')->get()
+            ->map(fn (object $row): array => ['name' => (string) $row->name, 'amount' => (string) $row->amount]);
+
+        // The small ones together, so that the picture stays easy to read.
+        if ($spent->count() > self::SPENT) {
+            $spent = $spent->take(self::SPENT - 1)->push(['name' => __('All other expenses'), 'amount' => $this->sum($spent->skip(self::SPENT - 1)->pluck('amount'))]);
+        }
+
+        $fees = Fees::dues()->where('month', $month)->whereColumn('amount', '>', 'waived_amount')->selectRaw('count(*) as everyone, coalesce(sum(unpaid <= 0), 0) as paid')->first();
+
+        return [
+            'month' => $month,
+            'until' => $last > today()->toDateString() ? today()->toDateString() : null,
+            'income' => $sums->income ?? '0.00',
+            'expense' => $sums->expense ?? '0.00',
+            'spent' => array_values($spent->all()),
+            'cash' => $this->total($last),
+            'fees' => (int) ($fees->everyone ?? 0) === 0 ? null : ['paid' => (int) $fees->paid, 'all' => (int) $fees->everyone],
+        ];
     }
 
     /**
