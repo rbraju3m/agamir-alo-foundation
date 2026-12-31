@@ -84,7 +84,7 @@ class TransactionController extends Controller
         $entry->load([...Transaction::NAMES, 'creator', 'approver', 'poster', 'allocations.due']);
 
         return Inertia::render('Transactions/Receipt', [
-            'entry' => [...$entry->summary($user->can(Ability::BeneficiariesView->value)), 'created_by' => $entry->creator?->name, 'approved_by' => $entry->approver?->name, 'posted_by' => $entry->poster?->name, 'months' => $entry->feeMonths()],
+            'entry' => [...$entry->summary($user->can(Ability::BeneficiariesView->value)), 'created_by' => $entry->creator?->name, 'approved_by' => $entry->approver?->name, 'posted_by' => $entry->poster?->name, 'months' => $entry->feeMonths(), 'mobile' => $entry->payerMobile($user)],
             'in_words' => Money::inWords($entry->amount, app()->getLocale()),
             'organization_details' => collect($settings->get(Settings::ORGANIZATION))->only(['address_bn', 'address_en', 'mobile', 'email', 'registration_no']),
         ]);

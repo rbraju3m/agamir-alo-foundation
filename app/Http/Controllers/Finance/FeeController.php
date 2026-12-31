@@ -116,7 +116,7 @@ class FeeController extends Controller
         return Inertia::render('Fees/Collection', [
             'members' => $this->fees->payers(),
             'only' => isset($input['member']) ? (int) $input['member'] : null,
-            'saved' => $saved->map(fn (Transaction $entry): array => [...$entry->summary(false), 'months' => $entry->feeMonths()]),
+            'saved' => $saved->map(fn (Transaction $entry): array => [...$entry->summary(false), 'months' => $entry->feeMonths(), 'mobile' => $entry->payerMobile($user)]),
             'last' => $saved->isEmpty() ? null : [
                 'transaction_date' => $saved[0]->transaction_date->toDateString(), 'financial_account_id' => $saved[0]->financial_account_id, 'payment_method_id' => $saved[0]->payment_method_id,
             ],

@@ -28,11 +28,13 @@ import { FormModal } from '@/components/FormModal';
 import { NoAccount } from '@/components/NoAccount';
 import { PageHeader } from '@/components/PageHeader';
 import { PartyName } from '@/components/PartyName';
+import { WhatsAppButton } from '@/components/SendReceipt';
 import { dateField } from '@/lib/form';
 import { formatDigits, formatMoney, formatMonth, formatNumber, nameOf, t, today } from '@/lib/i18n';
 import { fromPaisa, toPaisa } from '@/lib/money';
+import type { Received } from '@/lib/receipt';
 import { useAuth } from '@/lib/useAuth';
-import type { Choice, Entry, FeeMonth, MemberSummary } from '@/types';
+import type { Choice, MemberSummary } from '@/types';
 
 import classes from './Collection.module.css';
 import { NotSetUp } from './NotSetUp';
@@ -52,7 +54,7 @@ export type Payer = MemberSummary & {
 type Props = {
     members: Payer[];
     only: number | null;
-    saved: (Entry & { months: FeeMonth[] })[];
+    saved: Received[];
     /** Chosen for the payments just saved, so they need not be chosen again. */
     last: { transaction_date: string; financial_account_id: number; payment_method_id: number } | null;
     accounts: Choice[];
@@ -224,6 +226,7 @@ export default function Collection(props: Props) {
                             href: `/transactions/${donation.id}/receipt`,
                         }
                     }
+                    send={fee && <WhatsAppButton entries={donation ? [fee, donation] : [fee]} size="lg" />}
                     again={{ label: t('Take from someone else'), onClick: () => setTold(true) }}
                     onClose={() => setTold(true)}
                 />

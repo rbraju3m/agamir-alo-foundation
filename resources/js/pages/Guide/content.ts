@@ -385,6 +385,10 @@ export const topics: Topic[] = [
                 title: w('Give the receipt', 'রসিদ দিন'),
                 picture: 'fee-done',
                 steps: [
+                    w(
+                        'Send the receipt on WhatsApp. The words are ready; choose the person and send.',
+                        'হোয়াটসঅ্যাপে রসিদ পাঠাতে এখানে চাপুন। লেখা তৈরি থাকে, শুধু মানুষটিকে বেছে পাঠিয়ে দিন।',
+                    ),
                     w('Open the receipt to show or print it.', 'রসিদ দেখাতে বা প্রিন্ট করতে এখানে চাপুন।'),
                     w('Take the fee of the next person.', 'পরের জনের চাঁদা নিতে এখানে চাপুন।'),
                 ],
@@ -550,7 +554,11 @@ export const topics: Topic[] = [
                 title: w('The receipt', 'রসিদ'),
                 picture: 'receipt',
                 steps: [
-                    w('Print it, or save it as a PDF to send it.', 'প্রিন্ট করুন, অথবা PDF করে পাঠান।'),
+                    w(
+                        'Send it on WhatsApp. On a phone, {Send as a picture} sends the receipt as a picture.',
+                        'হোয়াটসঅ্যাপে পাঠাতে এখানে চাপুন। ফোনে {Send as a picture} চাপলে রসিদটি ছবি হয়ে যায়।',
+                    ),
+                    w('Print it, or save it as a PDF.', 'প্রিন্ট করুন, অথবা PDF করে রাখুন।'),
                     w('Go back to the entry.', 'আগের পাতায় ফিরতে এখানে চাপুন।'),
                 ],
             },

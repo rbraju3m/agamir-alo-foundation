@@ -8,16 +8,16 @@ import { Facts } from '@/components/Facts';
 import { Logo } from '@/components/Logo';
 import { PageHeader } from '@/components/PageHeader';
 import { PartyName } from '@/components/PartyName';
+import { SendPictureButton, WhatsAppButton } from '@/components/SendReceipt';
 import { formatDate, formatDigits, formatMoney, locale, nameOf, t } from '@/lib/i18n';
+import type { Received } from '@/lib/receipt';
 import { useAuth } from '@/lib/useAuth';
-import type { Entry, FeeMonth } from '@/types';
 
 type Props = {
-    entry: Entry & {
+    entry: Received & {
         created_by: string | null;
         approved_by: string | null;
         posted_by: string | null;
-        months: FeeMonth[];
     };
     in_words: string;
     organization_details: {
@@ -34,6 +34,8 @@ export default function Receipt({ entry, in_words, organization_details: details
     const { organization } = usePage().props;
     const { can } = useAuth();
     const isIncome = entry.type === 'income';
+    // Not a voucher, which can name a person who received help, and not a receipt that counts no more (rule F30).
+    const maySend = isIncome && entry.stage === 'posted';
     const title = isIncome ? t('Money receipt') : t('Expense voucher');
     const address =
         locale === 'bn' ? (details.address_bn ?? details.address_en) : (details.address_en ?? details.address_bn);
@@ -59,9 +61,15 @@ export default function Receipt({ entry, in_words, organization_details: details
                             {t('Back')}
                         </Button>
                     )}
-                    <Button leftSection={<IconPrinter size={18} aria-hidden />} onClick={() => window.print()}>
+                    {maySend && <SendPictureButton entry={entry} inWords={in_words} />}
+                    <Button
+                        variant={maySend ? 'default' : 'filled'}
+                        leftSection={<IconPrinter size={18} aria-hidden />}
+                        onClick={() => window.print()}
+                    >
                         {t('Print')}
                     </Button>
+                    {maySend && <WhatsAppButton entries={[entry]} />}
                 </PageHeader>
             </div>
             <Paper p="xl" maw={760}>

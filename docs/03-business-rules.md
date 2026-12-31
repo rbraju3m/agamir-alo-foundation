@@ -120,6 +120,7 @@ Total income is ৳50. The new entry may be dated 5 March if that month is not l
 - **F27.** An account's opening date and balance can be corrected until that day is locked, but not so that money already spent would be missing. Each change is in the audit log.
 - **F28.** An account can be made inactive only when it is empty. An inactive account takes no entries, not even a reversal.
 - **F29.** Months are locked up to a day before today. Files can be added to a posted entry, but not removed from it.
+- **F30.** The receipt of posted income can be sent to the giver on WhatsApp, as words or as a picture. The application only prepares it: a person chooses to whom and sends it from their own phone, so nothing records that it was sent. A voucher cannot be sent this way, because it can name a person who received help, and neither can a reversed receipt. The chat of the member opens by itself only for someone who may see the details of members.
 
 ## 6. Membership fees
 

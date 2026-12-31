@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import { Button, Modal, Stack, Text, ThemeIcon } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconReceipt } from '@tabler/icons-react';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 
 import { t } from '@/lib/i18n';
 
@@ -18,12 +18,14 @@ type Props = {
     link?: { label: string; href: string } | null;
     /** When two receipts were made at once. */
     second?: { label: string; href: string };
+    /** The button that sends the receipt. It is the next step, so it stands above the others. */
+    send?: ReactNode;
     again?: { label: string; onClick: () => void };
     onClose: () => void;
 };
 
 /** Says that money was saved, so large that nobody has to wonder and write it twice. */
-export function DoneWindow({ title, amount, text, link, second, again, onClose }: Props) {
+export function DoneWindow({ title, amount, text, link, second, send, again, onClose }: Props) {
     // The small message says the same.
     useEffect(() => {
         notifications.hide(SAVED);
@@ -46,6 +48,7 @@ export function DoneWindow({ title, amount, text, link, second, again, onClose }
                 {text && <Text>{text}</Text>}
             </Stack>
             <Stack gap="sm" mt="md">
+                {send}
                 {[link, second].map(
                     (receipt) =>
                         receipt && (
@@ -54,6 +57,7 @@ export function DoneWindow({ title, amount, text, link, second, again, onClose }
                                 component={Link}
                                 href={receipt.href}
                                 size="lg"
+                                variant={send ? 'light' : 'filled'}
                                 leftSection={<IconReceipt size={24} aria-hidden />}
                             >
                                 {receipt.label}

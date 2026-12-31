@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Ability;
 use App\Enums\TransactionStatus;
 use App\Enums\TransactionType;
 use App\Models\Concerns\TracksUsers;
@@ -247,6 +248,12 @@ class Transaction extends Model
             $this->party_name !== null => ['kind' => 'other', 'id' => null, 'name' => $this->party_name, 'name_bn' => null],
             default => null,
         };
+    }
+
+    /** The number to send a receipt to, for someone who may see the details of members (rule F30). */
+    public function payerMobile(User $viewer): ?string
+    {
+        return $this->type === TransactionType::Income && $viewer->can(Ability::MembersView->value) ? $this->member?->mobile : null;
     }
 
     /**

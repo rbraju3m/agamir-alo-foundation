@@ -456,6 +456,20 @@ test('a new first month for everyone moves all members except those with their o
     expect($late->fresh()->fee_from->toDateString())->toBe('2026-03-01')->and(unpaidOf($older))->toHaveCount(1);
 });
 
+test('a receipt brings the mobile of the member only to those who may see members', function () {
+    feesFrom();
+    $member = payer();
+    $member->update(['mobile' => '01712345678']);
+    $this->post('/fees/collection', feeForm([$member->id => '300']))->assertSessionHasNoErrors();
+    $fee = Transaction::query()->sole();
+    $collection = "/fees/collection?saved={$fee->collection_batch}";
+
+    $this->actingAs(userWith('fees.collect', 'members.view'))->get($collection)->assertInertia(fn (Page $page) => $page->where('saved.0.mobile', '01712345678'));
+    $this->get("/transactions/{$fee->id}/receipt")->assertInertia(fn (Page $page) => $page->where('entry.mobile', '01712345678'));
+    $this->actingAs(userWith('fees.collect'))->get($collection)->assertInertia(fn (Page $page) => $page->where('saved.0.mobile', null));
+    $this->get("/transactions/{$fee->id}/receipt")->assertInertia(fn (Page $page) => $page->where('entry.mobile', null));
+});
+
 test('what is given on top of a fee can be a donation with its own receipt', function () {
     feesFrom();
     $member = payer();
